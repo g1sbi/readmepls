@@ -1,9 +1,9 @@
 /* shadcn-svelte ↔ tokens.css bridge.
  * shadcn components reference alias vars (--background, --primary, …). We
- * point those at tokens.css's --color-* semantic layer ONCE, in :root.
- * Because custom properties re-resolve at use-site, the existing
- * [data-theme="dark"] remaps of --color-* are inherited with no
- * per-theme override here (confirmed in the effort analysis, §2). */
+ * point those at tokens.css's --color-* semantic layer. A custom property is
+ * computed where it is declared and descendants inherit the computed value,
+ * so the alias block is declared on :root AND every [data-theme] scope: a
+ * nested theme container re-resolves the aliases against its own --color-*. */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
@@ -13,7 +13,8 @@
 /* This repo themes via [data-theme], not shadcn's default .dark class. */
 @custom-variant dark ([data-theme="dark"] &);
 
-:root {
+:root,
+[data-theme] {
   --background: var(--color-bg);
   --foreground: var(--color-text);
   --card: var(--color-surface-raised);
@@ -33,6 +34,12 @@
   --border: var(--color-border);
   --input: var(--color-border);
   --ring: var(--color-ring);
+  --marker: var(--color-marker);
+  --marker-foreground: var(--color-text-on-marker);
+  --scrim: var(--color-scrim);
+  --inverse: var(--color-inverse);
+  --inverse-foreground: var(--color-text-inverse);
+  --hairline: var(--color-hairline);
 }
 
 /* Expose the alias vars + the existing radius ramp as Tailwind theme tokens
@@ -58,6 +65,12 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-marker: var(--marker);
+  --color-marker-foreground: var(--marker-foreground);
+  --color-scrim: var(--scrim);
+  --color-inverse: var(--inverse);
+  --color-inverse-foreground: var(--inverse-foreground);
+  --color-hairline: var(--hairline);
 
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
@@ -68,3 +81,6 @@
    * ease-out/ease-in need no remap: tokens.css :root overrides them. */
   --ease-bounce: var(--motion-bounce);
 }
+
+/* Breakpoints: the app uses Tailwind's defaults, sm = 40rem (640px) and
+ * lg = 64rem (1024px). Nothing to override here. */
