@@ -8,8 +8,8 @@ import {
 } from "@testing-library/svelte";
 
 // jsdom doesn't implement IntersectionObserver (github.com/jsdom/jsdom/issues/2032).
-// The reader page's chapters scroll-spy constructs one on mount, so mounting it
-// here needs this to exist. Scoped to this file only (not vitest-setup.ts) —
+// The marker-swipe motif inside the reader's prose constructs one, so mounting
+// the page here needs this to exist. Scoped to this file only (not vitest-setup.ts) —
 // reveal.test.ts specifically asserts behavior for when it's ABSENT, so a
 // global polyfill would break that test.
 class IntersectionObserverStub implements IntersectionObserver {
@@ -67,8 +67,8 @@ const articleGetOne = vi.fn().mockResolvedValue(defaultArticle());
 const articleUpdate = vi.fn().mockResolvedValue({});
 const articleDelete = vi.fn().mockResolvedValue(undefined);
 const usersUpdate = vi.fn().mockResolvedValue({});
-const collectionsList = vi.fn().mockResolvedValue([]);
 const collectionItemCreate = vi.fn().mockResolvedValue({ id: "ci1" });
+const highlightsList = vi.fn().mockResolvedValue([]);
 
 vi.mock("$lib/pb.js", () => ({
   browserPb: () => ({
@@ -89,11 +89,15 @@ vi.mock("$lib/pb.js", () => ({
           update: usersUpdate,
         };
       }
-      if (name === "collections") {
-        return { getFullList: collectionsList };
-      }
       if (name === "collection_items") {
         return { create: collectionItemCreate };
+      }
+      if (name === "highlights") {
+        return {
+          getFullList: highlightsList,
+          create: vi.fn().mockResolvedValue({ id: "new1" }),
+          delete: vi.fn().mockResolvedValue(undefined),
+        };
       }
       // highlights, article_tags — all empty
       return {
@@ -116,6 +120,13 @@ vi.mock("$app/stores", () => ({
       fn({
         params: { id: "art1" },
         url: new URL("http://localhost/read/art1"),
+        // The reader's collections come from the root layout load, not its
+        // own PocketBase query.
+        data: {
+          collections: [
+            { id: "col1", name: "physics", slug: "physics", count: 2 },
+          ],
+        },
       });
       return () => {};
     },
@@ -184,6 +195,7 @@ vi.mock("$lib/highlight/render", () => ({
 // after mocks are registered so the same reference is available for assertions.
 import ReaderPage from "./+page.svelte";
 import { goto, afterNavigate, invalidateAll } from "$app/navigation";
+import { anchoring } from "@readmepls/core";
 import { unmarkAll } from "$lib/highlight/render";
 
 // ---------------------------------------------------------------------------
@@ -208,12 +220,10 @@ describe("reader page — delete error path", () => {
 
     // Article actions (archive/delete/add to collection) live in the mobile
     // "more" sheet — open it before interacting with anything inside.
-    await fireEvent.click(screen.getByText("more"));
+    await fireEvent.click(screen.getByText("More"));
 
     // Trigger the confirm-delete dialog
-    await fireEvent.click(
-      screen.getByRole("button", { name: "delete article" }),
-    );
+    await fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 
     // Confirm the deletion (the button inside ConfirmAction)
     await fireEvent.click(screen.getByRole("button", { name: "delete" }));
@@ -234,11 +244,9 @@ describe("reader page — delete error path", () => {
     await waitFor(() =>
       expect(screen.getByText("Test Article")).toBeInTheDocument(),
     );
-    await fireEvent.click(screen.getByText("more"));
+    await fireEvent.click(screen.getByText("More"));
     expect(screen.queryByLabelText(/new collection/i)).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "add to collection" }),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Add to collection")).toBeInTheDocument();
   });
 
   it("archives the article and navigates to the library", async () => {
@@ -246,10 +254,8 @@ describe("reader page — delete error path", () => {
     await waitFor(() =>
       expect(screen.getByText("Test Article")).toBeInTheDocument(),
     );
-    await fireEvent.click(screen.getByText("more"));
-    await fireEvent.click(
-      screen.getByRole("button", { name: "archive article" }),
-    );
+    await fireEvent.click(screen.getByText("More"));
+    await fireEvent.click(screen.getByRole("button", { name: "Archive" }));
     // The shell's collection counts and the library list are stale now.
     await waitFor(() =>
       expect(goto).toHaveBeenCalledWith("/library", { invalidateAll: true }),
@@ -261,10 +267,8 @@ describe("reader page — delete error path", () => {
     await waitFor(() =>
       expect(screen.getByText("Test Article")).toBeInTheDocument(),
     );
-    await fireEvent.click(screen.getByText("more"));
-    await fireEvent.click(
-      screen.getByRole("button", { name: "delete article" }),
-    );
+    await fireEvent.click(screen.getByText("More"));
+    await fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await fireEvent.click(screen.getByRole("button", { name: "delete" }));
     await waitFor(() =>
       expect(goto).toHaveBeenCalledWith("/library", { invalidateAll: true }),
@@ -272,16 +276,13 @@ describe("reader page — delete error path", () => {
   });
 
   it("refreshes shell data after adding to a collection", async () => {
-    collectionsList.mockResolvedValueOnce([{ id: "col1", name: "physics" }]);
     render(ReaderPage);
     await waitFor(() =>
       expect(screen.getByText("Test Article")).toBeInTheDocument(),
     );
-    await fireEvent.click(screen.getByText("more"));
-    const trigger = screen.getByRole("button", { name: "add to collection" });
-    await fireEvent.keyDown(trigger, { key: "Enter" });
+    await fireEvent.click(screen.getByText("More"));
     await fireEvent.click(
-      await screen.findByRole("menuitem", { name: "physics" }),
+      await screen.findByRole("button", { name: /physics/ }),
     );
     await waitFor(() => expect(collectionItemCreate).toHaveBeenCalled());
     // The sidebar's collection counts come from the root layout load.
@@ -305,11 +306,9 @@ describe("reader page — delete error path", () => {
     await waitFor(() =>
       expect(screen.getByText("Test Article")).toBeInTheDocument(),
     );
-    await fireEvent.click(screen.getByText("more"));
+    await fireEvent.click(screen.getByText("More"));
 
-    await fireEvent.click(
-      screen.getByRole("button", { name: "delete article" }),
-    );
+    await fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await fireEvent.click(screen.getByRole("button", { name: "delete" }));
 
     await waitFor(() =>
@@ -669,13 +668,72 @@ describe("reader page — chapters sidebar", () => {
     // The bar's "chapters" item only appears once resolveToc() has run (a tick
     // or more after the article heading first renders) — findByText retries
     // until then rather than racing a synchronous getByText.
-    await fireEvent.click(await screen.findByText("chapters"));
+    await fireEvent.click(await screen.findByText("Chapters"));
 
     const nav = await screen.findByRole("navigation", { name: "chapters" });
     expect(nav).toBeTruthy();
     // Scoped to the nav — content_html's real <h2>First Chapter</h2> also
     // renders in the article body itself, so an unscoped query would match twice.
     expect(within(nav).getByText("First Chapter")).toBeTruthy();
+  });
+
+  it("marks the chapter the reader has scrolled into", async () => {
+    articleGetOne.mockResolvedValueOnce({
+      ...defaultArticle(),
+      expand: {
+        content: {
+          id: "c1",
+          title: "Test Article",
+          content_html:
+            "<h2>First Chapter</h2><p>...</p><h2>Second Chapter</h2>",
+          extract_status: "ok",
+        },
+      },
+    });
+
+    // jsdom lays nothing out, so place the headings by hand: the first has
+    // scrolled past the top third, the second has not.
+    const tops: Record<string, number> = {
+      "First Chapter": -200,
+      "Second Chapter": 600,
+    };
+    const rect = vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: Element) {
+        const top = tops[(this.textContent ?? "").trim()] ?? 0;
+        return { top, bottom: top + 30, height: 30 } as DOMRect;
+      });
+    Object.defineProperty(window, "innerHeight", {
+      value: 800,
+      configurable: true,
+    });
+    // Mid-article: tall enough that the page has not bottomed out, which is
+    // what switches the spy to its last-heading-on-screen rule.
+    Object.defineProperty(document.body, "scrollHeight", {
+      value: 4000,
+      configurable: true,
+    });
+    Object.defineProperty(window, "scrollY", {
+      value: 400,
+      configurable: true,
+    });
+
+    render(ReaderPage);
+    await waitFor(() =>
+      expect(screen.getByText("Test Article")).toBeInTheDocument(),
+    );
+    await fireEvent.scroll(window);
+    await fireEvent.click(await screen.findByText("Chapters"));
+    const nav = await screen.findByRole("navigation", { name: "chapters" });
+    await waitFor(() =>
+      expect(
+        within(nav).getByRole("button", { name: "First Chapter" }),
+      ).toHaveAttribute("aria-current", "location"),
+    );
+    expect(
+      within(nav).getByRole("button", { name: "Second Chapter" }),
+    ).not.toHaveAttribute("aria-current");
+    rect.mockRestore();
   });
 });
 
@@ -714,7 +772,7 @@ describe("reader page — mobile control chrome", () => {
     // The bar's "chapters" item only appears once resolveToc() has run (a tick
     // or more after the article heading first renders) — findByText retries
     // until then rather than racing a synchronous getByText.
-    await fireEvent.click(await screen.findByText("chapters"));
+    await fireEvent.click(await screen.findByText("Chapters"));
     const nav = await screen.findByRole("navigation", { name: "chapters" });
     expect(nav).toBeTruthy();
     // Scoped to the nav — content_html's real <h2>First Chapter</h2> also
@@ -722,25 +780,16 @@ describe("reader page — mobile control chrome", () => {
     expect(within(nav).getByText("First Chapter")).toBeTruthy();
   });
 
-  it("never overwrites the account theme with stale reader prefs", async () => {
-    // Theme context as the layout provides it; the user flips to dark via the
-    // TopBar AFTER the reader loaded its (light) prefs.
-    const themeCtx = { current: "light", mode: "light", set: vi.fn() };
-    render(ReaderPage, { context: new Map([["theme", themeCtx]]) });
+  it("renders no typography settings controls", async () => {
+    render(ReaderPage);
     await waitFor(() =>
       expect(screen.getByText("Test Article")).toBeInTheDocument(),
     );
-    themeCtx.current = "dark";
-
-    await fireEvent.click(await screen.findByText("text"));
-    await fireEvent.click(
-      await screen.findByRole("button", { name: "increase text size" }),
-    );
-
-    await waitFor(() => expect(usersUpdate).toHaveBeenCalled());
-    const payload = usersUpdate.mock.calls.at(-1)![1];
-    expect(payload.reader_prefs.size).toBe(19);
-    expect(payload.reader_prefs.theme).toBe("dark");
+    expect(
+      document.querySelector(
+        '[aria-label*="text size" i], [aria-label*="font" i], [aria-label*="line height" i], [aria-label*="width" i]',
+      ),
+    ).toBeNull();
   });
 });
 
@@ -822,5 +871,400 @@ describe("reader page — focused chrome", () => {
       "href",
       "/",
     );
+  });
+});
+
+describe("reader page — focused desktop", () => {
+  const article = {
+    ...defaultArticle(),
+    expand: {
+      content: {
+        id: "c1",
+        title: "Test Article",
+        content_html:
+          '<h2>First Chapter</h2><p><mark data-hl-id="h1">kept one</mark></p>' +
+          '<h2>Second Chapter</h2><p><mark data-hl-id="h2">kept two</mark></p>',
+        extract_status: "ok",
+      },
+    },
+  };
+
+  const highlight = (id: string, text: string) => ({
+    id,
+    user: "u1",
+    article: "art1",
+    text,
+    prefix: "",
+    suffix: "",
+    start_offset: 0,
+    end_offset: 8,
+    color: "terracotta",
+    note: "",
+    created: "2026-11-02 10:00:00.000Z",
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    articleUpdate.mockResolvedValue({});
+    articleGetOne.mockResolvedValue(article);
+    // The focused layout starts at lg; everything narrower keeps the phone bar.
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      configurable: true,
+      value: (query: string) => ({
+        matches: query.includes("64rem") || query.includes("1024px"),
+        media: query,
+        onchange: null,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+      }),
+    });
+    // jsdom lays nothing out: give the page a document to measure against.
+    Object.defineProperty(document.body, "scrollHeight", {
+      value: 4000,
+      configurable: true,
+    });
+    Object.defineProperty(window, "innerHeight", {
+      value: 800,
+      configurable: true,
+    });
+  });
+
+  const seedHighlights = () => {
+    highlightsList.mockResolvedValue([
+      highlight("h1", "kept one"),
+      highlight("h2", "kept two"),
+      highlight("h3", "lost passage"),
+    ]);
+    // The first two anchor; the third is an orphan.
+    vi.mocked(anchoring.anchor)
+      .mockResolvedValueOnce({} as Range)
+      .mockResolvedValueOnce({} as Range)
+      .mockResolvedValue(null);
+  };
+
+  it("leaves the reading-tools rail behind", async () => {
+    render(ReaderPage);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Test Article", level: 1 }),
+      ).toBeInTheDocument(),
+    );
+    expect(document.querySelector('[aria-label="reading tools"]')).toBeNull();
+    expect(
+      screen.queryByRole("navigation", { name: "reader controls" }),
+    ).toBeNull();
+  });
+
+  it("puts the chapters on the left edge and the highlights on the right", async () => {
+    seedHighlights();
+    render(ReaderPage);
+    expect(
+      await screen.findByRole("navigation", { name: "Chapters" }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Highlight: kept one" }),
+    ).toBeInTheDocument();
+    // The orphan has no mark to measure, so the map never places it.
+    expect(screen.queryByRole("button", { name: /lost passage/ })).toBeNull();
+  });
+
+  // Review Focus 4: the badge counts orphans too.
+  it("counts anchored and orphaned highlights in the header", async () => {
+    seedHighlights();
+    render(ReaderPage);
+    expect(
+      await screen.findByRole("button", { name: "Highlights, 3" }),
+    ).toBeInTheDocument();
+  });
+
+  it("opens the panel with every highlight from the header", async () => {
+    seedHighlights();
+    render(ReaderPage);
+    await fireEvent.click(
+      await screen.findByRole("button", { name: "Highlights, 3" }),
+    );
+    const panel = await screen.findByRole("dialog");
+    expect(within(panel).getByText("lost passage")).toBeInTheDocument();
+    expect(
+      within(panel).getAllByRole("button", { name: /^Delete highlight/ }),
+    ).toHaveLength(3);
+  });
+
+  it("lists the shell's collections in the header actions menu", async () => {
+    render(ReaderPage);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Test Article", level: 1 }),
+      ).toBeInTheDocument(),
+    );
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Article actions" }),
+    );
+    expect(
+      await screen.findByRole("menuitem", { name: /physics/ }),
+    ).toBeInTheDocument();
+  });
+
+  // Review Focus 1: an article without headings gets no chapter column.
+  it("has no chapter column in an article without headings", async () => {
+    articleGetOne.mockResolvedValue({
+      ...defaultArticle(),
+      expand: {
+        content: {
+          id: "c1",
+          title: "Test Article",
+          content_html: "<p>no headings here</p>",
+          extract_status: "ok",
+        },
+      },
+    });
+    render(ReaderPage);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Test Article", level: 1 }),
+      ).toBeInTheDocument(),
+    );
+    expect(screen.queryByRole("navigation", { name: "Chapters" })).toBeNull();
+  });
+});
+
+describe("reader page — making a highlight on a phone", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    articleUpdate.mockResolvedValue({});
+    articleGetOne.mockResolvedValue(defaultArticle());
+    // Undo the focused-desktop block's stub: this one is a phone.
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      configurable: true,
+      value: (query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+      }),
+    });
+  });
+
+  /** Stand in for a touch selection over the article text. */
+  const select = (collapsed: boolean) => {
+    const node = screen.getByText("hello world");
+    const range = {
+      getBoundingClientRect: () => ({ left: 10, top: 20, bottom: 40 }),
+    } as unknown as Range;
+    vi.spyOn(window, "getSelection").mockReturnValue({
+      isCollapsed: collapsed,
+      anchorNode: node,
+      rangeCount: 1,
+      getRangeAt: () => range,
+      removeAllRanges: () => {},
+    } as unknown as Selection);
+    document.dispatchEvent(new Event("selectionchange"));
+  };
+
+  it("swaps the control bar for the highlight tray while text is selected", async () => {
+    render(ReaderPage);
+    await waitFor(() =>
+      expect(screen.getByText("Test Article")).toBeInTheDocument(),
+    );
+    expect(
+      await screen.findByRole("navigation", { name: "reader controls" }),
+    ).toBeInTheDocument();
+
+    select(false);
+    const tray = await screen.findByRole("dialog", { name: "Add highlight" });
+    expect(within(tray).getByRole("button", { name: "Yellow" })).toBeTruthy();
+    expect(
+      screen.queryByRole("navigation", { name: "reader controls" }),
+    ).toBeNull();
+
+    // Tapping elsewhere collapses the selection and gives the bar back.
+    select(true);
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Add highlight" }),
+      ).toBeNull(),
+    );
+    expect(
+      screen.getByRole("navigation", { name: "reader controls" }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("reader page — phone chrome", () => {
+  const withChapters = () => ({
+    ...defaultArticle(),
+    expand: {
+      content: {
+        id: "c1",
+        title: "Test Article",
+        content_html:
+          "<h2>First Chapter</h2><p>hello world</p><h2>Second Chapter</h2>",
+        extract_status: "ok",
+      },
+    },
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    articleUpdate.mockResolvedValue({});
+    articleGetOne.mockResolvedValue(withChapters());
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      configurable: true,
+      value: (query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+      }),
+    });
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+  });
+
+  const bar = () => screen.getByRole("navigation", { name: "reader controls" });
+
+  it("opens the chapters sheet, then jumps and closes it", async () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+    render(ReaderPage);
+    await fireEvent.click(await screen.findByText("Chapters"));
+    const sheet = await screen.findByRole("dialog");
+    const row = within(sheet).getByRole("button", { name: "Second Chapter" });
+    await fireEvent.click(row);
+    expect(scrollIntoView).toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    scrollIntoView.mockRestore();
+  });
+
+  it("opens the article's actions from More", async () => {
+    render(ReaderPage);
+    await fireEvent.click(await screen.findByText("More"));
+    const sheet = await screen.findByRole("dialog");
+    expect(within(sheet).getByText("More")).toBeInTheDocument();
+    expect(
+      within(sheet).getByRole("button", { name: "Archive" }),
+    ).toBeInTheDocument();
+  });
+
+  it("brings the tucked chrome back on a tap with nothing selected", async () => {
+    render(ReaderPage);
+    await waitFor(() =>
+      expect(screen.getByText("Test Article")).toBeInTheDocument(),
+    );
+    // Scrolling down tucks the bar away.
+    Object.defineProperty(window, "scrollY", {
+      value: 400,
+      configurable: true,
+    });
+    await fireEvent.scroll(window);
+    await waitFor(() => expect(bar()).toHaveAttribute("data-hidden", "true"));
+
+    await fireEvent.click(screen.getByText("hello world"));
+    await waitFor(() => expect(bar()).toHaveAttribute("data-hidden", "false"));
+  });
+});
+
+describe("reader page — extraction states", () => {
+  const failed = (reason: string | null) => ({
+    ...defaultArticle(),
+    url: "https://en.wikipedia.org/wiki/Navier-Stokes",
+    expand: {
+      content: {
+        id: "c1",
+        title: "",
+        content_html: "",
+        extract_status: "failed",
+        failure_reason: reason,
+      },
+    },
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    articleUpdate.mockResolvedValue({});
+    articleGetOne.mockResolvedValue(defaultArticle());
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      configurable: true,
+      value: (query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+      }),
+    });
+  });
+
+  it("explains a failed extraction instead of showing a blank article", async () => {
+    articleGetOne.mockResolvedValue(failed("Blocked by paywall"));
+    render(ReaderPage);
+    expect(await screen.findByText("Blocked by paywall")).toBeInTheDocument();
+    // The title falls back to the URL, since there is none.
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "en.wikipedia.org/wiki/Navier-Stokes",
+    );
+    // No chapters, highlights or bar to offer on a page with no text.
+    expect(screen.queryByRole("navigation", { name: "Chapters" })).toBeNull();
+    expect(
+      screen.queryByRole("navigation", { name: "reader controls" }),
+    ).toBeNull();
+  });
+
+  it("asks the server to try the extraction again", async () => {
+    articleGetOne.mockResolvedValue(failed(null));
+    const fetchMock = vi.fn(async () => new Response(null, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(ReaderPage);
+    await fireEvent.click(await screen.findByRole("button", { name: /Retry/ }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(url).toBe("/api/retry");
+    expect(JSON.parse(init.body as string)).toEqual({ articleId: "art1" });
+    vi.unstubAllGlobals();
+  });
+
+  it("notes a partial extraction above the text it did get", async () => {
+    articleGetOne.mockResolvedValue({
+      ...defaultArticle(),
+      expand: {
+        content: {
+          id: "c1",
+          title: "Test Article",
+          content_html: "<p>hello world</p>",
+          extract_status: "partial",
+          failure_reason: "Recovered from web archive",
+        },
+      },
+    });
+    render(ReaderPage);
+    expect(
+      await screen.findByText("Recovered from web archive"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("hello world")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Retry/ })).toBeNull();
+  });
+
+  it("marks the end of a readable article", async () => {
+    render(ReaderPage);
+    expect(await screen.findByText("End of article")).toBeInTheDocument();
   });
 });
