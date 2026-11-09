@@ -1,5 +1,6 @@
 <!-- apps/web/src/routes/library/+page.svelte -->
 <script lang="ts">
+  import PageHeader from "$lib/components/shell/PageHeader.svelte";
   import { onMount, onDestroy } from "svelte";
   import { goto, invalidateAll } from "$app/navigation";
   import { resolve } from "$app/paths";
@@ -10,10 +11,10 @@
     slugify,
     type SourceFacet,
   } from "@readmepls/core";
-  import { ClientResponseError } from "pocketbase";
   import { applyPatch } from "$lib/library/url-state.js";
   import { searchPalette } from "$lib/stores/search-palette.svelte.js";
   import { browserPb } from "$lib/pb.js";
+  import { createCollection as createCollectionAction } from "$lib/collections/actions.js";
   import { deleteArticle } from "$lib/article/delete.js";
   import type { ArticleRecord } from "$lib/article/record.js";
   import ArticleCard from "$lib/components/ArticleCard.svelte";
@@ -77,21 +78,17 @@
   // Collection CRUD — a different feature from collection *filtering* (FilterDrawer's
   // "collections" fieldset above). Mutates then invalidates so `data.facets.collections`
   // refreshes via the server load instead of a manual re-fetch.
+  const libraryErrorCopy = {
+    duplicate: "a collection with that name already exists",
+    empty: "give it a name first",
+    failed: "couldn't create it. try again.",
+    unauthenticated: "sign in again to create collections.",
+  } as const;
   async function createCollection(name: string) {
-    const uid = pb.authStore.model?.id;
-    if (!uid) return;
-    const slug = slugify(name);
     collectionError = "";
-    try {
-      await pb
-        .collection("collections")
-        .create({ user: uid, name, slug, parent: "", order: 0 });
-      await invalidateAll();
-    } catch (err) {
-      if (!(err instanceof ClientResponseError)) throw err;
-      // Duplicate (user, slug) unique index → 400
-      collectionError = "a collection with that name already exists";
-    }
+    const res = await createCollectionAction(pb, name);
+    if (res.ok) await invalidateAll();
+    else collectionError = libraryErrorCopy[res.error];
   }
   async function renameCollection(id: string, name: string) {
     await pb
@@ -153,7 +150,7 @@
   onDestroy(() => unsub?.());
 </script>
 
-<h1>your library</h1>
+<PageHeader title="Library" />
 
 <LibraryCollections
   collections={data.facets.collections}
@@ -240,13 +237,6 @@
 {/if}
 
 <style>
-  h1 {
-    font-family: var(--font-ui);
-    font-size: var(--text-xl);
-    font-weight: var(--weight-semibold);
-    color: var(--color-text);
-    margin: 0 0 var(--space-5);
-  }
   .empty {
     text-align: center;
     padding: var(--space-7) var(--space-4);

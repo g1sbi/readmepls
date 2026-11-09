@@ -4,7 +4,9 @@
   import { browserPb } from "$lib/pb.js";
   import { splitHomeFeed } from "$lib/article/home-feed.js";
   import type { ArticleRecord } from "$lib/article/record.js";
-  import CaptureBar from "$lib/components/CaptureBar.svelte";
+  import CaptureForm from "$lib/components/capture/CaptureForm.svelte";
+  import { captureSaved } from "$lib/capture/saved.svelte.js";
+  import PageHeader from "$lib/components/shell/PageHeader.svelte";
   import CyclingGreeting from "$lib/components/CyclingGreeting.svelte";
   import ArticleCard from "$lib/components/ArticleCard.svelte";
   import CardGrid from "$lib/components/ui/CardGrid.svelte";
@@ -23,10 +25,15 @@
   let unsub: (() => void) | undefined;
   const feed = $derived(splitHomeFeed(articles));
 
+  // Mount, realtime events and saves all call load(), and their requests can
+  // land out of order; only the newest one may write the list.
+  let loadSeq = 0;
   async function load() {
+    const seq = ++loadSeq;
     const list = await pb
       .collection("articles")
       .getList(1, 50, { sort: "-created", expand: "content" });
+    if (seq !== loadSeq) return;
     articles = list.items as ArticleRecord[];
   }
   async function retry(id: string) {
@@ -38,18 +45,34 @@
   }
 
   onMount(async () => {
-    await load();
+    // A failed first load still subscribes, so the next realtime event can
+    // recover from a transient error.
+    await load().catch(console.error);
     unsub = await pb
       .collection("articles")
-      .subscribe("*", () => load(), { expand: "content" });
+      .subscribe("*", () => load().catch(console.error), {
+        expand: "content",
+      });
   });
   onDestroy(() => unsub?.());
+
+  // invalidateAll() can't refresh this client-fetched list, so refetch when a
+  // save completes (the realtime event alone isn't guaranteed to arrive).
+  let lastSaved = captureSaved.count;
+  $effect(() => {
+    const n = captureSaved.count;
+    if (n === lastSaved) return;
+    lastSaved = n;
+    load().catch(console.error);
+  });
 </script>
 
+<PageHeader title="Home" />
+
 <section class="hero">
-  <h1 class="sr-only">save any link and actually read it</h1>
+  <h2 class="sr-only">save any link and actually read it</h2>
   <CyclingGreeting phrases={GREETINGS} />
-  <CaptureBar onCaptured={load} />
+  <div class="mt-5"><CaptureForm variant="inline" /></div>
   <nav class="quick" aria-label="quick actions">
     <Button
       href="/library"
@@ -96,7 +119,7 @@
 <style>
   .hero {
     text-align: center;
-    padding: var(--space-7) 0 var(--space-6);
+    padding: var(--space-4) 0 var(--space-6);
   }
   .quick {
     display: flex;

@@ -84,6 +84,16 @@ async function deleteViaMenu() {
 }
 
 describe("library page", () => {
+  it("titles the page Library in the shared page header", () => {
+    render(Library, { data } as never);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Library" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Save a link" }),
+    ).toBeInTheDocument();
+  });
+
   it("renders articles from the load data", () => {
     render(Library, { data } as never);
     expect(screen.getByText("Hello")).toBeInTheDocument();
@@ -137,6 +147,29 @@ describe("library page", () => {
       ),
     );
     await waitFor(() => expect(invalidateAll).toHaveBeenCalled());
+  });
+
+  it("shows an error instead of throwing when creating a collection fails", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const boom = new Error("boom");
+    collectionCreate.mockRejectedValueOnce(boom);
+    render(Library, { data } as never);
+    await fireEvent.click(screen.getByRole("button", { name: /filters/i }));
+    const drawer = within(screen.getByRole("dialog"));
+    await fireEvent.click(
+      drawer.getByRole("button", { name: /new collection/i }),
+    );
+    await fireEvent.input(drawer.getByLabelText(/new collection name/i), {
+      target: { value: "later reads" },
+    });
+    await fireEvent.click(drawer.getByRole("button", { name: /^create$/i }));
+    await waitFor(() =>
+      expect(screen.getAllByText(/couldn't create it/i).length).toBeGreaterThan(
+        0,
+      ),
+    );
+    expect(error).toHaveBeenCalledWith("createCollection failed", boom);
+    error.mockRestore();
   });
 
   it("hides the pager when everything fits on one page", () => {
