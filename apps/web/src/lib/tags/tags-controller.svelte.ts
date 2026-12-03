@@ -20,6 +20,9 @@ export class ArticleTagsController {
   loading = $state(false);
   error = $state<string | null>(null);
   #articleId = "";
+  // Tag id -> the save in flight for it, resolving to the saved link id or
+  // null if the save failed. Bookkeeping only, not rendered, so not $state.
+  #pending: Record<string, Promise<string | null> | undefined> = {};
 
   constructor(private pb: PocketBase) {}
 
@@ -63,32 +66,67 @@ export class ArticleTagsController {
   async toggle(tag: { id: string; name: string }, on: boolean): Promise<void> {
     const has = this.onArticle.some((t) => t.id === tag.id);
     if (on === has) return;
-    if (on) {
-      this.onArticle.push({ id: tag.id, name: tag.name, linkId: "" });
-      this.#bump(tag.id, 1);
-      try {
-        const linkId = await linkTag(this.pb, this.#articleId, tag.id);
-        const row = this.onArticle.find((t) => t.id === tag.id);
-        if (row) row.linkId = linkId;
-        this.error = null;
-      } catch {
-        this.onArticle = this.onArticle.filter((t) => t.id !== tag.id);
-        this.#bump(tag.id, -1);
-        this.error = TAG_SAVE_ERROR;
-      }
-      return;
-    }
-    const at = this.onArticle.findIndex((t) => t.id === tag.id);
-    const [removed] = this.onArticle.splice(at, 1);
-    this.#bump(tag.id, -1);
+    if (on) return this.#tick(tag);
+    return this.#untick(tag.id);
+  }
+
+  async #tick(tag: { id: string; name: string }): Promise<void> {
+    this.onArticle.push({ id: tag.id, name: tag.name, linkId: "" });
+    const row = this.onArticle[this.onArticle.length - 1]!;
+    this.#bump(tag.id, 1);
+    const saving = this.#link(tag.id, row);
+    this.#pending[tag.id] = saving;
+    await saving;
+    // A newer tick may have replaced this save; only clear our own entry.
+    if (this.#pending[tag.id] === saving) delete this.#pending[tag.id];
+  }
+
+  async #link(tagId: string, row: ArticleTag): Promise<string | null> {
     try {
-      await unlinkTag(this.pb, removed!.linkId);
+      row.linkId = await linkTag(this.pb, this.#articleId, tagId);
+      this.error = null;
+      return row.linkId;
+    } catch {
+      // An untick that raced this save already removed the row and its count,
+      // so only undo what is still shown as ticked.
+      if (this.onArticle.includes(row)) {
+        this.onArticle = this.onArticle.filter((t) => t !== row);
+        this.#bump(tagId, -1);
+      }
+      this.error = TAG_SAVE_ERROR;
+      return null;
+    }
+  }
+
+  async #untick(tagId: string): Promise<void> {
+    const at = this.onArticle.findIndex((t) => t.id === tagId);
+    const row = this.onArticle[at]!;
+    // Remembered by id, not index: other toggles can shift indexes while the
+    // unlink is in flight.
+    const following = this.onArticle[at + 1]?.id;
+    const saving = this.#pending[tagId];
+    this.onArticle.splice(at, 1);
+    this.#bump(tagId, -1);
+    const linkId = saving ? await saving : row.linkId;
+    // The save never happened (and its failure was already reported): nothing to unlink.
+    if (linkId === null) return;
+    try {
+      await unlinkTag(this.pb, linkId);
       this.error = null;
     } catch {
-      this.onArticle.splice(at, 0, removed!);
-      this.#bump(tag.id, 1);
+      this.#restore({ id: tagId, name: row.name, linkId }, following);
+      this.#bump(tagId, 1);
       this.error = TAG_SAVE_ERROR;
     }
+  }
+
+  #restore(item: ArticleTag, before: string | undefined) {
+    const i =
+      before === undefined
+        ? -1
+        : this.onArticle.findIndex((t) => t.id === before);
+    if (i === -1) this.onArticle.push(item);
+    else this.onArticle.splice(i, 0, item);
   }
 
   async create(name: string): Promise<void> {

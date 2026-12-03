@@ -122,3 +122,87 @@ describe("ArticleTagsController", () => {
     expect(c.error).toBe(TAG_SAVE_ERROR);
   });
 });
+
+describe("ArticleTagsController: saves racing unticks", () => {
+  const universe = [
+    { id: "t1", name: "optics", count: 4 },
+    { id: "t2", name: "history", count: 9 },
+    { id: "t3", name: "fluids", count: 2 },
+  ];
+
+  async function setup(
+    onArticle: { id: string; name: string; linkId: string }[],
+  ) {
+    m.loadArticleTags.mockResolvedValue(onArticle);
+    m.loadTagOptions.mockResolvedValue(universe.map((t) => ({ ...t })));
+    const c = new ArticleTagsController(pb);
+    await c.load("a1");
+    await c.loadAll();
+    return c;
+  }
+
+  beforeEach(() => vi.resetAllMocks());
+
+  it("unticks a tag whose link is still saving, using the real link id", async () => {
+    const c = await setup([]);
+    let resolve!: (id: string) => void;
+    m.linkTag.mockReturnValue(new Promise((r) => (resolve = r)));
+    m.unlinkTag.mockResolvedValue(undefined);
+    const on = c.toggle({ id: "t2", name: "history" }, true);
+    const off = c.toggle({ id: "t2", name: "history" }, false);
+    resolve("l2");
+    await Promise.all([on, off]);
+    expect(c.names).toEqual([]);
+    expect(c.error).toBeNull();
+    expect(m.unlinkTag).toHaveBeenCalledTimes(1);
+    expect(m.unlinkTag).toHaveBeenCalledWith(pb, "l2");
+    expect(m.unlinkTag).not.toHaveBeenCalledWith(pb, "");
+  });
+
+  it("puts a failed untick back where it was, not at its old index", async () => {
+    const c = await setup([
+      { id: "t1", name: "optics", linkId: "l1" },
+      { id: "t2", name: "history", linkId: "l2" },
+    ]);
+    let rejectUnlink!: (e: Error) => void;
+    m.unlinkTag.mockReturnValue(new Promise((_, r) => (rejectUnlink = r)));
+    m.linkTag.mockResolvedValue("l3");
+    const off = c.toggle({ id: "t1", name: "optics" }, false);
+    await c.toggle({ id: "t3", name: "fluids" }, true);
+    rejectUnlink(new Error("nope"));
+    await off;
+    expect(c.names).toEqual(["optics", "history", "fluids"]);
+    expect(c.error).toBe(TAG_SAVE_ERROR);
+  });
+
+  it("restores a failed untick after the tag it followed, even if that moved", async () => {
+    const c = await setup([
+      { id: "t2", name: "history", linkId: "l2" },
+      { id: "t1", name: "optics", linkId: "l1" },
+    ]);
+    let rejectUnlink!: (e: Error) => void;
+    m.unlinkTag.mockReturnValue(new Promise((_, r) => (rejectUnlink = r)));
+    m.linkTag.mockResolvedValue("l3");
+    const off = c.toggle({ id: "t1", name: "optics" }, false);
+    await c.toggle({ id: "t3", name: "fluids" }, true);
+    rejectUnlink(new Error("nope"));
+    await off;
+    expect(c.names).toEqual(["history", "fluids", "optics"]);
+  });
+
+  it("keeps a re-tick when an earlier save fails after its untick", async () => {
+    const c = await setup([]);
+    let rejectFirst!: (e: Error) => void;
+    m.linkTag
+      .mockReturnValueOnce(new Promise((_, r) => (rejectFirst = r)))
+      .mockResolvedValueOnce("l5");
+    const first = c.toggle({ id: "t2", name: "history" }, true);
+    const off = c.toggle({ id: "t2", name: "history" }, false);
+    const second = c.toggle({ id: "t2", name: "history" }, true);
+    await second;
+    rejectFirst(new Error("nope"));
+    await Promise.all([first, off]);
+    expect(c.names).toEqual(["history"]);
+    expect(m.unlinkTag).not.toHaveBeenCalled();
+  });
+});
