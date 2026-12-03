@@ -1,5 +1,10 @@
 <script lang="ts">
-  import { TriangleAlert, RotateCw, ExternalLink } from "@lucide/svelte";
+  import {
+    TriangleAlert,
+    RotateCw,
+    ExternalLink,
+    Trash2,
+  } from "@lucide/svelte";
   import { Button } from "$lib/components/ui/button";
 
   let {
@@ -7,11 +12,13 @@
     reason,
     originalUrl,
     onRetry,
+    onDelete,
   }: {
     status: "failed" | "partial";
     reason: string | null;
     originalUrl: string | null;
     onRetry?: () => void;
+    onDelete?: () => void;
   } = $props();
 
   // Partial text is already on the page, so the notice only explains itself;
@@ -46,6 +53,11 @@
             <ExternalLink aria-hidden="true" /> Open original
           </Button>
           <!-- eslint-enable svelte/no-navigation-without-resolve -->
+        {/if}
+        {#if onDelete}
+          <Button variant="destructive" size="sm" onclick={onDelete}>
+            <Trash2 aria-hidden="true" /> Delete
+          </Button>
         {/if}
       </div>
     {/if}
