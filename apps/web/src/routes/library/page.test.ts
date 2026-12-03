@@ -6,7 +6,9 @@ import {
   fireEvent,
   waitFor,
 } from "@testing-library/svelte";
-import { page } from "$app/stores";
+// The vitest alias for $app/stores is this writable mock; import it directly so
+// `page.set` is typed (the real $app/stores `page` is a read-only Readable).
+import { page } from "../../__mocks__/app-stores.js";
 import { LibraryParams } from "@readmepls/types";
 
 const { del, collectionCreate, invalidateAll, goto } = vi.hoisted(() => ({

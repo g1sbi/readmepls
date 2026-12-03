@@ -16,6 +16,8 @@ describe("collections index", () => {
   it("renders a folder per collection with counts", () => {
     render(Collections, {
       data: {
+        tier: null,
+        selfHosted: false,
         collections: [
           { id: "c1", name: "recipes", slug: "recipes", count: 12 },
           { id: "c2", name: "work", slug: "work", count: 0 },
@@ -33,7 +35,9 @@ describe("collections index", () => {
   });
 
   it("shows an empty state when there are no collections", () => {
-    render(Collections, { data: { collections: [] } });
+    render(Collections, {
+      data: { collections: [], tier: null, selfHosted: false },
+    });
     expect(screen.getByText(/no collections yet/i)).toBeInTheDocument();
   });
 });

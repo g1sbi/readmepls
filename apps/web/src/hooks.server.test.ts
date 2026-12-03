@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { RequestEvent } from "@sveltejs/kit";
 
 vi.mock("pocketbase", () => ({
   default: class {
@@ -27,7 +28,7 @@ function event(method: string, path: string, origin?: string) {
     url: new URL(`http://localhost${path}`),
     request: new Request(`http://localhost${path}`, { method, headers }),
     locals: {} as Record<string, unknown>,
-  } as never;
+  } as unknown as RequestEvent;
 }
 const okResolve = async () => new Response("ok", { status: 200 });
 

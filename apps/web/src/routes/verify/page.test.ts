@@ -41,9 +41,12 @@ beforeEach(() => {
   h.isValid = true;
 });
 
+// Layout data every page receives from the root +layout.server load.
+const layout = { collections: [], tier: null, selfHosted: false };
+
 describe("/verify page", () => {
   it("confirms a token then refreshes and redirects home", async () => {
-    render(Page, { props: { data: { token: "tok123" } } });
+    render(Page, { props: { data: { ...layout, token: "tok123" } } });
     await waitFor(() =>
       expect(h.confirmVerification).toHaveBeenCalledWith("tok123"),
     );
@@ -54,19 +57,19 @@ describe("/verify page", () => {
 
   it("shows an error and resend option when the token is invalid", async () => {
     h.confirmVerification.mockRejectedValueOnce(new Error("expired"));
-    render(Page, { props: { data: { token: "bad" } } });
+    render(Page, { props: { data: { ...layout, token: "bad" } } });
     expect(await screen.findByText(/expired/i)).toBeInTheDocument();
   });
 
   it("without a token, resend calls requestVerification with the current email", async () => {
-    render(Page, { props: { data: { token: null } } });
+    render(Page, { props: { data: { ...layout, token: null } } });
     await fireEvent.click(screen.getByRole("button", { name: /resend/i }));
     expect(h.requestVerification).toHaveBeenCalledWith("new@user.co");
   });
 
   it("confirms a token but does not redirect home when there is no valid session", async () => {
     h.isValid = false;
-    render(Page, { props: { data: { token: "tok123" } } });
+    render(Page, { props: { data: { ...layout, token: "tok123" } } });
     await waitFor(() =>
       expect(h.confirmVerification).toHaveBeenCalledWith("tok123"),
     );

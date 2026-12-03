@@ -22,7 +22,9 @@ vi.mock("$app/navigation", () => ({ goto: h.goto }));
 import Page from "./+page.svelte";
 
 async function signUp(selfHosted: boolean) {
-  render(Page, { props: { data: { locked: false, selfHosted } } });
+  render(Page, {
+    props: { data: { collections: [], tier: null, locked: false, selfHosted } },
+  });
   await fireEvent.click(
     screen.getByRole("button", { name: /need an account\? sign up/i }),
   );

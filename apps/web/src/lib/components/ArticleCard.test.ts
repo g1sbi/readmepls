@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/svelte";
-import { page } from "$app/stores";
+// The vitest alias for $app/stores is this writable mock; import it directly so
+// `page.set` is typed (the real $app/stores `page` is a read-only Readable).
+import { page } from "../../__mocks__/app-stores.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ArticleCard from "./ArticleCard.svelte";
