@@ -1,0 +1,665 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Tags — direction</title>
+    <style>
+      @font-face {
+        font-family: Ronzino;
+        src: url(../2026-11-09-design-foundation/reader/fonts/ronzino-regular.woff2)
+          format("woff2");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: Ronzino;
+        src: url(../2026-11-09-design-foundation/reader/fonts/ronzino-medium.woff2)
+          format("woff2");
+        font-weight: 500;
+      }
+      @font-face {
+        font-family: Ronzino;
+        src: url(../2026-11-09-design-foundation/reader/fonts/ronzino-bold.woff2)
+          format("woff2");
+        font-weight: 700;
+      }
+      :root {
+        --page: #e4e4e2;
+        --card: #f7f7f6;
+        --sunken: #d6d6d4;
+        --ink: #020203;
+        --muted: #55585c;
+        --faint: #8a9094;
+        --hair: rgb(2 2 3/0.12);
+        --strong: color-mix(in srgb, #020203 22%, transparent);
+        --marker: #ffce00;
+        --soft: rgb(255 206 0/0.55);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        font-family: Ronzino, system-ui, sans-serif;
+        color: var(--ink);
+        padding: 32px 40px 80px;
+      }
+      h1.q {
+        font-size: 30px;
+        letter-spacing: -0.03em;
+        margin: 0 0 6px;
+        font-weight: 700;
+      }
+      .sub {
+        color: var(--muted);
+        margin: 0 0 28px;
+        font-size: 15px;
+        max-width: 760px;
+        line-height: 1.45;
+      }
+      .opt {
+        display: grid;
+        grid-template-columns: 260px 1fr;
+        gap: 28px;
+        align-items: start;
+        background: transparent;
+        border-radius: 18px;
+        padding: 18px;
+        margin-bottom: 18px;
+        cursor: pointer;
+        outline: 1px solid transparent;
+      }
+      .opt:hover {
+        outline-color: var(--strong);
+      }
+      .opt.selected {
+        outline: 2px solid var(--ink);
+        background: rgb(255 255 255/0.25);
+      }
+      .lbl b {
+        display: inline-grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--ink);
+        color: var(--card);
+        font-size: 14px;
+        margin-bottom: 10px;
+      }
+      .lbl h3 {
+        margin: 0 0 6px;
+        font-size: 19px;
+        letter-spacing: -0.02em;
+      }
+      .lbl p {
+        margin: 0 0 8px;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .lbl .note {
+        font-size: 13px;
+        color: var(--faint);
+      }
+      .frames {
+        display: flex;
+        gap: 18px;
+        flex-wrap: wrap;
+      }
+      .art {
+        background: var(--card);
+        border-radius: 16px;
+        padding: 22px 24px 20px;
+        box-shadow: 0 0 0 1px var(--hair);
+        width: 470px;
+      }
+      .art.ph {
+        width: 300px;
+        padding: 18px 16px;
+      }
+      .cap {
+        font-size: 11px;
+        color: var(--faint);
+        margin: 0 0 6px;
+        letter-spacing: 0.02em;
+      }
+      .art h2 {
+        font-size: 34px;
+        letter-spacing: -0.045em;
+        margin: 0 0 8px;
+        line-height: 1.02;
+        font-weight: 700;
+      }
+      .ph h2 {
+        font-size: 27px;
+      }
+      .src {
+        font-size: 13px;
+        color: var(--muted);
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+      .meta {
+        font-size: 13px;
+        color: var(--muted);
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .meta .oo {
+        color: var(--ink);
+        box-shadow: inset 0 -2px var(--marker);
+        padding-bottom: 3px;
+      }
+      .body {
+        font-size: 16px;
+        line-height: 1.6;
+        margin: 14px 0 0;
+        color: var(--ink);
+      }
+      .body u {
+        text-decoration: none;
+        box-shadow: inset 0 -2px var(--marker);
+      }
+      svg {
+        width: 14px;
+        height: 14px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex-shrink: 0;
+      }
+      /* A */
+      .a-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 12px;
+      }
+      .a-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        height: 30px;
+        padding: 0 4px 0 12px;
+        border-radius: 999px;
+        background: var(--sunken);
+        font-size: 13px;
+      }
+      .a-x {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        color: var(--muted);
+      }
+      .a-x svg {
+        width: 12px;
+        height: 12px;
+      }
+      .a-add {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 30px;
+        padding: 0 12px 0 9px;
+        border-radius: 999px;
+        outline: 1px dashed var(--strong);
+        outline-offset: -1px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .a-in {
+        display: inline-flex;
+        align-items: center;
+        height: 30px;
+        padding: 0 12px;
+        border-radius: 999px;
+        background: var(--card);
+        outline: 1.5px solid var(--ink);
+        outline-offset: -1.5px;
+        font-size: 13px;
+        min-width: 120px;
+      }
+      .caret {
+        display: inline-block;
+        width: 1.5px;
+        height: 15px;
+        background: var(--ink);
+        margin-left: 1px;
+      }
+      /* B */
+      .b-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        align-items: center;
+        margin-top: 10px;
+        font-size: 13px;
+      }
+      .b-tag {
+        color: var(--ink);
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+      }
+      .b-tag i {
+        font-style: normal;
+        color: var(--faint);
+      }
+      .b-add {
+        color: var(--muted);
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .b-pop {
+        margin-top: 10px;
+        width: 260px;
+        background: var(--card);
+        border-radius: 14px;
+        box-shadow:
+          0 0 0 1px var(--hair),
+          0 10px 30px rgb(2 2 3/0.12);
+        padding: 8px;
+      }
+      .b-field {
+        height: 36px;
+        border-radius: 999px;
+        background: var(--page);
+        display: flex;
+        align-items: center;
+        padding: 0 12px;
+        font-size: 13px;
+        gap: 6px;
+      }
+      .b-li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 36px;
+        padding: 0 10px;
+        font-size: 13px;
+        border-radius: 10px;
+      }
+      .b-li.on {
+        background: var(--page);
+      }
+      .b-li .ck {
+        width: 16px;
+        height: 16px;
+        border-radius: 5px;
+        display: grid;
+        place-items: center;
+      }
+      .b-li .ck.y {
+        background: var(--ink);
+        color: var(--card);
+      }
+      .b-li .ck.y svg {
+        width: 11px;
+        height: 11px;
+      }
+      .b-li .ck.n {
+        box-shadow: inset 0 0 0 1.5px var(--strong);
+      }
+      .b-li small {
+        color: var(--faint);
+        font-size: 12px;
+      }
+      .b-new {
+        color: var(--muted);
+      }
+      /* C */
+      .c-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 12px;
+      }
+      .c-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 30px;
+        padding: 0 4px 0 11px;
+        border-radius: 999px;
+        box-shadow: inset 0 0 0 1px var(--strong);
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .c-chip .x {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        color: var(--muted);
+      }
+      .c-chip .x svg {
+        width: 12px;
+        height: 12px;
+      }
+      .c-chip.new {
+        position: relative;
+        isolation: isolate;
+      }
+      .c-chip.new::before {
+        content: "";
+        position: absolute;
+        left: 9px;
+        right: 30px;
+        bottom: 7px;
+        height: 8px;
+        background: var(--soft);
+        z-index: -1;
+        border-radius: 2px;
+      }
+      .c-add {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 30px;
+        padding: 0 12px 0 9px;
+        border-radius: 999px;
+        background: var(--ink);
+        color: var(--card);
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .c-in {
+        display: inline-flex;
+        align-items: center;
+        height: 30px;
+        padding: 0 12px;
+        border-radius: 999px;
+        background: var(--card);
+        box-shadow: inset 0 0 0 1.5px var(--ink);
+        font-size: 13px;
+        min-width: 130px;
+        font-weight: 500;
+      }
+      .c-in .caret {
+        background: var(--ink);
+      }
+      .ph .a-chip,
+      .ph .a-add,
+      .ph .a-in,
+      .ph .c-chip,
+      .ph .c-add,
+      .ph .c-in {
+        height: 36px;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 class="q">Which direction for tags?</h1>
+    <p class="sub">
+      Shown in the reader's article meta, on desktop and phone, at rest and
+      while adding a tag. Click one to select it, then tell me in the terminal
+      what you think. Mixing parts of two is fine.
+    </p>
+
+    <div class="opt" data-choice="a">
+      <div class="lbl">
+        <b>A</b>
+        <h3>The approved render, as drawn</h3>
+        <p>
+          Gray filled pills with a round ×, plus a dashed "Add tag" pill that
+          turns into a pill-shaped field.
+        </p>
+        <p class="note">
+          Honest caveat: the pills are the same gray as today's, so this mostly
+          fixes the field. It may still read as "the old one".
+        </p>
+      </div>
+      <div class="frames">
+        <div>
+          <p class="cap">Desktop · at rest</p>
+          <div class="art">
+            <h2>Navier–Stokes equations</h2>
+            <div class="src">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <path
+                  d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"
+                /></svg
+              >Wikipedia
+            </div>
+            <div class="meta">
+              <span>35 min read</span><span>Saved Nov 14</span
+              ><span class="oo">Open original ↗</span>
+            </div>
+            <div class="a-tags">
+              <span class="a-chip"
+                >optics<span class="a-x"
+                  ><svg viewBox="0 0 24 24">
+                    <path d="M6 6l12 12M18 6L6 18" /></svg></span></span
+              ><span class="a-chip"
+                >turbulence<span class="a-x"
+                  ><svg viewBox="0 0 24 24">
+                    <path d="M6 6l12 12M18 6L6 18" /></svg></span></span
+              ><span class="a-add"
+                ><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>Add
+                tag</span
+              >
+            </div>
+            <p class="body">
+              The <b>Navier–Stokes equations</b> describe the motion of
+              <u>viscous</u> fluids…
+            </p>
+          </div>
+        </div>
+        <div>
+          <p class="cap">Phone · adding</p>
+          <div class="art ph">
+            <h2>Navier–Stokes equations</h2>
+            <div class="meta">
+              <span>35 min read</span><span>Saved Nov 14</span>
+            </div>
+            <div class="a-tags">
+              <span class="a-chip"
+                >optics<span class="a-x"
+                  ><svg viewBox="0 0 24 24">
+                    <path d="M6 6l12 12M18 6L6 18" /></svg></span></span
+              ><span class="a-chip"
+                >turbulence<span class="a-x"
+                  ><svg viewBox="0 0 24 24">
+                    <path d="M6 6l12 12M18 6L6 18" /></svg></span></span
+              ><span class="a-in">fluid<span class="caret"></span></span>
+            </div>
+            <p class="body">The <b>Navier–Stokes equations</b> describe…</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="opt" data-choice="b">
+      <div class="lbl">
+        <b>B</b>
+        <h3>Quiet tag line + picker</h3>
+        <p>
+          At rest, tags are plain text in the meta's voice:
+          <code>#optics #turbulence</code> and a "+ Tag" link. No pills, no ×.
+        </p>
+        <p>
+          Tapping "+ Tag" (or a tag) opens a small picker (a popover on desktop,
+          a sheet on phones). There you type a new tag or tick/untick ones you
+          already use, with counts.
+        </p>
+        <p class="note">
+          Calmest look, and fixes the UX too: you can reuse existing tags
+          instead of retyping them. Removing takes 2 taps instead of 1. Adds tag
+          suggestions, which isn't in the app today.
+        </p>
+      </div>
+      <div class="frames">
+        <div>
+          <p class="cap">Desktop · at rest</p>
+          <div class="art">
+            <h2>Navier–Stokes equations</h2>
+            <div class="src">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <path
+                  d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"
+                /></svg
+              >Wikipedia
+            </div>
+            <div class="meta">
+              <span>35 min read</span><span>Saved Nov 14</span
+              ><span class="oo">Open original ↗</span>
+            </div>
+            <div class="b-row">
+              <span class="b-tag"><i>#</i>optics</span
+              ><span class="b-tag"><i>#</i>turbulence</span
+              ><span class="b-add"
+                ><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg
+                >Tag</span
+              >
+            </div>
+            <p class="body">
+              The <b>Navier–Stokes equations</b> describe the motion of
+              <u>viscous</u> fluids…
+            </p>
+          </div>
+        </div>
+        <div>
+          <p class="cap">Desktop · picker open</p>
+          <div class="b-pop">
+            <div class="b-field">
+              <svg viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M20 20l-3.5-3.5" /></svg
+              >flu<span class="caret"></span>
+            </div>
+            <div class="b-li on">
+              <span style="display: flex; gap: 10px; align-items: center"
+                ><span class="ck n"></span>fluid dynamics</span
+              ><small>12</small>
+            </div>
+            <div class="b-li">
+              <span style="display: flex; gap: 10px; align-items: center"
+                ><span class="ck n"></span>fluids-101</span
+              ><small>3</small>
+            </div>
+            <div class="b-li b-new">
+              <span style="display: flex; gap: 10px; align-items: center"
+                ><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg
+                >Create "flu"</span
+              >
+            </div>
+            <div
+              style="height: 1px; background: var(--hair); margin: 6px 4px"
+            ></div>
+            <div class="b-li">
+              <span style="display: flex; gap: 10px; align-items: center"
+                ><span class="ck y"
+                  ><svg viewBox="0 0 24 24">
+                    <path d="M5 12l5 5 9-10" /></svg></span
+                >optics</span
+              ><small>4</small>
+            </div>
+            <div class="b-li">
+              <span style="display: flex; gap: 10px; align-items: center"
+                ><span class="ck y"
+                  ><svg viewBox="0 0 24 24">
+                    <path d="M5 12l5 5 9-10" /></svg></span
+                >turbulence</span
+              ><small>7</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="opt" data-choice="c">
+      <div class="lbl">
+        <b>C</b>
+        <h3>Outlined pills, ink "Add tag"</h3>
+        <p>
+          Tags lose the gray fill: hairline-outlined pills in medium weight,
+          with a round ×. "Add tag" is a small ink pill that opens an inline
+          pill-shaped field.
+        </p>
+        <p>A tag you just added gets a marker swipe once, then settles.</p>
+        <p class="note">
+          Clearly new compared with today, still editable inline with one tap to
+          remove. The ink pill is a strong element for a meta row; it may pull
+          the eye from the title.
+        </p>
+      </div>
+      <div class="frames">
+        <div>
+          <p class="cap">Desktop · at rest</p>
+          <div class="art">
+            <h2>Navier–Stokes equations</h2>
+            <div class="src">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <path
+                  d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"
+                /></svg
+              >Wikipedia
+            </div>
+            <div class="meta">
+              <span>35 min read</span><span>Saved Nov 14</span
+              ><span class="oo">Open original ↗</span>
+            </div>
+            <div class="c-tags">
+              <span class="c-chip"
+                >optics<span class="x"
+                  ><svg viewBox="0 0 24 24">
+                    <path d="M6 6l12 12M18 6L6 18" /></svg></span></span
+              ><span class="c-chip"
+                >turbulence<span class="x"
+                  ><svg viewBox="0 0 24 24">
+                    <path d="M6 6l12 12M18 6L6 18" /></svg></span></span
+              ><span class="c-add"
+                ><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>Add
+                tag</span
+              >
+            </div>
+            <p class="body">
+              The <b>Navier–Stokes equations</b> describe the motion of
+              <u>viscous</u> fluids…
+            </p>
+          </div>
+        </div>
+        <div>
+          <p class="cap">Phone · just added "fluid"</p>
+          <div class="art ph">
+            <h2>Navier–Stokes equations</h2>
+            <div class="meta">
+              <span>35 min read</span><span>Saved Nov 14</span>
+            </div>
+            <div class="c-tags">
+              <span class="c-chip"
+                >optics<span class="x"
+                  ><svg viewBox="0 0 24 24">
+                    <path d="M6 6l12 12M18 6L6 18" /></svg></span></span
+              ><span class="c-chip"
+                >turbulence<span class="x"
+                  ><svg viewBox="0 0 24 24">
+                    <path d="M6 6l12 12M18 6L6 18" /></svg></span></span
+              ><span class="c-chip new"
+                >fluid<span class="x"
+                  ><svg viewBox="0 0 24 24">
+                    <path d="M6 6l12 12M18 6L6 18" /></svg></span></span
+              ><span class="c-in">Add tag<span class="caret"></span></span>
+            </div>
+            <p class="body">The <b>Navier–Stokes equations</b> describe…</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
