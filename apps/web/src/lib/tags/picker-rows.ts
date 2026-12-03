@@ -35,12 +35,16 @@ export function pickerRows(
     };
   }
 
-  const matches = (t: TagOption) => t.name.toLowerCase().includes(ql);
+  const slug = slugify(q);
+  // A same-slug tag ("fluids 101" for "fluids-101") is listed even with no
+  // name match, so Enter never ticks a row the picker is not showing.
+  const matches = (t: TagOption) =>
+    t.name.toLowerCase().includes(ql) ||
+    (slug !== "" && slugify(t.name) === slug);
   const starts = (t: TagOption) => t.name.toLowerCase().startsWith(ql);
   const rank = (a: TagOption, b: TagOption) =>
     Number(starts(b)) - Number(starts(a)) || byCountThenName(a, b);
 
-  const slug = slugify(q);
   const exact = slug
     ? [...onArticle, ...rest].find((t) => slugify(t.name) === slug)
     : undefined;

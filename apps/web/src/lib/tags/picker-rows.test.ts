@@ -54,6 +54,20 @@ describe("pickerRows", () => {
     expect(r.preferred).toBe("t1");
   });
 
+  it("lists the same-slug tag Enter will tick, even with no name match", () => {
+    const r = pickerRows("fluids 101", onArticle, all);
+    expect(r.others.map((o) => o.name)).toEqual(["fluids-101"]);
+    expect(r.create).toBeNull();
+    expect(r.preferred).toBe("t4");
+  });
+
+  it("lists the ticked same-slug tag in the article's group", () => {
+    const r = pickerRows("Optics!", onArticle, all);
+    expect(r.onArticle).toEqual([optics]);
+    expect(r.create).toBeNull();
+    expect(r.preferred).toBe("t1");
+  });
+
   it("offers nothing to create for a query with no letters or digits", () => {
     const r = pickerRows("!!", onArticle, all);
     expect(r.create).toBeNull();
