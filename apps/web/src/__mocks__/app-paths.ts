@@ -14,7 +14,8 @@ export function resolve(
   params?: Record<string, string>,
 ): string {
   if (!params) return route;
-  return route.replace(/\[(?:\.\.\.)?(\w+)\]/g, (match, name: string) =>
-    name in params ? params[name] : match,
+  return route.replace(
+    /\[(?:\.\.\.)?(\w+)\]/g,
+    (match, name: string) => params[name] ?? match,
   );
 }

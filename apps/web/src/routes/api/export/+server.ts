@@ -85,7 +85,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
         .join("\n") + "\n";
     zip.file("_export-report.md", report);
   }
-  const bytes = await zip.generateAsync({ type: "uint8array" });
+  const bytes = await zip.generateAsync({ type: "arraybuffer" });
   return new Response(bytes, {
     headers: {
       "content-type": "application/zip",
