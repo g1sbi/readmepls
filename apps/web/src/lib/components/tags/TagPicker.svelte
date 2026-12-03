@@ -46,13 +46,16 @@
       navigated = true;
       return;
     }
-    if (e.key !== "Enter" || e.isComposing || navigated || !rows.preferred)
-      return;
+    if (e.key !== "Enter" || e.isComposing || navigated) return;
+    // Swallow Enter here so bits-ui's own handler can't click a re-highlighted
+    // row we did not choose; act only on what the picker is showing.
     e.preventDefault();
     e.stopPropagation();
+    if (loading || !rows.preferred) return;
     if (rows.preferred === CREATE_VALUE) return create();
-    const tag = [...onArticle, ...all].find((t) => t.id === rows.preferred);
-    if (tag) select(tag, !onArticle.some((t) => t.id === tag.id));
+    // An exact match that is already ticked stays ticked: Enter only ticks.
+    const tag = all.find((t) => t.id === rows.preferred);
+    if (tag && !onArticle.some((t) => t.id === tag.id)) select(tag, true);
   }
 
   function select(tag: TagOption, on: boolean) {
@@ -147,7 +150,7 @@
     border-radius: 0 !important;
     font-family: var(--font-ui);
   }
-  :global(.tag-list) {
+  :global(.tag-picker .tag-list) {
     max-height: 320px;
     overflow-y: auto;
     padding: 6px;
@@ -163,8 +166,13 @@
   }
   :global(.tag-picker [data-command-separator]) {
     height: 1px;
-    margin: 6px -6px;
+    margin: 6px 0;
     background: var(--color-hairline);
+  }
+  /* Pull the rule edge to edge past the popover list's 6px padding; the
+     sheet list has no side padding, so there it would overflow. */
+  :global(.tag-picker[data-variant="popover"] [data-command-separator]) {
+    margin-inline: -6px;
   }
   :global(.tag-picker .create) {
     color: var(--color-text-muted);

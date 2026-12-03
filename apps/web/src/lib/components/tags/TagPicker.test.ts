@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/svelte";
 import TagPicker from "./TagPicker.svelte";
@@ -127,5 +129,80 @@ describe("TagPicker", () => {
   it("focuses the search on mount", () => {
     render(TagPicker, props());
     expect(search()).toHaveFocus();
+  });
+
+  describe("Enter", () => {
+    it("does nothing on an empty query", async () => {
+      const onToggle = vi.fn();
+      const onCreate = vi.fn();
+      render(TagPicker, props({ onToggle, onCreate }));
+      await fireEvent.keyDown(search(), { key: "Enter" });
+      await new Promise((r) => setTimeout(r, 50));
+      expect(onToggle).not.toHaveBeenCalled();
+      expect(onCreate).not.toHaveBeenCalled();
+    });
+
+    it("does nothing for a query with no slug", async () => {
+      const onToggle = vi.fn();
+      const onCreate = vi.fn();
+      render(TagPicker, props({ onToggle, onCreate }));
+      await fireEvent.input(search(), { target: { value: "!!!" } });
+      await fireEvent.keyDown(search(), { key: "Enter" });
+      await new Promise((r) => setTimeout(r, 50));
+      expect(onToggle).not.toHaveBeenCalled();
+      expect(onCreate).not.toHaveBeenCalled();
+    });
+
+    it("does nothing while loading", async () => {
+      const onToggle = vi.fn();
+      const onCreate = vi.fn();
+      render(TagPicker, props({ loading: true, all: [], onToggle, onCreate }));
+      await fireEvent.input(search(), { target: { value: "history" } });
+      await fireEvent.keyDown(search(), { key: "Enter" });
+      await new Promise((r) => setTimeout(r, 50));
+      expect(onToggle).not.toHaveBeenCalled();
+      expect(onCreate).not.toHaveBeenCalled();
+    });
+
+    it("does nothing while composing", async () => {
+      const onCreate = vi.fn();
+      render(TagPicker, props({ onCreate }));
+      await fireEvent.input(search(), { target: { value: "flu" } });
+      await fireEvent.keyDown(search(), { key: "Enter", isComposing: true });
+      expect(onCreate).not.toHaveBeenCalled();
+    });
+
+    it("goes to the arrowed-to row once the user navigates", async () => {
+      const onToggle = vi.fn();
+      const onCreate = vi.fn();
+      render(TagPicker, props({ onToggle, onCreate }));
+      await fireEvent.input(search(), { target: { value: "i" } });
+      await new Promise((r) => setTimeout(r, 50));
+      // rows: fluid dynamics, history, Create i (preferred). Arrow up once.
+      await fireEvent.keyDown(search(), { key: "ArrowUp" });
+      await new Promise((r) => setTimeout(r, 50));
+      await fireEvent.keyDown(search(), { key: "Enter" });
+      expect(onCreate).not.toHaveBeenCalled();
+      expect(onToggle).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves an already-ticked exact match alone", async () => {
+      const onToggle = vi.fn();
+      render(TagPicker, props({ onToggle }));
+      await fireEvent.input(search(), { target: { value: "optics" } });
+      await fireEvent.keyDown(search(), { key: "Enter" });
+      await new Promise((r) => setTimeout(r, 50));
+      expect(onToggle).not.toHaveBeenCalled();
+    });
+  });
+
+  it("only pulls the separator outward in the popover", () => {
+    const src = readFileSync(join(__dirname, "TagPicker.svelte"), "utf8");
+    const rules = [...src.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , b]) =>
+      /margin[^:]*:[^;]*-\d+px/.test(b ?? ""),
+    );
+    expect(rules.length).toBeGreaterThan(0);
+    for (const [, sel] of rules)
+      expect(sel).toContain('[data-variant="popover"]');
   });
 });
