@@ -13,7 +13,7 @@ export interface PbLike {
 export function parseBearer(header: string | null): string | null {
   if (!header) return null;
   const m = /^Bearer (.+)$/.exec(header.trim());
-  return m ? m[1] : null;
+  return m?.[1] ?? null;
 }
 
 /**

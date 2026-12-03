@@ -6,5 +6,10 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "moduleResolution": "bundler"
-  }
+  },
+  // Ambient module decl for an untyped dep that core imports; core's own tsc
+  // picks it up via its include, but svelte-check only reaches core by import.
+  "files": [
+    "../../packages/core/src/connector/markdown/turndown-plugin-gfm.d.ts"
+  ]
 }

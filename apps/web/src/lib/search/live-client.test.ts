@@ -6,7 +6,7 @@ describe("fetchLive", () => {
 
   it("requests the endpoint with q and mode and parses the result", async () => {
     const fetchMock = vi.fn(
-      async () =>
+      async (_input: string) =>
         new Response(
           JSON.stringify({
             articles: [
@@ -20,10 +20,7 @@ describe("fetchLive", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
     const r = await fetchLive("rust", "hybrid");
-    const calledUrl = new URL(
-      fetchMock.mock.calls[0]![0] as string,
-      "http://localhost",
-    );
+    const calledUrl = new URL(fetchMock.mock.calls[0]![0], "http://localhost");
     expect(calledUrl.pathname).toBe("/api/search/live");
     expect(calledUrl.searchParams.get("q")).toBe("rust");
     expect(calledUrl.searchParams.get("mode")).toBe("hybrid");

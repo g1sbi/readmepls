@@ -11,7 +11,7 @@ describe("semanticSearchIds", () => {
 
   it("calls the worker with the secret and maps hits to article ids", async () => {
     const fetchMock = vi.fn(
-      async () =>
+      async (_input: string, _init: RequestInit) =>
         new Response(
           JSON.stringify({
             results: [{ articleId: "a1" }, { articleId: "a2" }],
@@ -22,10 +22,10 @@ describe("semanticSearchIds", () => {
     vi.stubGlobal("fetch", fetchMock);
     const ids = await semanticSearchIds("sleep", "u1");
     expect(ids).toEqual(["a1", "a2"]);
-    const calledUrl = new URL(fetchMock.mock.calls[0]![0] as string);
+    const calledUrl = new URL(fetchMock.mock.calls[0]![0]);
     expect(calledUrl.pathname).toBe("/search");
     expect(calledUrl.searchParams.get("user")).toBe("u1");
-    expect((fetchMock.mock.calls[0]![1] as RequestInit).headers).toMatchObject({
+    expect(fetchMock.mock.calls[0]![1].headers).toMatchObject({
       "x-worker-secret": "s3cret",
     });
   });

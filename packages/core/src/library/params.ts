@@ -6,7 +6,7 @@ import {
   HAS_FLAGS,
   ATTENTION,
   SORTS,
-  DatePreset,
+  type DatePreset,
 } from "@readmepls/types";
 
 const csv = (sp: URLSearchParams, key: string): string[] => {
