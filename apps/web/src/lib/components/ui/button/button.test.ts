@@ -24,6 +24,13 @@ describe("Button", () => {
     expect(cls("icon-sm")).toContain("after:-inset-1");
   });
 
+  it("inline sizes to its text but keeps a 44px target", () => {
+    const cls = buttonVariants({ size: "inline" });
+    expect(cls).toContain("h-auto");
+    expect(cls).toContain("min-h-11");
+    expect(cls).toContain("px-0");
+  });
+
   it("offers no size below the 44px floor", () => {
     expect(Object.keys(buttonVariants.variants.size)).toEqual([
       "default",
@@ -31,6 +38,7 @@ describe("Button", () => {
       "lg",
       "icon",
       "icon-sm",
+      "inline",
     ]);
   });
 
