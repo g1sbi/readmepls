@@ -8,13 +8,24 @@
     ref = $bindable(null),
     class: className,
     value = $bindable(""),
+    variant = "pill",
     ...restProps
-  }: CommandPrimitive.InputProps = $props();
+  }: CommandPrimitive.InputProps & {
+    /** pill: a rounded field (search palette, phone sheets). bar: the
+     *  popover's top row, full width with a hairline under it. */
+    variant?: "pill" | "bar";
+  } = $props();
 </script>
 
-<div data-slot="command-input-wrapper" class="p-1 pb-0">
+<div
+  data-slot="command-input-wrapper"
+  data-variant={variant}
+  class={variant === "bar" ? "border-b border-hairline" : "p-1 pb-0"}
+>
   <InputGroup.Root
-    class="bg-input/30 h-11! rounded-full! shadow-none! *:data-[slot=input-group-addon]:pl-2!"
+    class={variant === "bar"
+      ? "h-11! rounded-none! border-0! bg-transparent! shadow-none! ring-0! *:data-[slot=input-group-addon]:pl-4!"
+      : "bg-input/30 h-11! rounded-full! shadow-none! *:data-[slot=input-group-addon]:pl-2!"}
   >
     <CommandPrimitive.Input
       {value}

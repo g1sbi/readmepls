@@ -7,8 +7,12 @@
     ref = $bindable(null),
     class: className,
     children,
+    indicator = true,
     ...restProps
-  }: CommandPrimitive.ItemProps = $props();
+  }: CommandPrimitive.ItemProps & {
+    /** The trailing check for a selected item; off for rows that tick elsewhere. */
+    indicator?: boolean;
+  } = $props();
 </script>
 
 <CommandPrimitive.Item
@@ -21,7 +25,9 @@
   {...restProps}
 >
   {@render children?.()}
-  <CheckIcon
-    class="cn-command-item-indicator ml-auto opacity-0 group-has-[[data-slot=command-shortcut]]/command-item:hidden group-data-[checked=true]/command-item:opacity-100"
-  />
+  {#if indicator}
+    <CheckIcon
+      class="cn-command-item-indicator ml-auto opacity-0 group-has-[[data-slot=command-shortcut]]/command-item:hidden group-data-[checked=true]/command-item:opacity-100"
+    />
+  {/if}
 </CommandPrimitive.Item>
