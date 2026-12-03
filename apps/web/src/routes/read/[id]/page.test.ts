@@ -1170,6 +1170,17 @@ describe("reader page — phone chrome", () => {
     ).toBeInTheDocument();
   });
 
+  it("opens the tag picker sheet from More's Tags row", async () => {
+    render(ReaderPage);
+    await fireEvent.click(await screen.findByText("More"));
+    await fireEvent.click(await screen.findByTestId("tags-row"));
+    const sheet = await screen.findByRole("dialog");
+    expect(within(sheet).getByText("Tags")).toBeInTheDocument();
+    expect(
+      within(sheet).getByRole("button", { name: "Done" }),
+    ).toBeInTheDocument();
+  });
+
   it("brings the tucked chrome back on a tap with nothing selected", async () => {
     render(ReaderPage);
     await waitFor(() =>

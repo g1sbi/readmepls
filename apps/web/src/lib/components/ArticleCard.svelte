@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Card } from "$lib/components/ui/card";
-  import { Badge } from "$lib/components/ui/badge";
+  import TagLine from "$lib/components/tags/TagLine.svelte";
   import { Button } from "$lib/components/ui/button";
   import { Spinner } from "./ui/spinner";
   import SourcePill from "./ui/SourcePill.svelte";
@@ -120,9 +120,7 @@
       </div>
     {/if}
     <div class="tags">
-      {#each tags.filter((t) => t.trim()) as t (t)}<Badge variant="tag"
-          >{t}</Badge
-        >{/each}
+      <TagLine names={tags.filter((t) => t.trim())} max={3} />
     </div>
     {#if showProgress}
       <div

@@ -13,9 +13,8 @@ const text = (el: Element) =>
 const props = (over: Record<string, unknown> = {}) => ({
   collections,
   originalUrl: "https://example.com/p",
-  tags: [{ id: "t1", name: "optics" }],
-  onAddTag: vi.fn(),
-  onRemoveTag: vi.fn(),
+  tagNames: ["optics"],
+  onOpenTags: vi.fn(),
   onAddToCollection: vi.fn(),
   onArchive: vi.fn(),
   onDelete: vi.fn(),
@@ -25,11 +24,28 @@ const props = (over: Record<string, unknown> = {}) => ({
 });
 
 describe("ReaderMoreSheet", () => {
-  it("is titled More and leads with the tags", async () => {
+  it("is titled More", async () => {
     render(ReaderMoreSheet, props());
     expect(await screen.findByText("More")).toBeInTheDocument();
-    expect(screen.getByText("Tags")).toBeInTheDocument();
-    expect(screen.getByText("optics")).toBeInTheDocument();
+  });
+
+  it("leads with a Tags row showing the article's tags", async () => {
+    render(ReaderMoreSheet, props());
+    const row = await screen.findByTestId("tags-row");
+    expect(row).toHaveTextContent("Tags");
+    expect(row.textContent?.replace(/\s+/g, "")).toContain("#optics");
+  });
+
+  it("opens the tag picker from the Tags row", async () => {
+    const onOpenTags = vi.fn();
+    render(ReaderMoreSheet, props({ onOpenTags }));
+    await fireEvent.click(await screen.findByTestId("tags-row"));
+    expect(onOpenTags).toHaveBeenCalled();
+  });
+
+  it("invites adding tags when there are none", async () => {
+    render(ReaderMoreSheet, props({ tagNames: [] }));
+    expect(await screen.findByTestId("tags-row")).toHaveTextContent("Add tags");
   });
 
   it("keeps the menu's order: collections, open original, archive, delete", async () => {
@@ -51,15 +67,6 @@ describe("ReaderMoreSheet", () => {
       await screen.findByRole("button", { name: /Physics/ }),
     );
     expect(onAddToCollection).toHaveBeenCalledWith("c2");
-  });
-
-  it("removes a tag", async () => {
-    const onRemoveTag = vi.fn();
-    render(ReaderMoreSheet, props({ onRemoveTag }));
-    await fireEvent.click(
-      await screen.findByRole("button", { name: /remove optics/i }),
-    );
-    expect(onRemoveTag).toHaveBeenCalledWith("t1");
   });
 
   it("drops open original when the article has no usable url", async () => {

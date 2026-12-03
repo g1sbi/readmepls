@@ -61,3 +61,17 @@ describe("BottomSheet", () => {
     expect(cls).not.toMatch(/:border-[tblr]\b/);
   });
 });
+
+it("closes from a Done button instead of × when given doneLabel", async () => {
+  const onClose = vi.fn();
+  render(BottomSheet, {
+    open: true,
+    onClose,
+    title: "Tags",
+    doneLabel: "Done",
+  });
+  const done = await screen.findByRole("button", { name: "Done" });
+  expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+  await fireEvent.click(done);
+  expect(onClose).toHaveBeenCalled();
+});

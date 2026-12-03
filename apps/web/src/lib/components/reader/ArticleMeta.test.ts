@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/svelte";
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/svelte";
+import { createRawSnippet } from "svelte";
 import ArticleMeta from "./ArticleMeta.svelte";
 
 const props = (over: Record<string, unknown> = {}) => ({
@@ -7,9 +8,6 @@ const props = (over: Record<string, unknown> = {}) => ({
   originalUrl: "https://en.wikipedia.org/wiki/Navier",
   readTime: 12,
   created: "2026-11-02 10:00:00.000Z",
-  tags: [{ id: "t1", name: "optics" }],
-  onAddTag: vi.fn(),
-  onRemoveTag: vi.fn(),
   ...over,
 });
 
@@ -42,12 +40,11 @@ describe("ArticleMeta", () => {
     expect(screen.queryByRole("link", { name: /Open original/ })).toBeNull();
   });
 
-  it("edits the manual tags", async () => {
-    const onRemoveTag = vi.fn();
-    render(ArticleMeta, props({ onRemoveTag }));
-    await fireEvent.click(
-      screen.getByRole("button", { name: /remove optics/i }),
-    );
-    expect(onRemoveTag).toHaveBeenCalledWith("t1");
+  it("renders the tags slot under the facts", () => {
+    const tags = createRawSnippet(() => ({
+      render: () => `<div data-testid="tags-slot">#optics</div>`,
+    }));
+    render(ArticleMeta, props({ tags }));
+    expect(screen.getByTestId("tags-slot")).toBeInTheDocument();
   });
 });

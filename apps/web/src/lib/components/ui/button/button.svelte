@@ -38,6 +38,8 @@
         lg: "h-12 px-6 text-base",
         icon: "size-11",
         "icon-sm": `size-9 ${hitArea}`,
+        // Reads as one more word in a text line; min-h-11 keeps the 44px target.
+        inline: `h-auto min-h-11 px-0 gap-1 text-sm ${hitArea}`,
       },
     },
     defaultVariants: {

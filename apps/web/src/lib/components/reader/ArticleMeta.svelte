@@ -1,9 +1,9 @@
 <script lang="ts">
   import SourcePill from "$lib/components/ui/SourcePill.svelte";
-  import TagEditor from "$lib/components/TagEditor.svelte";
   import { readTimeLabel, savedLabel } from "$lib/reader/read-meta.js";
   import type { SourceView } from "$lib/source/source-view.js";
   import { ArrowUpRight } from "@lucide/svelte";
+  import type { Snippet } from "svelte";
 
   let {
     source,
@@ -11,16 +11,12 @@
     readTime,
     created,
     tags,
-    onAddTag,
-    onRemoveTag,
   }: {
     source: SourceView | null;
     originalUrl: string | null;
     readTime: number | null;
     created: string;
-    tags: { id: string; name: string }[];
-    onAddTag: (name: string) => void;
-    onRemoveTag: (id: string) => void;
+    tags?: Snippet;
   } = $props();
 
   const readLabel = $derived(readTimeLabel(readTime));
@@ -49,9 +45,9 @@
     {/if}
   </div>
 
-  <div class="tags">
-    <TagEditor {tags} onadd={onAddTag} onremove={onRemoveTag} />
-  </div>
+  {#if tags}
+    <div class="tags">{@render tags()}</div>
+  {/if}
 </div>
 
 <style>

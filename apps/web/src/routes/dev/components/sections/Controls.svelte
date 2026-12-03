@@ -5,6 +5,7 @@
   import { Textarea } from "$lib/components/ui/textarea";
   import * as InputGroup from "$lib/components/ui/input-group";
   import { Badge } from "$lib/components/ui/badge";
+  import TagLine from "$lib/components/tags/TagLine.svelte";
   import { Skeleton } from "$lib/components/ui/skeleton";
   import { Spinner } from "$lib/components/ui/spinner";
   import SearchIcon from "@lucide/svelte/icons/search";
@@ -67,7 +68,7 @@
   <div class="flex flex-col gap-3">
     <h4 class="text-muted-foreground text-xs font-medium">Badges</h4>
     <div class="flex flex-wrap items-center gap-2">
-      <Badge variant="tag">tag</Badge>
+      <TagLine names={["optics", "turbulence"]} />
       <Badge variant="chip">chip</Badge>
       <Badge variant="chip" selected>chip selected</Badge>
       <Badge variant="outline">outline</Badge>

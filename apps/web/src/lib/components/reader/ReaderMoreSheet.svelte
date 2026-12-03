@@ -1,15 +1,14 @@
 <script lang="ts">
   import BottomSheet from "$lib/components/ui/BottomSheet.svelte";
-  import TagEditor from "$lib/components/TagEditor.svelte";
-  import { Folder, ExternalLink, Archive, Trash2 } from "@lucide/svelte";
+  import TagLine from "$lib/components/tags/TagLine.svelte";
+  import { Folder, ExternalLink, Archive, Trash2, Tag } from "@lucide/svelte";
   import type { CollectionSummary } from "$lib/collections/types.js";
 
   let {
     collections,
     originalUrl,
-    tags,
-    onAddTag,
-    onRemoveTag,
+    tagNames,
+    onOpenTags,
     onAddToCollection,
     onArchive,
     onDelete,
@@ -18,9 +17,8 @@
   }: {
     collections: CollectionSummary[];
     originalUrl: string | null;
-    tags: { id: string; name: string }[];
-    onAddTag: (name: string) => void;
-    onRemoveTag: (id: string) => void;
+    tagNames: string[];
+    onOpenTags: () => void;
     onAddToCollection: (id: string) => void;
     onArchive: () => void;
     onDelete: () => void;
@@ -30,8 +28,19 @@
 </script>
 
 <BottomSheet {open} {onClose} title="More">
-  <h3 class="section">Tags</h3>
-  <TagEditor {tags} onadd={onAddTag} onremove={onRemoveTag} />
+  <ul class="rows">
+    <li>
+      <button data-testid="tags-row" onclick={onOpenTags}>
+        <Tag class="icon-md" aria-hidden="true" />
+        <span class="tags-label">Tags</span>
+        {#if tagNames.length}
+          <span class="tags-value"><TagLine names={tagNames} max={2} /></span>
+        {:else}
+          <span class="tags-value empty-hint">Add tags</span>
+        {/if}
+      </button>
+    </li>
+  </ul>
 
   <h3 class="section">Add to collection</h3>
   <ul class="rows">
@@ -142,6 +151,14 @@
     color: var(--color-text-subtle);
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
+  }
+  .tags-value {
+    margin-left: auto;
+    min-width: 0;
+  }
+  .empty-hint {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
   }
   .empty {
     margin: 0;

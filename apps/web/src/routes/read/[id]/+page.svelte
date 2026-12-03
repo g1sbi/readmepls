@@ -6,7 +6,6 @@
   import {
     anchoring,
     rangeOver,
-    slugify,
     STARTED_THRESHOLD,
     FINISHED_THRESHOLD,
   } from "@readmepls/core";
@@ -14,7 +13,6 @@
   import type { Mode, ThemePref } from "$lib/theme/theme.js";
   import type { ArticleRecord } from "$lib/article/record.js";
   import type { RecordModel } from "pocketbase";
-  import { ClientResponseError } from "pocketbase";
   import { goto, afterNavigate, invalidateAll } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { markRange, unmarkAll } from "$lib/highlight/render";
@@ -42,6 +40,9 @@
   import HighlightsPanel from "$lib/components/reader/HighlightsPanel.svelte";
   import HighlightMap from "$lib/components/reader/HighlightMap.svelte";
   import ArticleMeta from "$lib/components/reader/ArticleMeta.svelte";
+  import ArticleTags from "$lib/components/reader/ArticleTags.svelte";
+  import TagPickerSheet from "$lib/components/tags/TagPickerSheet.svelte";
+  import { ArticleTagsController } from "$lib/tags/tags-controller.svelte.js";
   import { sourceView } from "$lib/source/source-view.js";
   import ReaderControlBar from "$lib/components/ReaderControlBar.svelte";
   import BottomSheet from "$lib/components/ui/BottomSheet.svelte";
@@ -65,6 +66,8 @@
   );
 
   const pb = browserPb();
+  const tagsCtl = new ArticleTagsController(pb);
+  let tagsSheetOpen = $state(false);
 
   // Back returns to wherever the reader was entered from. Captured once:
   // hopping article-to-article keeps the original origin, not the last
@@ -106,9 +109,6 @@
   let pending = $state<{ x: number; y: number; range: Range } | null>(null);
   // Marks whose band should draw itself in (a just-saved highlight).
   let drawingId = $state<string | null>(null);
-
-  // Manual tag state — only manual-sourced tags are shown/edited here; AI tags remain read-only
-  let manualTags = $state<{ id: string; name: string; linkId: string }[]>([]);
 
   let confirmingDelete = $state(false);
   // Shared inline error for reader actions (archive / delete).
@@ -169,52 +169,6 @@
       }),
     );
     await renderMarks();
-  }
-
-  async function loadTags(articleId: string) {
-    const links = await pb.collection("article_tags").getFullList({
-      filter: pb.filter("article = {:id} && source = {:src}", {
-        id: articleId,
-        src: "manual",
-      }),
-      expand: "tag",
-    });
-    manualTags = links.map((l) => ({
-      id: l.expand!.tag.id,
-      name: l.expand!.tag.name,
-      linkId: l.id,
-    }));
-  }
-
-  async function addTag(name: string) {
-    const uid = pb.authStore.model?.id;
-    if (!uid) return;
-    const slug = slugify(name);
-    if (!slug) return;
-    let tag: RecordModel;
-    try {
-      tag = await pb
-        .collection("tags")
-        .getFirstListItem(pb.filter("slug = {:slug}", { slug }));
-    } catch (e) {
-      if (!(e instanceof ClientResponseError && e.status === 404)) throw e;
-      tag = await pb.collection("tags").create({ user: uid, name, slug });
-    }
-    await pb.collection("article_tags").create({
-      article: $page.params.id,
-      tag: tag.id,
-      source: "manual",
-      confidence: 1,
-    });
-    await loadTags($page.params.id!);
-  }
-
-  async function removeTag(tagId: string) {
-    const link = manualTags.find((t) => t.id === tagId);
-    if (link) {
-      await pb.collection("article_tags").delete(link.linkId);
-      await loadTags($page.params.id!);
-    }
   }
 
   async function renderMarks() {
@@ -497,7 +451,7 @@
     document.addEventListener("selectionchange", onSelectionChange);
     document.addEventListener("visibilitychange", onVisibilityChange);
     await loadHighlights(id);
-    await loadTags(id);
+    await tagsCtl.load(id);
   });
 
   // An async onMount can't register a cleanup; tear down listeners here and
@@ -643,10 +597,15 @@
           {originalUrl}
           readTime={(content.read_time as number | undefined) ?? null}
           created={(article?.created as string | undefined) ?? ""}
-          tags={manualTags.map((t) => ({ id: t.id, name: t.name }))}
-          onAddTag={addTag}
-          onRemoveTag={removeTag}
-        />
+        >
+          {#snippet tags()}
+            <ArticleTags
+              ctl={tagsCtl}
+              {isDesktop}
+              onOpenSheet={() => (tagsSheetOpen = true)}
+            />
+          {/snippet}
+        </ArticleMeta>
         {#if partial}
           <ExtractionNotice
             status="partial"
@@ -743,12 +702,20 @@
     onClose={() => (activeSheet = null)}
     collections={navCollections}
     {originalUrl}
-    tags={manualTags.map((t) => ({ id: t.id, name: t.name }))}
-    onAddTag={addTag}
-    onRemoveTag={removeTag}
+    tagNames={tagsCtl.names}
+    onOpenTags={() => {
+      activeSheet = null;
+      tagsSheetOpen = true;
+    }}
     onAddToCollection={addToCollection}
     onArchive={archive}
     onDelete={() => (confirmingDelete = true)}
+  />
+
+  <TagPickerSheet
+    ctl={tagsCtl}
+    open={tagsSheetOpen}
+    onClose={() => (tagsSheetOpen = false)}
   />
 {/if}
 

@@ -8,6 +8,7 @@
     onClose,
     title,
     count,
+    doneLabel,
     children,
   }: {
     open: boolean;
@@ -15,6 +16,8 @@
     title: string;
     /** Shown beside the title, tabular — the highlights sheet counts its rows. */
     count?: number;
+    /** Closes from a labelled Done button instead of ×, for sheets that edit in place. */
+    doneLabel?: string;
     children?: Snippet;
   } = $props();
 
@@ -41,14 +44,18 @@
           >
         {/if}
       </Drawer.Title>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label="Close"
-        onclick={onClose}
-      >
-        <XIcon />
-      </Button>
+      {#if doneLabel}
+        <Button size="sm" onclick={onClose}>{doneLabel}</Button>
+      {:else}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Close"
+          onclick={onClose}
+        >
+          <XIcon />
+        </Button>
+      {/if}
     </header>
     <div class="overflow-y-auto px-4 pb-4">
       {#if children}{@render children()}{/if}

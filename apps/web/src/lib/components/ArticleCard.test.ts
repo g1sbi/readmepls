@@ -219,10 +219,24 @@ describe("ArticleCard", () => {
     expect(screen.queryByText("ml")).not.toBeInTheDocument();
   });
 
-  it("shows AI tags for a pro-tier viewer", () => {
+  it("shows AI tags for a pro-tier viewer as a #tag line", () => {
     page.set({ ...basePageValue, data: { tier: "pro" } });
-    render(ArticleCard, { article: ready() });
+    const { container } = render(ArticleCard, { article: ready() });
     expect(screen.getByText("ai")).toBeInTheDocument();
+    expect(container.querySelector('[data-slot="tag-line"]')).not.toBeNull();
+    expect(container.querySelector('[data-slot="badge"]')).toBeNull();
+  });
+
+  it("caps the card's tags at three, then +N", () => {
+    page.set({ ...basePageValue, data: { tier: "pro" } });
+    render(ArticleCard, {
+      article: article({
+        extract_status: "ok",
+        title: "Hello",
+        ai_tags_json: ["a", "b", "c", "d", "e"],
+      }),
+    });
+    expect(screen.getByText("+2")).toBeInTheDocument();
   });
 
   it("shows a bottom progress bar for an in-progress article", () => {

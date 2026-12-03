@@ -18,14 +18,6 @@ describe("Badge", () => {
     expect(cls).toContain("rounded-full");
   });
 
-  it("tag is quiet: secondary tone, xs text", () => {
-    const cls = badgeVariants({ variant: "tag" });
-    expect(cls).toContain("bg-secondary");
-    expect(cls).toContain("text-secondary-foreground");
-    expect(cls).toContain("text-xs");
-    expect(cls).toContain("h-6");
-  });
-
   it("offers outline and marker variants", () => {
     expect(badgeVariants({ variant: "marker" })).toContain("bg-marker");
     expect(badgeVariants({ variant: "outline" })).toContain("ring-hairline");
