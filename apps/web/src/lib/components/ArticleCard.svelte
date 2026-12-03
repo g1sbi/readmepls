@@ -62,7 +62,7 @@
 
   const pb = browserPb();
   const content = $derived(article.expand?.content ?? null);
-  const state = $derived(deriveCardState(content));
+  const cardState = $derived(deriveCardState(content));
   const source = $derived(sourceView(pb, content));
   // AI tags are a Pro feature — a standard-tier viewer never sees them, even if
   // this shared content row has them (a pro-tier user may have captured the URL
@@ -90,12 +90,14 @@
 </script>
 
 <Card interactive>
-  {#if state === "processing"}
+  {#if cardState === "processing"}
     <Spinner label="Processing" />
     <span class="url">{hostOf(article.url)}</span>
-  {:else if state === "failed" || state === "partial"}
+  {:else if cardState === "failed" || cardState === "partial"}
     <h3>{content?.title ?? article.url}</h3>
-    <p data-state={state}>{content?.failure_reason ?? "extraction problem"}</p>
+    <p data-state={cardState}>
+      {content?.failure_reason ?? "extraction problem"}
+    </p>
     <Button onclick={() => onRetry?.(article.id)}
       ><RotateCw class="icon-sm" aria-hidden="true" /> retry</Button
     >
