@@ -226,7 +226,11 @@ describe("reader page — delete error path", () => {
     await fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 
     // Confirm the deletion (the button inside ConfirmAction)
-    await fireEvent.click(screen.getByRole("button", { name: "delete" }));
+    await fireEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Delete",
+      }),
+    );
 
     // Error alert must appear with the exact production message
     await waitFor(() =>
@@ -269,7 +273,11 @@ describe("reader page — delete error path", () => {
     );
     await fireEvent.click(screen.getByText("More"));
     await fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-    await fireEvent.click(screen.getByRole("button", { name: "delete" }));
+    await fireEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Delete",
+      }),
+    );
     await waitFor(() =>
       expect(goto).toHaveBeenCalledWith("/library", { invalidateAll: true }),
     );
@@ -309,7 +317,11 @@ describe("reader page — delete error path", () => {
     await fireEvent.click(screen.getByText("More"));
 
     await fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-    await fireEvent.click(screen.getByRole("button", { name: "delete" }));
+    await fireEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Delete",
+      }),
+    );
 
     await waitFor(() =>
       expect(goto).toHaveBeenCalledWith("/library", {
@@ -1224,6 +1236,23 @@ describe("reader page — extraction states", () => {
     expect(
       screen.queryByRole("navigation", { name: "reader controls" }),
     ).toBeNull();
+  });
+
+  it("deletes a failed article from its notice, after confirming", async () => {
+    articleGetOne.mockResolvedValue(failed("Blocked by paywall"));
+    render(ReaderPage);
+    await fireEvent.click(
+      await screen.findByRole("button", { name: /Delete/ }),
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    expect(
+      within(dialog).getByText("Delete this article?"),
+    ).toBeInTheDocument();
+    await fireEvent.click(
+      within(dialog).getByRole("button", { name: "Delete" }),
+    );
+    await waitFor(() => expect(articleDelete).toHaveBeenCalledWith("art1"));
+    expect(goto).toHaveBeenCalled();
   });
 
   it("asks the server to try the extraction again", async () => {

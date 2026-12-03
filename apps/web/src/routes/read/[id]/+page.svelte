@@ -635,6 +635,7 @@
           reason={failureReason}
           {originalUrl}
           onRetry={retry}
+          onDelete={() => (confirmingDelete = true)}
         />
       {:else}
         <ArticleMeta
@@ -678,10 +679,10 @@
 
 <ConfirmAction
   open={confirmingDelete}
-  title="delete this article?"
-  confirmLabel="delete"
-  cancelLabel="cancel"
-  message="this can't be undone."
+  title="Delete this article?"
+  confirmLabel="Delete"
+  cancelLabel="Cancel"
+  message="This can't be undone."
   onConfirm={confirmDelete}
   onCancel={() => (confirmingDelete = false)}
 />
