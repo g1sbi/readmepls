@@ -176,7 +176,7 @@ design phase does not add features.
   Deterministic and offline.
 - **Mock the network** for AI provider tests.
 - **Integration tests** run against an ephemeral PocketBase instance: capture →
-  job → worker → PB write, cache HIT/MISS, quota gating, private-content isolation.
+  job → worker → PB write, cache HIT/MISS, private-content isolation.
 - **Tenant isolation has explicit tests** — a user must never read another user's
   articles/highlights/collections.
 - **E2E (Playwright)** comes later for the reader flow.

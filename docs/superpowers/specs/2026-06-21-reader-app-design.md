@@ -1,5 +1,9 @@
 # Reader-First Bookmark + Article App — Design
 
+> **Superseded on quotas (2026-12-09):** saving is never limited on any plan.
+> The capture quota, the 402 and the upgrade prompt described below are gone;
+> Pro features draw from a monthly Pro allowance instead (epic #43, #44).
+
 **Date:** 2026-06-21
 **Status:** Approved design, pre-implementation
 
