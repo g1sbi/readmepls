@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/svelte";
 import Collections from "./+page.svelte";
@@ -38,6 +40,19 @@ describe("collections index", () => {
     render(Collections, {
       data: { collections: [], tier: null, selfHosted: false },
     });
-    expect(screen.getByText(/no collections yet/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "No collections yet. Create one with + next to Collections in the sidebar.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "library" })).toBeNull();
+  });
+
+  it("has no private <style> block", () => {
+    const src = readFileSync(
+      resolve(import.meta.dirname, "+page.svelte"),
+      "utf8",
+    );
+    expect(src).not.toMatch(/<style/);
   });
 });

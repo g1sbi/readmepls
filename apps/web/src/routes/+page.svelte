@@ -1,9 +1,11 @@
 <script lang="ts">
   import { onMount, onDestroy } from "svelte";
   import { resolve } from "$app/paths";
+  import { page } from "$app/stores";
   import { browserPb } from "$lib/pb.js";
   import { splitHomeFeed } from "$lib/article/home-feed.js";
-  import { retryArticle } from "$lib/article/retry.js";
+  import { createCardActions } from "$lib/article/card-handlers.js";
+  import { loadManualTagsByArticle } from "$lib/tags/actions.js";
   import type { ArticleRecord } from "$lib/article/record.js";
   import CaptureForm from "$lib/components/capture/CaptureForm.svelte";
   import { captureSaved } from "$lib/capture/saved.svelte.js";
@@ -15,14 +17,16 @@
   import { Library, FolderOpen } from "@lucide/svelte";
 
   const GREETINGS = [
-    "what do you feel like reading?",
-    "found something worth keeping?",
-    "paste it now, read it later.",
-    "your reading pile, minus the clutter.",
+    "What do you feel like reading?",
+    "Found something worth keeping?",
+    "Paste it now, read it later.",
+    "Your reading pile, minus the clutter.",
   ];
 
   const pb = browserPb();
   let articles = $state<ArticleRecord[]>([]);
+  let manualTags = $state<Record<string, string[]>>({});
+  let actionError = $state("");
   let unsub: (() => void) | undefined;
   const feed = $derived(splitHomeFeed(articles));
 
@@ -31,13 +35,35 @@
   let loadSeq = 0;
   async function load() {
     const seq = ++loadSeq;
-    const list = await pb
-      .collection("articles")
-      .getList(1, 50, { sort: "-created", expand: "content" });
+    // Archived articles leave home; they stay reachable from the library.
+    const list = await pb.collection("articles").getList(1, 50, {
+      sort: "-created",
+      expand: "content.source",
+      filter: pb.filter("status != {:archived}", { archived: "archived" }),
+    });
     if (seq !== loadSeq) return;
-    articles = list.items as ArticleRecord[];
+    const items = list.items as ArticleRecord[];
+    // Tags are decoration: a failed lookup must not blank the list.
+    const tags = await loadManualTagsByArticle(
+      pb,
+      items.map((a) => a.id),
+    ).catch((err) => {
+      console.error(err);
+      return {} as Record<string, string[]>;
+    });
+    if (seq !== loadSeq) return;
+    articles = items;
+    manualTags = tags;
   }
-  const retry = (id: string) => retryArticle(fetch, id);
+  // Same menu actions as the library; the list is client-fetched, so a
+  // mutation re-runs load() instead of invalidateAll().
+  const cardActions = createCardActions(pb, {
+    refresh: load,
+    onError: (message) => (actionError = message),
+  });
+  const collections = $derived(
+    ($page.data.collections ?? []) as { id: string; name: string }[],
+  );
 
   onMount(async () => {
     // A failed first load still subscribes, so the next realtime event can
@@ -46,7 +72,7 @@
     unsub = await pb
       .collection("articles")
       .subscribe("*", () => load().catch(console.error), {
-        expand: "content",
+        expand: "content.source",
       });
   });
   onDestroy(() => unsub?.());
@@ -64,83 +90,64 @@
 
 <PageHeader title="Home" />
 
-<section class="hero">
-  <h2 class="sr-only">save any link and actually read it</h2>
+<section class="py-4 text-center">
+  <h2 class="sr-only">Save any link and actually read it</h2>
   <CyclingGreeting phrases={GREETINGS} />
   <div class="mt-5"><CaptureForm variant="inline" /></div>
-  <nav class="quick" aria-label="quick actions">
-    <Button
-      href="/library"
-      variant="outline"
-      class="h-11 gap-2 rounded-full bg-card px-5 font-medium shadow-sm transition-all hover:-translate-y-px hover:bg-accent hover:shadow-md dark:bg-card dark:hover:bg-accent"
-    >
+  <nav
+    class="mt-4 flex flex-wrap justify-center gap-2"
+    aria-label="Quick actions"
+  >
+    <Button href="/library" variant="tile">
       <Library aria-hidden="true" class="text-muted-foreground" />
-      browse library
+      Browse library
     </Button>
-    <Button
-      href="/collections"
-      variant="outline"
-      class="h-11 gap-2 rounded-full bg-card px-5 font-medium shadow-sm transition-all hover:-translate-y-px hover:bg-accent hover:shadow-md dark:bg-card dark:hover:bg-accent"
-    >
+    <Button href="/collections" variant="tile">
       <FolderOpen aria-hidden="true" class="text-muted-foreground" />
-      your collections
+      Your collections
     </Button>
   </nav>
 </section>
 
+{#if actionError}
+  <p class="text-destructive mb-3 text-sm" role="alert">{actionError}</p>
+{/if}
+
 {#if feed.active.length}
-  <section class="block">
-    <h2>working on it</h2>
+  <section class="mt-8">
+    <h2 class="text-muted-foreground mb-4 text-lg font-medium">
+      Working on it
+    </h2>
     <CardGrid>
       {#each feed.active as a (a.id)}
-        <ArticleCard article={a} onRetry={retry} />
+        <ArticleCard
+          article={a}
+          manualTags={manualTags[a.id] ?? []}
+          {collections}
+          {...cardActions}
+        />
       {/each}
     </CardGrid>
   </section>
 {/if}
 
 {#if feed.recent.length}
-  <section class="block">
-    <h2>recently saved</h2>
+  <section class="mt-8">
+    <h2 class="text-muted-foreground mb-4 text-lg font-medium">
+      Recently saved
+    </h2>
     <CardGrid>
       {#each feed.recent as a (a.id)}
-        <ArticleCard article={a} />
+        <ArticleCard
+          article={a}
+          manualTags={manualTags[a.id] ?? []}
+          {collections}
+          {...cardActions}
+        />
       {/each}
     </CardGrid>
-    <a class="more" href={resolve("/library")}>see all in your library →</a>
+    <Button variant="link" class="mt-4 h-11" href={resolve("/library")}
+      >See all in your library →</Button
+    >
   </section>
 {/if}
-
-<style>
-  .hero {
-    text-align: center;
-    padding: var(--space-4) 0 var(--space-6);
-  }
-  .quick {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-2);
-    margin-top: var(--space-4);
-  }
-  .block {
-    margin-top: var(--space-6);
-  }
-  .block h2 {
-    font-family: var(--font-ui);
-    font-size: var(--text-lg);
-    font-weight: var(--weight-medium);
-    color: var(--color-text-muted);
-    margin: 0 0 var(--space-4);
-  }
-  .more {
-    display: inline-block;
-    margin-top: var(--space-4);
-    font-family: var(--font-ui);
-    color: var(--color-accent);
-    text-decoration: none;
-  }
-  .more:hover {
-    color: var(--color-accent-hover);
-  }
-</style>

@@ -4,75 +4,98 @@
   import { resolve } from "$app/paths";
   import { browserPb } from "$lib/pb.js";
   import type { ArticleRecord } from "$lib/article/record.js";
+  import { createCardActions } from "$lib/article/card-handlers.js";
+  import { loadManualTagsByArticle } from "$lib/tags/actions.js";
   import CardGrid from "$lib/components/ui/CardGrid.svelte";
   import ArticleCard from "$lib/components/ArticleCard.svelte";
   import { ArrowLeft } from "@lucide/svelte";
 
+  const pb = browserPb();
   let name = $state("");
   let articles = $state<ArticleRecord[]>([]);
+  let manualTags = $state<Record<string, string[]>>({});
+  let actionError = $state("");
   let slug = $derived($page.params.slug);
+  const collections = $derived(
+    ($page.data.collections ?? []) as { id: string; name: string }[],
+  );
+
+  // The slug can change mid-fetch, and actions refetch too; only the newest
+  // request may write the list.
+  let loadSeq = 0;
+  async function load(s: string) {
+    const seq = ++loadSeq;
+    // Use pb.filter binding to prevent injection
+    const col = await pb
+      .collection("collections")
+      .getFirstListItem(pb.filter("slug = {:slug}", { slug: s }));
+    const items = await pb.collection("collection_items").getFullList({
+      // Use pb.filter binding for collection id — never raw interpolation
+      filter: pb.filter("collection = {:cid}", { cid: col.id }),
+      sort: "order",
+      expand: "article.content.source",
+    });
+    // Map expanded records to ArticleRecord view-model, mirroring library/+page.svelte
+    // Older data can hold the same article twice (no unique index); the keyed
+    // grid needs each id once, so keep the first by order.
+    const all = items
+      .map((i) => i.expand?.article as ArticleRecord | undefined)
+      .filter((a): a is ArticleRecord => a != null);
+    const list = all.filter(
+      (a, i) => all.findIndex((b) => b.id === a.id) === i,
+    );
+    if (seq !== loadSeq) return;
+    // Tags are decoration: a failed lookup must not blank the list.
+    const tags = await loadManualTagsByArticle(
+      pb,
+      list.map((a) => a.id),
+    ).catch((err) => {
+      console.error(err);
+      return {} as Record<string, string[]>;
+    });
+    if (seq !== loadSeq) return;
+    name = col.name as string;
+    articles = list;
+    manualTags = tags;
+  }
 
   $effect(() => {
-    const s = slug;
-    (async () => {
-      const pb = browserPb();
-      // Use pb.filter binding to prevent injection
-      const col = await pb
-        .collection("collections")
-        .getFirstListItem(pb.filter("slug = {:slug}", { slug: s }));
-      name = col.name as string;
-      const items = await pb.collection("collection_items").getFullList({
-        // Use pb.filter binding for collection id — never raw interpolation
-        filter: pb.filter("collection = {:cid}", { cid: col.id }),
-        sort: "order",
-        expand: "article.content",
-      });
-      // Map expanded records to ArticleRecord view-model, mirroring library/+page.svelte
-      articles = items
-        .map((i) => i.expand?.article as ArticleRecord | undefined)
-        .filter((a): a is ArticleRecord => a != null);
-    })();
+    if (slug) load(slug).catch(console.error);
+  });
+
+  const cardActions = createCardActions(pb, {
+    refresh: async () => {
+      if (slug) await load(slug);
+    },
+    onError: (message) => (actionError = message),
   });
 </script>
 
 <svelte:head><title>{name}</title></svelte:head>
-<div class="collection-view">
-  <a class="back" href={resolve("/library")}
-    ><ArrowLeft class="icon-sm" aria-hidden="true" /> library</a
+<div class="mx-auto max-w-(--width-prose)">
+  <a
+    class="text-muted-foreground hover:text-foreground mb-3 inline-flex min-h-11 items-center gap-1"
+    href={resolve("/library")}
+    ><ArrowLeft class="icon-sm" aria-hidden="true" /> Library</a
   >
   <PageHeader title={name} />
+  {#if actionError}
+    <p class="text-destructive mb-3 text-sm" role="alert">{actionError}</p>
+  {/if}
   {#if articles.length === 0}
-    <p class="empty-note">no articles in this collection yet.</p>
+    <p class="text-muted-foreground py-8 text-center">
+      No articles in this collection yet.
+    </p>
   {:else}
     <CardGrid>
       {#each articles as a (a.id)}
-        <ArticleCard article={a} />
+        <ArticleCard
+          article={a}
+          manualTags={manualTags[a.id] ?? []}
+          {collections}
+          {...cardActions}
+        />
       {/each}
     </CardGrid>
   {/if}
 </div>
-
-<style>
-  .collection-view {
-    max-width: var(--width-prose);
-    margin: 0 auto;
-  }
-  .back {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    font-family: var(--font-ui);
-    color: var(--color-text-muted);
-    text-decoration: none;
-    margin-bottom: var(--space-3);
-  }
-  .back:hover {
-    color: var(--color-text);
-  }
-  .empty-note {
-    color: var(--color-text-muted);
-    font-family: var(--font-ui);
-    text-align: center;
-    padding: var(--space-6) 0;
-  }
-</style>
