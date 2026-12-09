@@ -27,8 +27,6 @@
           email,
           password,
           passwordConfirm: password,
-          tier: "standard",
-          monthly_quota_used: 0,
         });
         await pb.collection("users").authWithPassword(email, password);
         if (!data.selfHosted) {

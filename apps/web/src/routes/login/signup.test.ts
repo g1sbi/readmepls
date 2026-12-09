@@ -53,6 +53,20 @@ describe("signup verification (SaaS)", () => {
   });
 });
 
+describe("signup payload", () => {
+  it("does not send plan fields (the server owns them)", async () => {
+    await signUp(false);
+    expect(h.create).toHaveBeenCalledTimes(1);
+    const payload = (h.create.mock.calls[0] as unknown[])[0] as Record<
+      string,
+      unknown
+    >;
+    expect(payload).not.toHaveProperty("tier");
+    expect(payload).not.toHaveProperty("monthly_quota_used");
+    expect(payload).toMatchObject({ email: "new@user.co" });
+  });
+});
+
 describe("signup verification (self-host)", () => {
   it("skips verification and redirects home", async () => {
     await signUp(true);
