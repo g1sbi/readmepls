@@ -25,14 +25,18 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       svc.filter("canonical_url = {:url}", { url: article.canonical_url }),
     )
     .catch(() => null);
-  if (job) {
-    await svc.collection("jobs").update(job.id, {
-      status: "queued",
-      attempts: 0,
-      last_error: "",
-      locked_at: "",
-      locked_by: "",
-    });
+  // Only a failed job is re-queued: a done job has nothing to fix, and
+  // re-queuing a queued or running one would run it twice (and, for an AI
+  // job, pay for the AI call twice).
+  if (job?.status !== "failed") {
+    return json({ error: "Nothing to retry." }, { status: 409 });
   }
+  await svc.collection("jobs").update(job.id, {
+    status: "queued",
+    attempts: 0,
+    last_error: "",
+    locked_at: "",
+    locked_by: "",
+  });
   return json({ ok: true });
 };
