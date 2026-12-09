@@ -3,6 +3,9 @@
   import { listConnectors } from "@readmepls/core";
   import { resolve } from "$app/paths";
   import { Button } from "$lib/components/ui/button";
+  import { Badge } from "$lib/components/ui/badge";
+  import { Card } from "$lib/components/ui/card";
+  import { cn } from "$lib/utils.js";
   import { ArrowLeft } from "@lucide/svelte";
 
   const connectors = listConnectors().map((c) => ({
@@ -11,72 +14,38 @@
   }));
 </script>
 
-<svelte:head><title>connectors · settings</title></svelte:head>
+<svelte:head><title>Connectors · Settings</title></svelte:head>
 
-<section class="connectors">
+<section class="mx-auto max-w-2xl px-4 py-6 md:px-6">
   <Button variant="ghost" size="sm" href={resolve("/settings")}
     ><ArrowLeft aria-hidden="true" />Settings</Button
   >
   <PageHeader title="Connectors" />
-  <p class="lede">send your clean articles where they belong.</p>
+  <p class="text-muted-foreground mb-5">
+    Send your clean articles where they belong.
+  </p>
 
-  <ul class="list">
+  <ul class="flex flex-col gap-3">
     {#each connectors as c (c.type)}
-      <li class="connector" class:disabled={c.stub}>
-        <span class="name">{c.type}</span>
-        {#if c.stub}
-          <span class="badge">coming soon</span>
-        {:else}
-          <a class="action" href={resolve("/api/export?scope=library")}
-            >export library</a
-          >
-        {/if}
+      <li>
+        <Card
+          class={cn(
+            "flex-row items-center justify-between",
+            c.stub && "opacity-60",
+          )}
+        >
+          <span class="capitalize">{c.type}</span>
+          {#if c.stub}
+            <Badge variant="secondary">Coming soon</Badge>
+          {:else}
+            <Button
+              variant="link"
+              class="min-h-11"
+              href={resolve("/api/export?scope=library")}>Export library</Button
+            >
+          {/if}
+        </Card>
       </li>
     {/each}
   </ul>
 </section>
-
-<style>
-  .connectors {
-    max-width: var(--width-narrow);
-    margin: 0 auto;
-    padding: var(--space-6) var(--space-5);
-  }
-  .lede {
-    color: var(--color-text-muted);
-    margin-bottom: var(--space-5);
-  }
-  .list {
-    list-style: none;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-  }
-  .connector {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--space-4);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-  }
-  .connector.disabled {
-    opacity: 0.55;
-  }
-  .name {
-    font-family: var(--font-ui);
-    color: var(--color-text);
-    text-transform: lowercase;
-  }
-  .badge {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-  .action {
-    color: var(--color-accent);
-    text-decoration: none;
-    font-weight: 600;
-  }
-</style>

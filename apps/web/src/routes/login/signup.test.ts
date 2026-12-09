@@ -28,13 +28,13 @@ async function signUp(selfHosted: boolean) {
   await fireEvent.click(
     screen.getByRole("button", { name: /need an account\? sign up/i }),
   );
-  await fireEvent.input(screen.getByPlaceholderText("email"), {
+  await fireEvent.input(screen.getByLabelText("Email"), {
     target: { value: "new@user.co" },
   });
-  await fireEvent.input(screen.getByPlaceholderText("password"), {
+  await fireEvent.input(screen.getByLabelText("Password"), {
     target: { value: "password1" },
   });
-  await fireEvent.click(screen.getByRole("button", { name: /sign up/i }));
+  await fireEvent.click(screen.getByRole("button", { name: "Create account" }));
   await Promise.resolve();
   await Promise.resolve();
 }
@@ -68,10 +68,10 @@ describe("sign in", () => {
     render(Page, {
       props: { data: { locked: false, selfHosted: true } },
     } as never);
-    await fireEvent.input(screen.getByPlaceholderText("email"), {
+    await fireEvent.input(screen.getByLabelText("Email"), {
       target: { value: "me@user.co" },
     });
-    await fireEvent.input(screen.getByPlaceholderText("password"), {
+    await fireEvent.input(screen.getByLabelText("Password"), {
       target: { value: "password1" },
     });
     await fireEvent.click(screen.getByRole("button", { name: /sign in/i }));

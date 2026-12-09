@@ -45,6 +45,13 @@ beforeEach(() => {
 const layout = { collections: [], tier: null, selfHosted: false };
 
 describe("/verify page", () => {
+  it("has a sentence-case heading", () => {
+    render(Page, { props: { data: { ...layout, token: null } } });
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Check your email" }),
+    ).toBeInTheDocument();
+  });
+
   it("confirms a token then refreshes and redirects home", async () => {
     render(Page, { props: { data: { ...layout, token: "tok123" } } });
     await waitFor(() =>
@@ -63,7 +70,7 @@ describe("/verify page", () => {
 
   it("without a token, resend calls requestVerification with the current email", async () => {
     render(Page, { props: { data: { ...layout, token: null } } });
-    await fireEvent.click(screen.getByRole("button", { name: /resend/i }));
+    await fireEvent.click(screen.getByRole("button", { name: "Resend email" }));
     expect(h.requestVerification).toHaveBeenCalledWith("new@user.co");
   });
 

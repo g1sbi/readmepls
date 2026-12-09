@@ -3,6 +3,7 @@
   import { Settings } from "@lucide/svelte";
   import { activeKey, activeCollectionSlug } from "$lib/shell/nav.js";
   import type { CollectionSummary } from "$lib/collections/types.js";
+  import Wordmark from "$lib/components/Wordmark.svelte";
   import GetExtensionButton from "$lib/components/GetExtensionButton.svelte";
   import NewCollection from "./NewCollection.svelte";
   import SidebarCollections from "./SidebarCollections.svelte";
@@ -32,7 +33,7 @@
     <a
       href={resolve("/")}
       class="font-display text-xl font-semibold tracking-tight text-foreground no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >readme<span class="marker">pls</span></a
+      ><Wordmark accentClass="marker" /></a
     >
   </div>
 

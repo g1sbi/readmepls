@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen } from "@testing-library/svelte";
 import CyclingGreeting from "./CyclingGreeting.svelte";
@@ -31,5 +33,15 @@ describe("CyclingGreeting", () => {
     await vi.advanceTimersByTimeAsync(3000);
     expect(screen.getByText("first phrase")).toBeInTheDocument();
     expect(screen.queryByText("second phrase")).not.toBeInTheDocument();
+  });
+});
+
+describe("CyclingGreeting source", () => {
+  it("has no raw px or rem media query", () => {
+    const src = readFileSync(
+      resolve(import.meta.dirname, "CyclingGreeting.svelte"),
+      "utf8",
+    );
+    expect(src).not.toMatch(/@media\s*\(\s*min-width/);
   });
 });

@@ -22,43 +22,11 @@
 </script>
 
 <!-- decorative animation; the page's visually-hidden <h1> carries the real heading -->
-<p class="greeting" aria-hidden="true">
+<p class="greeting mb-5 min-h-[1.4em] text-xl md:text-2xl" aria-hidden="true">
   {#key index}
-    <span class="phrase">{phrases[index]}</span>
+    <span
+      class="animate-in fade-in-0 slide-in-from-bottom-1 inline-block duration-300 motion-reduce:animate-none"
+      >{phrases[index]}</span
+    >
   {/key}
 </p>
-
-<style>
-  .greeting {
-    /* --font-ui: Ronzino, per tokens.css */
-    font-family: var(--font-ui);
-    font-size: var(--text-xl);
-    color: var(--color-text);
-    margin: 0 0 var(--space-5);
-    min-height: 1.4em; /* reserve height so the pill doesn't jump between phrases */
-  }
-  @media (min-width: 48rem) {
-    .greeting {
-      font-size: var(--text-2xl);
-    }
-  }
-  .phrase {
-    display: inline-block;
-    animation: fade-in var(--dur-slow, 320ms) var(--ease-out, ease) both;
-  }
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-      transform: translateY(4px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .phrase {
-      animation: none;
-    }
-  }
-</style>

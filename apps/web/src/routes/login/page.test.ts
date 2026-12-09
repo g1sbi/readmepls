@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/svelte";
+import { render, screen, fireEvent } from "@testing-library/svelte";
 import Page from "./+page.svelte";
 
 // Layout data every page receives from the root +layout.server load.
@@ -19,5 +19,30 @@ describe("login page — single-account lock", () => {
       screen.queryByRole("button", { name: /need an account\? sign up/i }),
     ).not.toBeInTheDocument();
     expect(screen.getByText(/locked to one account/i)).toBeInTheDocument();
+  });
+});
+
+describe("login page — labels and copy", () => {
+  it("binds visible labels to the inputs", () => {
+    render(Page, { props: { data: { ...layout, locked: false } } });
+    expect(screen.getByLabelText("Email")).toHaveAttribute("type", "email");
+    expect(screen.getByLabelText("Password")).toHaveAttribute(
+      "type",
+      "password",
+    );
+  });
+
+  it("uses sentence-case submit and switch copy", async () => {
+    render(Page, { props: { data: { ...layout, locked: false } } });
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Need an account? Sign up" }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Create account" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Have an account? Sign in" }),
+    ).toBeInTheDocument();
   });
 });

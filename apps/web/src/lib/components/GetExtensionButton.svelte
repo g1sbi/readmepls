@@ -22,7 +22,7 @@
     onclick={() => (open = true)}
   >
     <Puzzle aria-hidden="true" />
-    get the extension!
+    Get the extension!
   </Button>
   <GetExtensionDialog bind:open />
 {/if}
