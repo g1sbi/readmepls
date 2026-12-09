@@ -137,7 +137,7 @@
     actionError = "";
     const ok = await retryArticle(fetch, article.id);
     retrying = false;
-    if (!ok) actionError = "couldn't retry that. try again.";
+    if (!ok) actionError = "Couldn't retry that. Try again.";
   }
 
   // Focused-desktop chrome.
@@ -479,7 +479,7 @@
       // layout load, which only re-runs when told to.
       await goto(resolve("/library"), { invalidateAll: true });
     } catch {
-      actionError = "couldn't archive that. try again.";
+      actionError = "Couldn't archive that. Try again.";
     }
   }
 
@@ -504,7 +504,7 @@
       article = null;
       await goto(resolve("/library"), { invalidateAll: true });
     } catch {
-      actionError = "couldn't delete that. try again.";
+      actionError = "Couldn't delete that. Try again.";
     }
   }
 </script>
@@ -670,7 +670,7 @@
       onClose={() => (activeSheet = null)}
       title="Chapters"
     >
-      <nav class="phone-chapters" aria-label="chapters">
+      <nav class="phone-chapters" aria-label="Chapters">
         <ChapterList
           items={toc}
           activeId={activeHeadingId}
@@ -749,7 +749,7 @@
   /* Phone: run the article edge-to-edge. It sits inside .page's 1.25rem
      inset (= --reading-gutter on phone); pulling it out by the gutter lets
      reading.css bleed pre/table/figure/math exactly to the screen edge. */
-  @media (max-width: 39.99rem) {
+  @media (width < 40rem) {
     .reader {
       margin-inline: calc(-1 * var(--reading-gutter));
       padding: var(--space-4) var(--reading-gutter);
@@ -799,7 +799,7 @@
   }
 
   /* Keep the last lines of prose clear of the fixed control bar on mobile. */
-  @media (max-width: 63.99rem) {
+  @media (width < 64rem) {
     .reader-shell {
       padding-bottom: 72px;
     }

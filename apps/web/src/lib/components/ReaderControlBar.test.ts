@@ -6,7 +6,7 @@ describe("ReaderControlBar", () => {
   it("renders three items when hasChapters is true", () => {
     render(ReaderControlBar, { hasChapters: true, onOpen: vi.fn() });
     expect(
-      screen.getByRole("navigation", { name: "reader controls" }),
+      screen.getByRole("navigation", { name: "Reader controls" }),
     ).toBeTruthy();
     for (const label of ["Chapters", "Highlights", "More"]) {
       expect(screen.getByText(label)).toBeTruthy();

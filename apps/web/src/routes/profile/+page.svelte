@@ -19,25 +19,25 @@
   }
 </script>
 
-<svelte:head><title>profile</title></svelte:head>
+<svelte:head><title>Profile</title></svelte:head>
 
 <section class="profile">
-  <h1>profile</h1>
+  <h1>Profile</h1>
 
   <div class="tier-row">
-    <span class="label">plan</span>
+    <span class="label">Plan</span>
     <span class="badge" data-tier={tier}>{tier}</span>
   </div>
 
   {#if selfHosted}
     <p class="note">
-      this instance's plan is set by this instance's operator, not by you.
+      This instance's plan is set by this instance's operator, not by you.
     </p>
   {:else if tier === "standard"}
-    <Button onclick={() => setTier("pro")}>go pro</Button>
+    <Button onclick={() => setTier("pro")}>Go pro</Button>
   {:else}
     <Button variant="outline" onclick={() => setTier("standard")}
-      >back to standard</Button
+      >Back to standard</Button
     >
   {/if}
 </section>

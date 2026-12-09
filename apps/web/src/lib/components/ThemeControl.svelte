@@ -16,7 +16,7 @@
   }: { value: ThemePref; onChange: (t: ThemePref) => void } = $props();
 </script>
 
-<div class="flex flex-wrap gap-2" role="group" aria-label="theme">
+<div class="flex flex-wrap gap-2" role="group" aria-label="Theme">
   {#each THEME_PREFS as t (t)}
     {@const Icon = themeOption[t].icon}
     <Button

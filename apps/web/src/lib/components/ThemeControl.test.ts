@@ -5,7 +5,7 @@ import ThemeControl from "./ThemeControl.svelte";
 describe("ThemeControl", () => {
   it("renders the three options with aria-pressed following value", () => {
     render(ThemeControl, { value: "dark", onChange: () => {} });
-    expect(screen.getByRole("group", { name: "theme" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Theme" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Dark" })).toHaveAttribute(
       "aria-pressed",
       "true",

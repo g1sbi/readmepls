@@ -415,7 +415,7 @@
 }
 
 /* ---- phone: wide blocks bleed to the screen edge and scroll inside ---- */
-@media (max-width: 39.99rem) {
+@media (width < 40rem) {
   .prose-reader pre,
   .prose-reader table,
   .prose-reader figure img,

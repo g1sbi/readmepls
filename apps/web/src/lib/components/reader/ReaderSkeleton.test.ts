@@ -20,7 +20,7 @@ describe("ReaderSkeleton", () => {
     render(ReaderSkeleton);
     expect(screen.queryByRole("navigation", { name: "Chapters" })).toBeNull();
     expect(
-      screen.queryByRole("navigation", { name: "reader controls" }),
+      screen.queryByRole("navigation", { name: "Reader controls" }),
     ).toBeNull();
   });
 });

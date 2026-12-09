@@ -235,7 +235,7 @@ describe("reader page — delete error path", () => {
     // Error alert must appear with the exact production message
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "couldn't delete that. try again.",
+        "Couldn't delete that. Try again.",
       ),
     );
 
@@ -682,7 +682,7 @@ describe("reader page — chapters sidebar", () => {
     // until then rather than racing a synchronous getByText.
     await fireEvent.click(await screen.findByText("Chapters"));
 
-    const nav = await screen.findByRole("navigation", { name: "chapters" });
+    const nav = await screen.findByRole("navigation", { name: "Chapters" });
     expect(nav).toBeTruthy();
     // Scoped to the nav — content_html's real <h2>First Chapter</h2> also
     // renders in the article body itself, so an unscoped query would match twice.
@@ -736,7 +736,7 @@ describe("reader page — chapters sidebar", () => {
     );
     await fireEvent.scroll(window);
     await fireEvent.click(await screen.findByText("Chapters"));
-    const nav = await screen.findByRole("navigation", { name: "chapters" });
+    const nav = await screen.findByRole("navigation", { name: "Chapters" });
     await waitFor(() =>
       expect(
         within(nav).getByRole("button", { name: "First Chapter" }),
@@ -776,7 +776,7 @@ describe("reader page — mobile control chrome", () => {
 
     // bar present
     expect(
-      await screen.findByRole("navigation", { name: "reader controls" }),
+      await screen.findByRole("navigation", { name: "Reader controls" }),
     ).toBeTruthy();
     // header exit present
     expect(screen.getByRole("link", { name: "Back" })).toBeTruthy();
@@ -785,7 +785,7 @@ describe("reader page — mobile control chrome", () => {
     // or more after the article heading first renders) — findByText retries
     // until then rather than racing a synchronous getByText.
     await fireEvent.click(await screen.findByText("Chapters"));
-    const nav = await screen.findByRole("navigation", { name: "chapters" });
+    const nav = await screen.findByRole("navigation", { name: "Chapters" });
     expect(nav).toBeTruthy();
     // Scoped to the nav — content_html's real <h2>First Chapter</h2> also
     // renders in the article body itself, so an unscoped query would match twice.
@@ -965,9 +965,9 @@ describe("reader page — focused desktop", () => {
         screen.getByRole("heading", { name: "Test Article", level: 1 }),
       ).toBeInTheDocument(),
     );
-    expect(document.querySelector('[aria-label="reading tools"]')).toBeNull();
+    expect(screen.queryByLabelText(/^reading tools$/i)).toBeNull();
     expect(
-      screen.queryByRole("navigation", { name: "reader controls" }),
+      screen.queryByRole("navigation", { name: "Reader controls" }),
     ).toBeNull();
   });
 
@@ -1088,14 +1088,14 @@ describe("reader page — making a highlight on a phone", () => {
       expect(screen.getByText("Test Article")).toBeInTheDocument(),
     );
     expect(
-      await screen.findByRole("navigation", { name: "reader controls" }),
+      await screen.findByRole("navigation", { name: "Reader controls" }),
     ).toBeInTheDocument();
 
     select(false);
     const tray = await screen.findByRole("dialog", { name: "Add highlight" });
     expect(within(tray).getByRole("button", { name: "Yellow" })).toBeTruthy();
     expect(
-      screen.queryByRole("navigation", { name: "reader controls" }),
+      screen.queryByRole("navigation", { name: "Reader controls" }),
     ).toBeNull();
 
     // Tapping elsewhere collapses the selection and gives the bar back.
@@ -1106,7 +1106,7 @@ describe("reader page — making a highlight on a phone", () => {
       ).toBeNull(),
     );
     expect(
-      screen.getByRole("navigation", { name: "reader controls" }),
+      screen.getByRole("navigation", { name: "Reader controls" }),
     ).toBeInTheDocument();
   });
 });
@@ -1146,7 +1146,7 @@ describe("reader page — phone chrome", () => {
     Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
   });
 
-  const bar = () => screen.getByRole("navigation", { name: "reader controls" });
+  const bar = () => screen.getByRole("navigation", { name: "Reader controls" });
 
   it("opens the chapters sheet, then jumps and closes it", async () => {
     const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
@@ -1245,7 +1245,7 @@ describe("reader page — extraction states", () => {
     // No chapters, highlights or bar to offer on a page with no text.
     expect(screen.queryByRole("navigation", { name: "Chapters" })).toBeNull();
     expect(
-      screen.queryByRole("navigation", { name: "reader controls" }),
+      screen.queryByRole("navigation", { name: "Reader controls" }),
     ).toBeNull();
   });
 

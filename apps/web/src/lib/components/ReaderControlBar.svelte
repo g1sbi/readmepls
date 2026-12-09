@@ -29,7 +29,7 @@
   );
 </script>
 
-<nav class="control-bar" aria-label="reader controls" data-hidden={hidden}>
+<nav class="control-bar" aria-label="Reader controls" data-hidden={hidden}>
   {#each shown as it (it.key)}
     {@const Icon = it.icon}
     <button
