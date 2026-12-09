@@ -67,11 +67,37 @@ describe("CollectionsPanel", () => {
   it("shows a duplicate-name error", () => {
     render(CollectionsPanel, {
       collections: cols,
-      error: "a collection with that name already exists",
+      error: "A collection with that name already exists.",
       oncreate: vi.fn(),
       onrename: vi.fn(),
       ondelete: vi.fn(),
     });
     expect(screen.getByRole("alert")).toHaveTextContent(/already exists/i);
+  });
+
+  it("uses sentence-case copy", () => {
+    render(CollectionsPanel, {
+      collections: cols,
+      oncreate: vi.fn(),
+      onrename: vi.fn(),
+      ondelete: vi.fn(),
+    });
+    expect(
+      screen.getByRole("heading", { name: "Manage collections" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "New collection" })).toBeTruthy();
+  });
+
+  it("row actions have a 44px hit area", () => {
+    render(CollectionsPanel, {
+      collections: cols,
+      oncreate: vi.fn(),
+      onrename: vi.fn(),
+      ondelete: vi.fn(),
+    });
+    for (const name of [/rename reading list/i, /delete reading list/i])
+      expect(screen.getByRole("button", { name }).className).toContain(
+        "after:-inset-1",
+      );
   });
 });

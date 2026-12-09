@@ -43,49 +43,63 @@
   }
 </script>
 
-<section class="panel" aria-label="manage collections">
-  <h2 class="panel-heading">manage collections</h2>
-  <ul class="list">
+<section class="flex flex-col gap-2" aria-label="Manage collections">
+  <h2 class="mb-2 text-lg font-medium text-muted-foreground">
+    Manage collections
+  </h2>
+  <ul class="m-0 flex list-none flex-col gap-1 p-0">
     {#each collections as col (col.id)}
-      <li class="row">
+      <li class="group/row flex items-center justify-between gap-2 rounded-sm">
         {#if renameTarget === col.id}
-          <form class="edit" onsubmit={submitRename}>
+          <form class="flex flex-1 items-center gap-1" onsubmit={submitRename}>
             <Input
               bind:value={renameDraft}
-              placeholder="collection name"
-              aria-label="rename collection"
+              placeholder="Collection name"
+              aria-label="Rename collection"
             />
-            <button type="submit" class="icon-btn" aria-label="save"
-              ><Check class="icon-sm" aria-hidden="true" /></button
+            <Button
+              type="submit"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Save"><Check aria-hidden="true" /></Button
             >
-            <button
-              type="button"
-              class="icon-btn"
-              aria-label="cancel"
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Cancel"
               onclick={() => (renameTarget = null)}
-              ><X class="icon-sm" aria-hidden="true" /></button
+              ><X aria-hidden="true" /></Button
             >
           </form>
         {:else}
           <a
-            class="row-link"
+            class="inline-flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-sm p-2 text-sm text-foreground no-underline hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
             href={resolve("/collections/[slug]", { slug: col.slug })}
           >
-            <Folder class="icon-sm folder" aria-hidden="true" />
-            <span class="name">{col.name}</span>
+            <Folder
+              class="size-4 flex-none text-muted-foreground"
+              aria-hidden="true"
+            />
+            <span class="truncate">{col.name}</span>
           </a>
-          <div class="row-actions">
-            <button
-              class="icon-btn"
-              aria-label={`rename ${col.name}`}
+          <!-- Hover-only on fine pointers (reveals on row hover/focus); always
+               visible on touch where there is no hover. -->
+          <div
+            class="flex gap-1 transition-opacity duration-150 motion-reduce:transition-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:hover)]:group-focus-within/row:opacity-100"
+          >
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Rename ${col.name}`}
               onclick={() => startRename(col.id, col.name)}
-              ><Pencil class="icon-sm" aria-hidden="true" /></button
+              ><Pencil aria-hidden="true" /></Button
             >
-            <button
-              class="icon-btn danger"
-              aria-label={`delete ${col.name}`}
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Delete ${col.name}`}
               onclick={() => ondelete(col.id)}
-              ><Trash2 class="icon-sm" aria-hidden="true" /></button
+              ><Trash2 aria-hidden="true" /></Button
             >
           </div>
         {/if}
@@ -93,162 +107,28 @@
     {/each}
   </ul>
 
-  <div class="create-area">
+  <div>
     {#if creating}
-      <form class="create" onsubmit={submitCreate}>
+      <form class="flex items-center gap-1" onsubmit={submitCreate}>
         <Input
           bind:value={draft}
-          placeholder="new collection…"
-          aria-label="new collection name"
+          placeholder="New collection…"
+          aria-label="New collection name"
         />
         <Button variant="outline" type="submit"
-          ><Plus class="icon-sm" aria-hidden="true" /> create</Button
+          ><Plus aria-hidden="true" /> Create</Button
         >
       </form>
     {:else}
-      <button class="new-btn" onclick={() => (creating = true)}
-        ><Plus class="icon-sm" aria-hidden="true" /> new collection</button
+      <Button variant="link" size="inline" onclick={() => (creating = true)}
+        ><Plus aria-hidden="true" /> New collection</Button
       >
     {/if}
-    {#if error}<p class="error" role="alert">{error}</p>{/if}
+    {#if error}<p
+        class="mt-1 text-sm text-[color-mix(in_srgb,var(--color-destructive)_70%,var(--color-text))]"
+        role="alert"
+      >
+        {error}
+      </p>{/if}
   </div>
 </section>
-
-<style>
-  .panel {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-  .panel-heading {
-    font-family: var(--font-ui);
-    font-size: var(--text-lg);
-    font-weight: var(--weight-medium);
-    color: var(--color-text-muted);
-    margin: 0 0 var(--space-2);
-  }
-  .list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-  }
-  .row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-    border-radius: var(--radius-sm);
-  }
-  .row-link {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex: 1;
-    min-width: 0;
-    padding: var(--space-2);
-    text-decoration: none;
-    color: var(--color-text);
-    font-family: var(--font-ui);
-    font-size: var(--text-sm);
-    border-radius: var(--radius-sm);
-  }
-  .row-link:hover {
-    background: var(--color-surface-sunken);
-  }
-  .row-link:focus-visible {
-    outline: var(--focus-ring-width) solid var(--color-ring);
-    outline-offset: var(--focus-ring-offset);
-  }
-  .row-link :global(.folder) {
-    color: var(--color-text-subtle);
-    flex: none;
-  }
-  .name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .row-actions {
-    display: flex;
-    gap: var(--space-1);
-    opacity: 0;
-    transition: opacity var(--dur-fast) var(--ease-out);
-  }
-  .row:hover .row-actions,
-  .row:focus-within .row-actions {
-    opacity: 1;
-  }
-  @media (hover: none) {
-    .row-actions {
-      opacity: 1;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .row-actions {
-      transition: none;
-    }
-  }
-  .icon-btn {
-    display: inline-flex;
-    align-items: center;
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: var(--color-text-muted);
-    padding: var(--space-1);
-    border-radius: var(--radius-xs);
-  }
-  .icon-btn:hover {
-    color: var(--color-text);
-  }
-  .icon-btn.danger:hover {
-    color: var(--color-accent);
-  }
-  .icon-btn:focus-visible {
-    outline: var(--focus-ring-width) solid var(--color-ring);
-    outline-offset: var(--focus-ring-offset);
-  }
-  .edit,
-  .create {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    flex: 1;
-  }
-  .new-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-family: var(--font-ui);
-    font-size: var(--text-sm);
-    color: var(--color-accent);
-    padding: var(--space-2);
-  }
-  .new-btn:hover {
-    color: var(--color-accent-hover);
-  }
-  .new-btn:focus-visible {
-    outline: var(--focus-ring-width) solid var(--color-ring);
-    outline-offset: var(--focus-ring-offset);
-  }
-  .error {
-    margin: var(--space-1) 0 0;
-    font-size: var(--text-sm);
-    color: var(--color-danger);
-  }
-  /* Desktop: create moves to the always-present LibraryCollections section at the
-     top of the library; the drawer panel keeps rename/delete only. */
-  /* Complement of LibraryCollections' `max-width: 640px` mobile query — no sub-pixel
-     gap where both create controls would show. */
-  @media not all and (max-width: 640px) {
-    .create-area {
-      display: none;
-    }
-  }
-</style>

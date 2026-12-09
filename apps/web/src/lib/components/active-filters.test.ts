@@ -26,7 +26,7 @@ describe("ActiveFilters", () => {
     });
     expect(getAllByTestId("active-chip")).toHaveLength(2);
     expect(getByText((content) => content.startsWith("Dev"))).toBeTruthy(); // tag id resolved to name
-    expect(getByText((content) => content.startsWith("unread"))).toBeTruthy();
+    expect(getByText((content) => content.startsWith("Unread"))).toBeTruthy();
   });
 
   it("removing a chip emits a patch dropping only that value", async () => {
@@ -37,7 +37,7 @@ describe("ActiveFilters", () => {
       onRemove,
       onClear: () => {},
     });
-    await fireEvent.click(getByLabelText("remove unread"));
+    await fireEvent.click(getByLabelText("Remove Unread"));
     expect(onRemove).toHaveBeenCalledWith({ read: ["reading"] });
   });
 
@@ -49,7 +49,7 @@ describe("ActiveFilters", () => {
       onRemove: () => {},
       onClear,
     });
-    await fireEvent.click(getByText("clear all"));
+    await fireEvent.click(getByText("Clear all"));
     expect(onClear).toHaveBeenCalled();
   });
 
@@ -71,5 +71,29 @@ describe("ActiveFilters", () => {
       screen.getByRole("button", { name: /remove search “rust”/i }),
     );
     expect(onRemove).toHaveBeenCalledWith({ q: "" });
+  });
+
+  it("clear all is a link-variant button", () => {
+    render(ActiveFilters, {
+      params: LibraryParams.parse({ read: ["unread"] }),
+      labels,
+      onRemove: () => {},
+      onClear: () => {},
+    });
+    const btn = screen.getByRole("button", { name: "Clear all" });
+    expect(btn.className).toContain("decoration-marker");
+  });
+
+  it("every chip remove target has the 44px hit area", () => {
+    render(ActiveFilters, {
+      params: LibraryParams.parse({ q: "rust", read: ["unread"] }),
+      labels,
+      onRemove: () => {},
+      onClear: () => {},
+    });
+    for (const name of [/^remove unread$/i, /^remove search/i, /^edit search/i])
+      expect(screen.getByRole("button", { name }).className).toContain(
+        "after:-inset-1",
+      );
   });
 });

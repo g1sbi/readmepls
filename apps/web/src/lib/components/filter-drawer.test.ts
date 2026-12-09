@@ -1,5 +1,15 @@
-import { render, fireEvent } from "@testing-library/svelte";
+import { render, fireEvent, screen } from "@testing-library/svelte";
 import { describe, it, expect, vi } from "vitest";
+
+const mq = vi.hoisted(() => ({ matches: false }));
+vi.mock("svelte/reactivity", async (orig) => ({
+  ...(await orig<typeof import("svelte/reactivity")>()),
+  MediaQuery: class {
+    get current() {
+      return mq.matches;
+    }
+  },
+}));
 import FilterDrawer from "./FilterDrawer.svelte";
 import { LibraryParams } from "@readmepls/types";
 
@@ -27,14 +37,32 @@ const props = (over = {}) => ({
 describe("FilterDrawer", () => {
   it("renders facet groups when open", () => {
     const { getByText } = render(FilterDrawer, props());
-    expect(getByText("read")).toBeTruthy();
-    expect(getByText("reading time")).toBeTruthy();
-    expect(getByText("tags")).toBeTruthy();
+    expect(getByText("Read")).toBeTruthy();
+    expect(getByText("Reading time")).toBeTruthy();
+    expect(getByText("Tags")).toBeTruthy();
+  });
+
+  it("titles the sheet in sentence case", () => {
+    render(FilterDrawer, props());
+    expect(screen.getByRole("heading", { name: "Filters" })).toBeTruthy();
+    expect(screen.getByText("Needs attention")).toBeTruthy();
+  });
+
+  it("opens as a bottom sheet below md", () => {
+    mq.matches = false;
+    render(FilterDrawer, props());
+    expect(screen.getByRole("dialog").getAttribute("data-side")).toBe("bottom");
+  });
+
+  it("opens as a right sheet at md and up", () => {
+    mq.matches = true;
+    render(FilterDrawer, props());
+    expect(screen.getByRole("dialog").getAttribute("data-side")).toBe("right");
   });
 
   it("chip buttons are pressed-aware with a 44px hit area", () => {
     const { getByLabelText } = render(FilterDrawer, props());
-    const btn = getByLabelText("read: unread");
+    const btn = getByLabelText("Read: Unread");
     expect(btn.getAttribute("aria-pressed")).toBe("false");
     expect(btn.className).toContain("after:-inset-1");
   });
@@ -42,7 +70,7 @@ describe("FilterDrawer", () => {
   it("toggling a read value emits the additive patch", async () => {
     const onChange = vi.fn();
     const { getByLabelText } = render(FilterDrawer, props({ onChange }));
-    await fireEvent.click(getByLabelText("read: unread"));
+    await fireEvent.click(getByLabelText("Read: Unread"));
     expect(onChange).toHaveBeenCalledWith({ read: ["unread"] });
   });
 
@@ -55,14 +83,14 @@ describe("FilterDrawer", () => {
         onChange,
       }),
     );
-    await fireEvent.click(getByLabelText("read: unread"));
+    await fireEvent.click(getByLabelText("Read: Unread"));
     expect(onChange).toHaveBeenCalledWith({ read: [] });
   });
 
   it("saved-date is single-select and emits a scalar", async () => {
     const onChange = vi.fn();
     const { getByLabelText } = render(FilterDrawer, props({ onChange }));
-    await fireEvent.click(getByLabelText("saved this week"));
+    await fireEvent.click(getByLabelText("Saved: This week"));
     expect(onChange).toHaveBeenCalledWith({ saved: "week" });
   });
 
@@ -75,7 +103,7 @@ describe("FilterDrawer", () => {
         onChange,
       }),
     );
-    await fireEvent.click(getByLabelText("saved this week"));
+    await fireEvent.click(getByLabelText("Saved: This week"));
     expect(onChange).toHaveBeenCalledWith({ saved: null });
   });
 });

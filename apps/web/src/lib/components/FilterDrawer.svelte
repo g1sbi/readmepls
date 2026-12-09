@@ -16,9 +16,16 @@
     ATTENTION,
   } from "@readmepls/types";
   import type { FacetOptions, SourceFacet } from "@readmepls/core";
+  import { MediaQuery } from "svelte/reactivity";
+  import { WIDE_QUERY } from "$lib/shell/nav.js";
   import * as Sheet from "$lib/components/ui/sheet";
   import { Badge } from "$lib/components/ui/badge";
   import { chipButton } from "$lib/components/ui/button";
+  import {
+    DATE_LABELS,
+    TIME_LABELS,
+    sentence,
+  } from "$lib/library/filter-labels.js";
   import SourceFilter from "./SourceFilter.svelte";
   import CollectionsPanel from "./CollectionsPanel.svelte";
 
@@ -51,18 +58,10 @@
     onDeleteCollection: (id: string) => void;
   } = $props();
 
-  const TIME_LABELS: Record<TimeBucket, string> = {
-    quick: "quick (<5m)",
-    medium: "medium (5–15m)",
-    long: "long (>15m)",
-  };
-  const DATE_LABELS: Record<DatePreset, string> = {
-    today: "today",
-    week: "this week",
-    month: "this month",
-    year: "this year",
-    older: "older",
-  };
+  // Bottom sheet on phones (thumb reach), side panel from md up.
+  const wide = new MediaQuery(WIDE_QUERY);
+  const group = "m-0 mb-4 flex flex-wrap gap-1.5 border-0 p-0";
+  const legend = "mb-1.5 w-full text-sm font-medium text-muted-foreground";
 
   type ListField =
     | "read"
@@ -90,34 +89,35 @@
 </script>
 
 <Sheet.Root {open} onOpenChange={(next) => !next && onClose()}>
-  <Sheet.Content side="right">
+  <Sheet.Content side={wide.current ? "right" : "bottom"}>
     <Sheet.Header>
-      <Sheet.Title>filters</Sheet.Title>
+      <Sheet.Title>Filters</Sheet.Title>
     </Sheet.Header>
     <div class="px-4 pb-4">
-      <fieldset>
-        <legend>read</legend>
+      <fieldset class={group}>
+        <legend class={legend}>Read</legend>
         {#each READ_STATES as v (v)}
           <button
             class={chipButton}
-            aria-label={`read: ${v}`}
+            aria-label={`Read: ${sentence(v)}`}
             aria-pressed={params.read.includes(v as ReadState)}
             onclick={() => toggleList<ReadState>("read", v)}
           >
             <Badge
               variant="chip"
-              selected={params.read.includes(v as ReadState)}>{v}</Badge
+              selected={params.read.includes(v as ReadState)}
+              >{sentence(v)}</Badge
             >
           </button>
         {/each}
       </fieldset>
 
-      <fieldset>
-        <legend>reading time</legend>
+      <fieldset class={group}>
+        <legend class={legend}>Reading time</legend>
         {#each TIME_BUCKETS as v (v)}
           <button
             class={chipButton}
-            aria-label={`reading time: ${TIME_LABELS[v as TimeBucket]}`}
+            aria-label={`Reading time: ${TIME_LABELS[v as TimeBucket]}`}
             aria-pressed={params.time.includes(v as TimeBucket)}
             onclick={() => toggleList<TimeBucket>("time", v)}
           >
@@ -130,8 +130,8 @@
         {/each}
       </fieldset>
 
-      <fieldset>
-        <legend>tags</legend>
+      <fieldset class={group}>
+        <legend class={legend}>Tags</legend>
         {#each tags as t (t.id)}
           <button
             class={chipButton}
@@ -146,8 +146,8 @@
         {/each}
       </fieldset>
 
-      <fieldset>
-        <legend>collections</legend>
+      <fieldset class={group}>
+        <legend class={legend}>Collections</legend>
         {#each collections as c (c.id)}
           <button
             class={chipButton}
@@ -170,15 +170,15 @@
         ondelete={onDeleteCollection}
       />
 
-      <fieldset>
-        <legend>source</legend>
+      <fieldset class={group}>
+        <legend class={legend}>Source</legend>
         <button
           class={chipButton}
-          aria-label="favorite sources only"
+          aria-label="Favorite sources only"
           aria-pressed={params.favsrc}
           onclick={() => onChange({ favsrc: !params.favsrc })}
         >
-          <Badge variant="chip" selected={params.favsrc}>favorites only</Badge>
+          <Badge variant="chip" selected={params.favsrc}>Favorites only</Badge>
         </button>
         <SourceFilter
           facets={options.sources}
@@ -191,12 +191,12 @@
         />
       </fieldset>
 
-      <fieldset>
-        <legend>saved</legend>
+      <fieldset class={group}>
+        <legend class={legend}>Saved</legend>
         {#each DATE_PRESETS as v (v)}
           <button
             class={chipButton}
-            aria-label={`saved ${DATE_LABELS[v as DatePreset]}`}
+            aria-label={`Saved: ${DATE_LABELS[v as DatePreset]}`}
             aria-pressed={params.saved === v}
             onclick={() => pickPreset("saved", v as DatePreset)}
           >
@@ -207,12 +207,12 @@
         {/each}
       </fieldset>
 
-      <fieldset>
-        <legend>published</legend>
+      <fieldset class={group}>
+        <legend class={legend}>Published</legend>
         {#each DATE_PRESETS as v (v)}
           <button
             class={chipButton}
-            aria-label={`published ${DATE_LABELS[v as DatePreset]}`}
+            aria-label={`Published: ${DATE_LABELS[v as DatePreset]}`}
             aria-pressed={params.published === v}
             onclick={() => pickPreset("published", v as DatePreset)}
           >
@@ -223,12 +223,12 @@
         {/each}
       </fieldset>
 
-      <fieldset>
-        <legend>language</legend>
+      <fieldset class={group}>
+        <legend class={legend}>Language</legend>
         {#each options.languages as l (l)}
           <button
             class={chipButton}
-            aria-label={`language: ${l}`}
+            aria-label={`Language: ${l}`}
             aria-pressed={params.lang.includes(l)}
             onclick={() => toggleList("lang", l)}
           >
@@ -237,12 +237,12 @@
         {/each}
       </fieldset>
 
-      <fieldset>
-        <legend>author</legend>
+      <fieldset class={group}>
+        <legend class={legend}>Author</legend>
         {#each options.authors as a (a)}
           <button
             class={chipButton}
-            aria-label={`author: ${a}`}
+            aria-label={`Author: ${a}`}
             aria-pressed={params.author.includes(a)}
             onclick={() => toggleList("author", a)}
           >
@@ -253,34 +253,35 @@
         {/each}
       </fieldset>
 
-      <fieldset>
-        <legend>has</legend>
+      <fieldset class={group}>
+        <legend class={legend}>Has</legend>
         {#each HAS_FLAGS as v (v)}
           <button
             class={chipButton}
-            aria-label={`has: ${v}`}
+            aria-label={`Has: ${sentence(v)}`}
             aria-pressed={params.has.includes(v as HasFlag)}
             onclick={() => toggleList<HasFlag>("has", v)}
           >
             <Badge variant="chip" selected={params.has.includes(v as HasFlag)}
-              >{v}</Badge
+              >{sentence(v)}</Badge
             >
           </button>
         {/each}
       </fieldset>
 
-      <fieldset>
-        <legend>needs attention</legend>
+      <fieldset class={group}>
+        <legend class={legend}>Needs attention</legend>
         {#each ATTENTION as v (v)}
           <button
             class={chipButton}
-            aria-label={`needs attention: ${v}`}
+            aria-label={`Needs attention: ${sentence(v)}`}
             aria-pressed={params.attention.includes(v as Attention)}
             onclick={() => toggleList<Attention>("attention", v)}
           >
             <Badge
               variant="chip"
-              selected={params.attention.includes(v as Attention)}>{v}</Badge
+              selected={params.attention.includes(v as Attention)}
+              >{sentence(v)}</Badge
             >
           </button>
         {/each}
@@ -288,28 +289,3 @@
     </div>
   </Sheet.Content>
 </Sheet.Root>
-
-<style>
-  fieldset {
-    border: none;
-    padding: 0;
-    margin: 0 0 var(--space-4);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-  }
-  legend {
-    width: 100%;
-    font-family: var(--font-ui);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-    color: var(--color-text-muted);
-    margin-bottom: 0.35rem;
-  }
-  button {
-    background: none;
-    border: none;
-    padding: 0;
-    cursor: pointer;
-  }
-</style>

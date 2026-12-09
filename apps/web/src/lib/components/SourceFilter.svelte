@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Badge } from "$lib/components/ui/badge";
-  import { chipButton } from "$lib/components/ui/button";
+  import { Button, chipButton } from "$lib/components/ui/button";
   import { Star } from "@lucide/svelte";
   import { browserPb } from "$lib/pb.js";
   import type { SourceFacet } from "@readmepls/core";
@@ -25,94 +25,50 @@
 </script>
 
 {#if facets.length > 0}
-  <nav class="source-filter" aria-label="Filter by source">
+  <nav class="mb-5 flex flex-wrap gap-1.5" aria-label="Filter by source">
     <button
-      class={["chip-btn", chipButton]}
+      class={chipButton}
       aria-pressed={selected.size === 0}
       onclick={() => onToggle("__all__")}
     >
-      <Badge variant="chip" selected={selected.size === 0}>all</Badge>
+      <Badge variant="chip" selected={selected.size === 0}>All</Badge>
     </button>
     {#each facets as f (f.id)}
       {@const url = iconUrl(f)}
-      <span class="source-chip">
+      <span class="inline-flex items-center gap-0.5">
         <button
-          class={["chip-btn", chipButton]}
+          class={chipButton}
           aria-pressed={selected.has(f.id)}
           onclick={() => onToggle(f.id)}
         >
           <Badge variant="chip" selected={selected.has(f.id)}>
             {#if url}<img
-                class="chip-favicon"
+                class="size-3.5 rounded-sm object-contain"
                 src={url}
                 alt=""
                 width="14"
                 height="14"
               />{/if}
             {f.name || f.host}
-            <span class="count">{f.count}</span>
+            <span class="text-xs opacity-70">{f.count}</span>
           </Badge>
         </button>
-        <button
-          class="fav-btn"
-          class:active={f.favorite}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          class="text-muted-foreground"
           aria-label={f.favorite
-            ? `unfavorite ${f.host}`
-            : `favorite ${f.host}`}
+            ? `Unfavorite ${f.host}`
+            : `Favorite ${f.host}`}
           aria-pressed={f.favorite}
           onclick={() => onToggleFavorite(f)}
         >
-          <Star class="icon-sm" aria-hidden="true" />
-        </button>
+          <Star
+            class={f.favorite ? "fill-marker text-foreground" : ""}
+            aria-hidden="true"
+          />
+        </Button>
       </span>
     {/each}
   </nav>
 {/if}
-
-<style>
-  .source-filter {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    margin: 0 0 1.25rem;
-  }
-  .source-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.15rem;
-  }
-  .chip-btn {
-    background: none;
-    border: none;
-    padding: 0;
-    cursor: pointer;
-  }
-  .chip-favicon {
-    width: 0.9rem;
-    height: 0.9rem;
-    border-radius: var(--radius-sm);
-    object-fit: contain;
-  }
-  .count {
-    font-size: var(--text-xs);
-    opacity: 0.7;
-  }
-  .fav-btn {
-    background: none;
-    border: none;
-    cursor: pointer;
-    padding: 0.1rem;
-    color: var(--color-text-muted);
-    display: inline-flex;
-  }
-  .fav-btn.active {
-    color: var(--color-accent);
-  }
-  .fav-btn:hover {
-    color: var(--color-accent);
-  }
-  .fav-btn:focus-visible {
-    outline: var(--focus-ring-width) solid var(--color-ring);
-    outline-offset: 2px;
-  }
-</style>

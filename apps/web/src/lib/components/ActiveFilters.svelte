@@ -1,8 +1,14 @@
 <!-- apps/web/src/lib/components/ActiveFilters.svelte -->
 <script lang="ts">
-  import type { LibraryParams } from "@readmepls/types";
+  import type { LibraryParams, TimeBucket } from "@readmepls/types";
   import { Badge } from "$lib/components/ui/badge";
-  import { chipButton } from "$lib/components/ui/button";
+  import { Button, chipButton } from "$lib/components/ui/button";
+  import { X } from "@lucide/svelte";
+  import {
+    DATE_LABELS,
+    TIME_LABELS,
+    sentence,
+  } from "$lib/library/filter-labels.js";
 
   type LabelLookup = {
     tag: Record<string, string>;
@@ -55,31 +61,31 @@
         });
       }
     };
-    listGroup("read", (v) => v);
-    listGroup("time", (v) => v);
+    listGroup("read", sentence);
+    listGroup("time", (v) => TIME_LABELS[v as TimeBucket] ?? v);
     listGroup("tag", (v) => labels.tag[v] ?? v);
     listGroup("collection", (v) => labels.collection[v] ?? v);
     listGroup("source", (v) => labels.source[v] ?? v);
     listGroup("lang", (v) => v);
     listGroup("author", (v) => v);
-    listGroup("has", (v) => v);
-    listGroup("attention", (v) => v);
+    listGroup("has", sentence);
+    listGroup("attention", sentence);
     if (params.saved)
       out.push({
         key: "saved",
-        label: `saved: ${params.saved}`,
+        label: `Saved: ${DATE_LABELS[params.saved]}`,
         patch: { saved: null },
       });
     if (params.published)
       out.push({
         key: "published",
-        label: `published: ${params.published}`,
+        label: `Published: ${DATE_LABELS[params.published]}`,
         patch: { published: null },
       });
     if (params.favsrc)
       out.push({
         key: "favsrc",
-        label: "favorite sources",
+        label: "Favorite sources",
         patch: { favsrc: false },
       });
     return out;
@@ -87,83 +93,42 @@
 </script>
 
 {#if chips.length || params.q}
-  <div class="active" aria-label="active filters">
+  <div
+    class="mb-4 flex flex-wrap items-center gap-1.5"
+    aria-label="Active filters"
+  >
     {#if params.q}
-      <span class="q-chip">
+      <span class="inline-flex items-center">
         <button
           type="button"
-          class={["q-edit", chipButton]}
-          aria-label={`edit search “${params.q}”`}
+          class={chipButton}
+          aria-label={`Edit search “${params.q}”`}
           onclick={() => onEditQuery?.()}
         >
           <Badge variant="chip" selected>{`“${params.q}”`}</Badge>
         </button>
-        <button
-          type="button"
-          class="q-remove"
-          aria-label={`remove search “${params.q}”`}
-          onclick={() => onRemove({ q: "" })}>✕</button
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Remove search “${params.q}”`}
+          onclick={() => onRemove({ q: "" })}
         >
+          <X aria-hidden="true" />
+        </Button>
       </span>
     {/if}
     {#each chips as c (c.key)}
       <button
         data-testid="active-chip"
-        class={["chip-btn", chipButton]}
-        aria-label={`remove ${c.label}`}
+        class={chipButton}
+        aria-label={`Remove ${c.label}`}
         onclick={() => onRemove(c.patch)}
       >
-        <Badge variant="chip" selected>{c.label} ✕</Badge>
+        <Badge variant="chip" selected
+          >{c.label} <X class="size-3.5" aria-hidden="true" /></Badge
+        >
       </button>
     {/each}
-    <button class="clear" onclick={onClear}>clear all</button>
+    <Button variant="link" size="sm" onclick={onClear}>Clear all</Button>
   </div>
 {/if}
-
-<style>
-  .active {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    align-items: center;
-    margin: 0 0 var(--space-4);
-  }
-  .chip-btn {
-    background: none;
-    border: none;
-    padding: 0;
-    cursor: pointer;
-  }
-  .q-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.15rem;
-  }
-  .q-edit,
-  .q-remove {
-    background: none;
-    border: none;
-    padding: 0;
-    cursor: pointer;
-    font: inherit;
-    color: var(--color-accent);
-  }
-  .q-remove {
-    min-width: 44px;
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .clear {
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-family: var(--font-ui);
-    font-size: var(--text-sm);
-    color: var(--color-accent);
-  }
-  .clear:hover {
-    color: var(--color-accent-hover);
-  }
-</style>
