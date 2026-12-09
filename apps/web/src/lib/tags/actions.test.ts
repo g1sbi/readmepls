@@ -3,6 +3,7 @@ import { ClientResponseError } from "pocketbase";
 import {
   loadArticleTags,
   loadTagOptions,
+  loadManualTagsByArticle,
   findOrCreateTag,
   linkTag,
   unlinkTag,
@@ -123,5 +124,55 @@ describe("tags actions", () => {
     const del = vi.fn().mockResolvedValue(undefined);
     await unlinkTag(fakePb({ article_tags: { delete: del } }), "l7");
     expect(del).toHaveBeenCalledWith("l7");
+  });
+});
+
+describe("loadManualTagsByArticle", () => {
+  it("makes no request for no articles", async () => {
+    const collection = vi.fn();
+    const pb = { collection, filter: vi.fn() } as never;
+    expect(await loadManualTagsByArticle(pb, [])).toEqual({});
+    expect(collection).not.toHaveBeenCalled();
+  });
+
+  it("groups manual tag names by article in one request", async () => {
+    const getFullList = vi.fn().mockResolvedValue([
+      { article: "a1", expand: { tag: { name: "optics" } } },
+      { article: "a2", expand: { tag: { name: "waves" } } },
+      { article: "a1", expand: { tag: { name: "light" } } },
+    ]);
+    const pb = fakePb({ article_tags: { getFullList } });
+    expect(await loadManualTagsByArticle(pb, ["a1", "a2"])).toEqual({
+      a1: ["optics", "light"],
+      a2: ["waves"],
+    });
+    expect(getFullList).toHaveBeenCalledTimes(1);
+    const opts = getFullList.mock.calls[0]![0];
+    expect(opts.expand).toBe("tag");
+    expect(opts.filter).toContain('"src":"manual"');
+    expect(opts.filter).toContain('"a0":"a1"');
+    expect(opts.filter).toContain('"a1":"a2"');
+  });
+
+  it("splits large id lists into chunks of 50 and merges the results", async () => {
+    const ids = Array.from({ length: 120 }, (_, i) => `id${i}`);
+    // Each chunk answers with one tag for the first id in its filter.
+    const getFullList = vi.fn(async (opts: { filter: string }) => {
+      const first = /"a0":"(id\d+)"/.exec(opts.filter)![1];
+      return [{ article: first, expand: { tag: { name: `t-${first}` } } }];
+    });
+    const pb = fakePb({ article_tags: { getFullList } });
+    const result = await loadManualTagsByArticle(pb, ids);
+    expect(getFullList).toHaveBeenCalledTimes(3);
+    const filters = getFullList.mock.calls.map((c) => c[0].filter);
+    expect(filters[0]).toContain('"a49":"id49"');
+    expect(filters[0]).not.toContain("a50");
+    expect(filters[2]).toContain('"a19":"id119"');
+    expect(filters[2]).not.toContain("a20");
+    expect(result).toEqual({
+      id0: ["t-id0"],
+      id50: ["t-id50"],
+      id100: ["t-id100"],
+    });
   });
 });

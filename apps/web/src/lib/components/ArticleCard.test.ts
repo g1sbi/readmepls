@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/svelte";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/svelte";
 // The vitest alias for $app/stores is this writable mock; import it directly so
 // `page.set` is typed (the real $app/stores `page` is a read-only Readable).
 import { page } from "../../__mocks__/app-stores.js";
@@ -44,7 +50,8 @@ describe("ArticleCard", () => {
 
   it("shows a processing indicator when not yet extracted", () => {
     render(ArticleCard, { article: article(null) });
-    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    expect(screen.getByText("Saving…")).toBeInTheDocument();
   });
 
   it("shows the reason and a retry button when failed", async () => {
@@ -65,7 +72,7 @@ describe("ArticleCard", () => {
   it("renders no actions menu when no handlers are provided", () => {
     render(ArticleCard, { article: ready() });
     expect(
-      screen.queryByRole("button", { name: "article actions" }),
+      screen.queryByRole("button", { name: "Article actions" }),
     ).not.toBeInTheDocument();
   });
 
@@ -73,11 +80,11 @@ describe("ArticleCard", () => {
     const onAddToCollection = vi.fn();
     render(ArticleCard, {
       article: ready(),
-      collections: [{ id: "c1", name: "read later" }],
+      collections: [{ id: "c1", name: "Read later" }],
       onAddToCollection,
     });
     await fireEvent.click(
-      screen.getByRole("button", { name: "article actions" }),
+      screen.getByRole("button", { name: "Article actions" }),
     );
     await waitFor(() =>
       expect(
@@ -97,7 +104,7 @@ describe("ArticleCard", () => {
       onAddToCollection: vi.fn(),
     });
     await fireEvent.click(
-      screen.getByRole("button", { name: "article actions" }),
+      screen.getByRole("button", { name: "Article actions" }),
     );
     await waitFor(() =>
       expect(screen.getByText(/no collections yet/i)).toBeInTheDocument(),
@@ -114,7 +121,7 @@ describe("ArticleCard", () => {
       onArchive,
     });
     await fireEvent.click(
-      screen.getByRole("button", { name: "article actions" }),
+      screen.getByRole("button", { name: "Article actions" }),
     );
     await fireEvent.click(
       await screen.findByRole("menuitem", { name: /^archive$/i }),
@@ -132,7 +139,7 @@ describe("ArticleCard", () => {
       onUnarchive,
     });
     await fireEvent.click(
-      screen.getByRole("button", { name: "article actions" }),
+      screen.getByRole("button", { name: "Article actions" }),
     );
     await fireEvent.click(
       await screen.findByRole("menuitem", { name: /unarchive/i }),
@@ -144,7 +151,7 @@ describe("ArticleCard", () => {
     const onDelete = vi.fn();
     render(ArticleCard, { article: ready(), onDelete });
     await fireEvent.click(
-      screen.getByRole("button", { name: "article actions" }),
+      screen.getByRole("button", { name: "Article actions" }),
     );
     await fireEvent.click(
       await screen.findByRole("menuitem", { name: /delete/i }),
@@ -152,7 +159,7 @@ describe("ArticleCard", () => {
     await waitFor(() =>
       expect(screen.getByText(/can't be undone/i)).toBeInTheDocument(),
     );
-    await fireEvent.click(screen.getByRole("button", { name: "delete" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(onDelete).toHaveBeenCalledWith("a1");
   });
 
@@ -160,7 +167,7 @@ describe("ArticleCard", () => {
     const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
     render(ArticleCard, { article: ready(), onDelete: vi.fn() });
     await fireEvent.click(
-      screen.getByRole("button", { name: "article actions" }),
+      screen.getByRole("button", { name: "Article actions" }),
     );
     await fireEvent.click(
       await screen.findByRole("menuitem", { name: /open original/i }),
@@ -183,7 +190,7 @@ describe("ArticleCard", () => {
       onDelete: vi.fn(),
     });
     await fireEvent.click(
-      screen.getByRole("button", { name: "article actions" }),
+      screen.getByRole("button", { name: "Article actions" }),
     );
     await fireEvent.click(
       await screen.findByRole("menuitem", { name: /open original/i }),
@@ -192,18 +199,17 @@ describe("ArticleCard", () => {
     openSpy.mockRestore();
   });
 
-  it("shows the hostname (not the full path) while processing", () => {
+  it("shows the URL without its scheme as the title while processing", () => {
     render(ArticleCard, {
       article: {
         id: "a2",
-        url: "https://example.com/some/very/long/path?x=1",
+        url: "https://example.com/some/long/path",
         expand: undefined,
       },
     });
-    expect(screen.getByText("example.com")).toBeInTheDocument();
     expect(
-      screen.queryByText(/some\/very\/long\/path/),
-    ).not.toBeInTheDocument();
+      screen.getByRole("heading", { name: "example.com/some/long/path" }),
+    ).toBeInTheDocument();
   });
 
   it("hides AI tags for a standard-tier viewer even when content has them", () => {
@@ -239,52 +245,284 @@ describe("ArticleCard", () => {
     expect(screen.getByText("+2")).toBeInTheDocument();
   });
 
-  it("shows a bottom progress bar for an in-progress article", () => {
-    const { container } = render(ArticleCard, {
-      article: article(
-        { extract_status: "ok", title: "Hello", ai_tags_json: [] },
-        { progress: 0.45 },
-      ),
-    });
-    const bar = container.querySelector(".progress-bar");
-    expect(bar).toBeInTheDocument();
-    expect(bar?.getAttribute("style")).toContain("--p: 0.45");
-  });
-
-  it("hides the progress bar for an unread article", () => {
+  it("shows no progress line for an unread article", () => {
     const { container } = render(ArticleCard, {
       article: article(
         { extract_status: "ok", title: "Hello", ai_tags_json: [] },
         { progress: 0 },
       ),
     });
-    expect(container.querySelector(".progress-bar")).not.toBeInTheDocument();
+    expect(container.querySelector('[data-slot="progress"]')).toBeNull();
   });
 
-  it("hides the progress bar for a finished article", () => {
+  it("keeps the menu trigger visible without hover on every pointer", () => {
+    const { container } = render(ArticleCard, {
+      article: ready(),
+      onDelete: vi.fn(),
+    });
+    const trigger = screen.getByRole("button", { name: "Article actions" });
+    expect(trigger.className).not.toMatch(/opacity-0/);
+    const src = readFileSync(
+      resolve(import.meta.dirname, "ArticleCard.svelte"),
+      "utf8",
+    );
+    // No hover-only affordance: no rule hides the trigger, no :global
+    // restyling of TagLine internals.
+    expect(src).not.toMatch(/opacity:\s*0/);
+    expect(src).not.toMatch(/:hover/);
+    expect(src).not.toMatch(/:global/);
+    expect(
+      container
+        .querySelector('[data-slot="tag-line"]')
+        ?.getAttribute("data-size"),
+    ).toBe("meta");
+  });
+
+  it("shows read time, saved date and tags in one meta line", () => {
+    const { container } = render(ArticleCard, {
+      article: article(
+        {
+          extract_status: "ok",
+          title: "Hello",
+          ai_tags_json: [],
+          read_time: 6,
+        },
+        { created: "2026-11-02 10:00:00.000Z" },
+      ),
+      manualTags: ["optics"],
+    });
+    const meta = container.querySelector('[data-slot="card-meta"]');
+    expect(meta).not.toBeNull();
+    const m = within(meta as HTMLElement);
+    expect(m.getByText("6 min read")).toBeInTheDocument();
+    expect(m.getByText(/^Saved Nov 2/)).toBeInTheDocument();
+    expect(m.getByText("optics")).toBeInTheDocument();
+    // Facts are separated by a column gap, never a " · " separator.
+    expect(meta?.textContent).not.toContain("·");
+  });
+
+  it("shows the excerpt when the content has one", () => {
+    render(ArticleCard, {
+      article: article({
+        extract_status: "ok",
+        title: "Hello",
+        excerpt: "Light bends as it crosses.",
+      }),
+    });
+    const ex = screen.getByText("Light bends as it crosses.");
+    expect(ex.className).toContain("line-clamp-2");
+  });
+
+  it("shows Read instead of a progress line once finished", () => {
     const { container } = render(ArticleCard, {
       article: article(
         { extract_status: "ok", title: "Hello", ai_tags_json: [] },
         { progress: 0.99 },
       ),
     });
-    expect(container.querySelector(".progress-bar")).not.toBeInTheDocument();
+    const meta = container.querySelector('[data-slot="card-meta"]')!;
+    expect(meta.firstElementChild?.textContent).toBe("Read");
+    expect(container.querySelector('[data-slot="progress"]')).toBeNull();
   });
 
-  it("hides the progress bar while processing, even if progress is set", () => {
+  it("shows a determinate progress line while reading", () => {
+    const { container } = render(ArticleCard, {
+      article: article(
+        { extract_status: "ok", title: "Hello", ai_tags_json: [] },
+        { progress: 0.4 },
+      ),
+    });
+    const bar = container.querySelector('[data-slot="progress"]');
+    expect(bar).not.toBeNull();
+    expect(bar?.getAttribute("data-state")).not.toBe("indeterminate");
+    expect(
+      bar
+        ?.querySelector('[data-slot="progress-indicator"]')
+        ?.getAttribute("style"),
+    ).toContain("translateX(-60%)");
+    expect(screen.queryByText("Read")).toBeNull();
+  });
+
+  it("shows an indeterminate line and no link while processing", () => {
     const { container } = render(ArticleCard, {
       article: article(null, { progress: 0.5 }),
+      onDelete: vi.fn(),
     });
-    expect(container.querySelector(".progress-bar")).not.toBeInTheDocument();
+    const bar = container.querySelector('[data-slot="progress"]');
+    expect(bar?.getAttribute("data-state")).toBe("indeterminate");
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBe(2);
+    expect(
+      screen.getByRole("button", { name: "Article actions" }),
+    ).toBeInTheDocument();
   });
 
-  it("menu trigger is visible on touch", () => {
-    const src = readFileSync(
-      resolve(import.meta.dirname, "ArticleCard.svelte"),
-      "utf8",
+  it("failed cards open the reader and offer a small Retry", async () => {
+    const onRetry = vi.fn();
+    render(ArticleCard, {
+      article: article({
+        extract_status: "failed",
+        title: "Broken",
+        failure_reason: "The site blocked the request.",
+      }),
+      onRetry,
+    });
+    const link = screen.getByRole("link", { name: "Broken" });
+    expect(link).toHaveAttribute("href", "/read/a1");
+    expect(
+      screen.getByText("The site blocked the request."),
+    ).toBeInTheDocument();
+    const retry = screen.getByRole("button", { name: "Retry" });
+    expect(retry.getAttribute("data-slot")).toBe("button");
+    expect(retry.className).toContain("h-9"); // size="sm"
+    expect(link.contains(retry)).toBe(false);
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    retry.dispatchEvent(click);
+    expect(onRetry).toHaveBeenCalledWith("a1");
+  });
+
+  it("falls back to a stock failure reason", () => {
+    render(ArticleCard, {
+      article: article({ extract_status: "failed", title: "Broken" }),
+    });
+    expect(screen.getByText("Couldn't save this page.")).toBeInTheDocument();
+  });
+
+  it("partial cards open the reader and show a Partial note without inline Retry", () => {
+    const { container } = render(ArticleCard, {
+      article: article({ extract_status: "partial", title: "Half" }),
+      onRetry: vi.fn(),
+    });
+    expect(screen.getByRole("link", { name: "Half" })).toHaveAttribute(
+      "href",
+      "/read/a1",
     );
-    expect(src).toMatch(
-      /@media \(hover: none\)\s*\{[^}]*dropdown-menu-trigger[^}]*opacity:\s*1/,
+    const meta = container.querySelector('[data-slot="card-meta"]')!;
+    expect(meta.firstElementChild?.textContent).toBe("Partial");
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
+  it("offers Retry in the menu for partial and failed cards", async () => {
+    const onRetry = vi.fn();
+    render(ArticleCard, {
+      article: article({ extract_status: "partial", title: "Half" }),
+      onRetry,
+      onDelete: vi.fn(),
+    });
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Article actions" }),
+    );
+    await fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Retry" }),
+    );
+    expect(onRetry).toHaveBeenCalledWith("a1");
+  });
+
+  it("does not offer Retry in the menu for ready cards", async () => {
+    render(ArticleCard, {
+      article: ready(),
+      onRetry: vi.fn(),
+      onDelete: vi.fn(),
+    });
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Article actions" }),
+    );
+    await screen.findByRole("menuitem", { name: "Delete" });
+    expect(screen.queryByRole("menuitem", { name: "Retry" })).toBeNull();
+  });
+
+  it("marks archived cards: transparent surface, Archived leads the meta", () => {
+    const { container } = render(ArticleCard, {
+      article: article(
+        { extract_status: "ok", title: "Old", ai_tags_json: [] },
+        { status: "archived" },
+      ),
+    });
+    const card = container.querySelector('[data-slot="card"]')!;
+    expect(card.className).toContain("bg-transparent");
+    const meta = container.querySelector('[data-slot="card-meta"]')!;
+    expect(meta.firstElementChild?.textContent).toBe("Archived");
+  });
+
+  it("merges manual and AI tags for Pro", () => {
+    render(ArticleCard, {
+      article: article({
+        extract_status: "ok",
+        title: "Hello",
+        ai_tags_json: ["optics", "light"],
+      }),
+      manualTags: ["Optics"],
+    });
+    expect(screen.getAllByText("Optics")).toHaveLength(1);
+    expect(screen.queryByText("optics")).toBeNull();
+    expect(screen.getAllByText("light")).toHaveLength(1);
+  });
+
+  it("shows manual tags for a standard-tier viewer", () => {
+    page.set({ ...basePageValue, data: { tier: "standard" } });
+    render(ArticleCard, {
+      article: article({
+        extract_status: "ok",
+        title: "Hello",
+        ai_tags_json: ["ai"],
+      }),
+      manualTags: ["mine"],
+    });
+    expect(screen.getByText("mine")).toBeInTheDocument();
+    expect(screen.queryByText("ai")).toBeNull();
+  });
+
+  it("falls back to the URL when there is no title", () => {
+    render(ArticleCard, {
+      article: article({ extract_status: "ok", ai_tags_json: [] }),
+    });
+    expect(
+      screen.getByRole("heading", { name: "https://example.com/p" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "https://example.com/p" }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the link, Retry and menu in that tab order", () => {
+    const { container } = render(ArticleCard, {
+      article: article({ extract_status: "failed", title: "Broken" }),
+      onRetry: vi.fn(),
+      onDelete: vi.fn(),
+    });
+    const focusables = Array.from(
+      container.querySelectorAll<HTMLElement>("a[href], button"),
+    ).filter((el) => el.tabIndex >= 0);
+    expect(
+      focusables.map(
+        (el) => el.getAttribute("aria-label") ?? el.textContent?.trim(),
+      ),
+    ).toEqual(["Broken", "Retry", "Article actions"]);
+  });
+
+  it("does not overflow with a 200-char title and a 60-char hostname", () => {
+    const host = `${"a".repeat(56)}.com`;
+    const { container } = render(ArticleCard, {
+      article: article({
+        extract_status: "ok",
+        title: "x".repeat(200),
+        canonical_url: `https://${host}/x`,
+      }),
+    });
+    const title = screen.getByRole("heading");
+    expect(title.className).toContain("line-clamp-3");
+    expect(title.className).toContain("[overflow-wrap:anywhere]");
+    const source = container.querySelector('[data-slot="card-source"]');
+    expect(source?.className).toContain("min-w-0");
+  });
+
+  it("rings the whole card when its link has keyboard focus", () => {
+    // The overlay sits inside an overflow-hidden card, so an outline on the
+    // link itself would be clipped; the ring belongs on the card.
+    const { container } = render(ArticleCard, { article: ready() });
+    const card = container.querySelector('[data-slot="card"]')!;
+    expect(card.className).toContain(
+      "has-[.card-link:focus-visible]:ring-ring",
     );
   });
 });

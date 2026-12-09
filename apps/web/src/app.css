@@ -149,3 +149,13 @@ body {
     opacity: 1;
   }
 }
+
+/* Indeterminate progress line (ui/progress): a third-width bar sweeping across. */
+@keyframes progress-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}

@@ -7,37 +7,130 @@
   import CollectionFolder from "$lib/components/ui/CollectionFolder.svelte";
   import ArticleCard from "$lib/components/ArticleCard.svelte";
 
-  const base = {
-    url: "https://example.com/essay",
-    expand: {
-      content: {
-        extract_status: "ok",
-        title: "A long essay about reading slowly on small screens",
-        ai_tags_json: ["reading", "design"],
+  // One card per state in the gate-5a decisions (library mockup).
+  const ok = (extra: Record<string, unknown> = {}) => ({
+    extract_status: "ok",
+    title: "How Snell's law was found",
+    excerpt:
+      "Light bends as it crosses from one medium into another, and the angle depends on how fast it travels in each.",
+    read_time: 12,
+    canonical_url: "https://en.wikipedia.org/wiki/Snell%27s_law",
+    ai_tags_json: ["optics", "history of science"],
+    ...extra,
+  });
+  const created = "2026-11-02 10:00:00.000Z";
+  const articles = [
+    {
+      label: "Ready",
+      article: {
+        id: "ok",
+        url: "https://example.com/a",
+        created,
+        expand: { content: ok() },
       },
     },
-  };
-  const articles = [
-    { label: "Ok", article: { ...base, id: "ok", progress: 0.4 } },
+    {
+      label: "In progress",
+      article: {
+        id: "reading",
+        url: "https://example.com/b",
+        created,
+        progress: 0.42,
+        expand: { content: ok() },
+      },
+    },
+    {
+      label: "Finished, five tags",
+      article: {
+        id: "done",
+        url: "https://example.com/c",
+        created,
+        progress: 0.99,
+        expand: {
+          content: ok({
+            ai_tags_json: [
+              "optics",
+              "refraction",
+              "physics",
+              "lenses",
+              "history",
+            ],
+          }),
+        },
+      },
+    },
     {
       label: "Processing",
-      article: { id: "proc", url: base.url },
+      article: {
+        id: "proc",
+        url: "https://nautil.us/why-we-forget-what-we-read",
+      },
     },
     {
       label: "Failed",
       article: {
         id: "fail",
-        url: base.url,
+        url: "https://medium.com/x",
+        created,
         expand: {
           content: {
             extract_status: "failed",
-            title: "Couldn't read this one",
-            failure_reason: "The page blocked extraction.",
+            title: "The problem with productivity advice",
+            canonical_url: "https://medium.com/x",
+            failure_reason:
+              "Couldn't save this page. The site blocked the request.",
           },
         },
       },
     },
-    { label: "Archived", article: { ...base, id: "arch", status: "archived" } },
+    {
+      label: "Partial",
+      article: {
+        id: "partial",
+        url: "https://example.com/d",
+        created,
+        expand: { content: ok({ extract_status: "partial", read_time: 4 }) },
+      },
+    },
+    {
+      label: "No excerpt, source, tags or title",
+      article: {
+        id: "bare",
+        url: "https://example.org/notes/2026/12/a-very-long-path-segment-that-keeps-going-without-any-spaces",
+        created,
+        expand: { content: { extract_status: "ok" } },
+      },
+    },
+    {
+      label: "Long title and host",
+      article: {
+        id: "long",
+        url: "https://example.com/e",
+        created,
+        expand: {
+          content: ok({
+            title:
+              "On the measurement of the refractive index of transparent media by the method of minimum deviation, with notes on the history of the experiment and its many failed replications",
+            canonical_url:
+              "https://research-papers.department-of-physics.university-of-somewhere.edu/x",
+            ai_tags_json: [],
+            read_time: 45,
+          }),
+        },
+      },
+    },
+    {
+      label: "Archived",
+      article: {
+        id: "arch",
+        url: "https://example.com/f",
+        created,
+        status: "archived",
+        expand: {
+          content: ok({ excerpt: "", ai_tags_json: [], read_time: 6 }),
+        },
+      },
+    },
   ];
   const noop = () => {};
   let open = $state(true);
@@ -66,6 +159,7 @@
       <p class="text-muted-foreground text-xs">{label}</p>
       <ArticleCard
         {article}
+        manualTags={article.id === "ok" ? ["Optics"] : []}
         collections={[{ id: "c1", name: "Read later" }]}
         onRetry={noop}
         onDelete={noop}

@@ -29,6 +29,49 @@ export async function loadArticleTags(
   }));
 }
 
+// PocketBase caps a filter's length, so a big collection's ids go out in
+// batches rather than one giant OR.
+const TAG_LOOKUP_CHUNK = 50;
+
+/** Manual tag names for a whole page of articles, grouped by article id in
+ *  link order. One request per 50 articles; the OR is built from
+ *  placeholders, never ids interpolated into the filter. */
+export async function loadManualTagsByArticle(
+  pb: PocketBase,
+  articleIds: string[],
+): Promise<Record<string, string[]>> {
+  const chunks: string[][] = [];
+  for (let i = 0; i < articleIds.length; i += TAG_LOOKUP_CHUNK)
+    chunks.push(articleIds.slice(i, i + TAG_LOOKUP_CHUNK));
+  const results = await Promise.all(
+    chunks.map((ids) => loadManualTagChunk(pb, ids)),
+  );
+  return Object.assign({}, ...results);
+}
+
+async function loadManualTagChunk(
+  pb: PocketBase,
+  articleIds: string[],
+): Promise<Record<string, string[]>> {
+  const params: Record<string, string> = { src: MANUAL };
+  const ors = articleIds.map((id, i) => {
+    params[`a${i}`] = id;
+    return `article = {:a${i}}`;
+  });
+  const links = await pb.collection("article_tags").getFullList({
+    filter: pb.filter(`source = {:src} && (${ors.join(" || ")})`, params),
+    expand: "tag",
+    sort: "created",
+  });
+  const byArticle: Record<string, string[]> = {};
+  for (const l of links) {
+    const name = l.expand?.tag?.name as string | undefined;
+    if (!name) continue;
+    (byArticle[l.article as string] ??= []).push(name);
+  }
+  return byArticle;
+}
+
 /** Every tag of the user's, with how many articles carry it by hand. One pass
  *  over the link rows, counted here: a personal library is small enough. */
 export async function loadTagOptions(pb: PocketBase): Promise<TagOption[]> {

@@ -26,6 +26,9 @@
         outline:
           "bg-transparent text-foreground ring-1 ring-hairline hover:bg-muted",
         ghost: "text-foreground hover:bg-muted",
+        // Raised card pill for quick-action tiles. The lift is gated to hover-
+        // capable pointers so it doesn't stick after a tap on touch screens.
+        tile: "bg-card text-foreground ring-1 ring-hairline shadow-sm transition-[background-color,transform,translate,box-shadow] hover:bg-accent [@media(hover:hover)]:hover:-translate-y-px [@media(hover:hover)]:hover:shadow-md",
         // Text is danger mixed toward ink: raw danger on the tint is ~4.0:1 in
         // light mode (fails AA); the mix clears 4.5:1 on every surface.
         destructive:

@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import TagLine from "./TagLine.svelte";
 
 const trailing = createRawSnippet(() => ({
@@ -39,5 +41,37 @@ describe("TagLine", () => {
   it("renders nothing with no tags and no trailing", () => {
     const { container } = render(TagLine, { names: [] });
     expect(container.querySelector('[data-slot="tag-line"]')).toBeNull();
+  });
+
+  it("defaults to the reader size", () => {
+    const { container } = render(TagLine, { names: ["optics"] });
+    expect(
+      container
+        .querySelector('[data-slot="tag-line"]')
+        ?.getAttribute("data-size"),
+    ).toBe("default");
+  });
+
+  it("has a meta size for card meta lines: muted tags, subtle # and +N", () => {
+    const { container } = render(TagLine, {
+      names: ["a", "b"],
+      max: 1,
+      size: "meta",
+    });
+    expect(
+      container
+        .querySelector('[data-slot="tag-line"]')
+        ?.getAttribute("data-size"),
+    ).toBe("meta");
+    const src = readFileSync(
+      resolve(import.meta.dirname, "TagLine.svelte"),
+      "utf8",
+    );
+    expect(src).toMatch(
+      /\.tag-line\[data-size="meta"\]\s*\{[^}]*font-size:\s*inherit[^}]*color:\s*var\(--color-text-muted\)/,
+    );
+    expect(src).toMatch(
+      /\[data-size="meta"\] \.hash,\s*\.tag-line\[data-size="meta"\] \.more\s*\{[^}]*var\(--color-text-subtle\)/,
+    );
   });
 });

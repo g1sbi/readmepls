@@ -65,6 +65,23 @@ describe("Button", () => {
     expect(cls).toContain("text-foreground");
   });
 
+  it("tile is a raised card pill that lifts only under a hovering pointer", () => {
+    const cls = buttonVariants({ variant: "tile" }).split(/\s+/);
+    for (const c of [
+      "bg-card",
+      "ring-1",
+      "ring-hairline",
+      "shadow-sm",
+      "hover:bg-accent",
+      "[@media(hover:hover)]:hover:-translate-y-px",
+      "[@media(hover:hover)]:hover:shadow-md",
+    ])
+      expect(cls, c).toContain(c);
+    // An ungated lift sticks on touch screens after a tap.
+    expect(cls).not.toContain("hover:-translate-y-px");
+    expect(cls).not.toContain("hover:shadow-md");
+  });
+
   it("gives chip buttons the same visible focus ring", () => {
     const cls = chipButton.split(/\s+/);
     for (const c of [
