@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { render, screen, fireEvent, waitFor } from "@testing-library/svelte";
 
 // vi.mock factories are hoisted above these module-level consts, so the
@@ -201,5 +203,34 @@ describe("SearchPalette", () => {
     expect(
       await screen.findByText("Keyword-phase result", {}, { timeout: 900 }),
     ).toBeInTheDocument();
+  });
+
+  it("carries no private CSS overrides", () => {
+    const src = readFileSync(
+      resolve(import.meta.dirname, "SearchPalette.svelte"),
+      "utf8",
+    );
+    expect(src).not.toContain("!important");
+    expect(src).not.toContain("<style");
+    expect(src).not.toContain(":global");
+  });
+
+  it("uses the palette dialog variant", async () => {
+    render(SearchPalette);
+    searchPalette.open();
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveAttribute("data-variant", "palette");
+  });
+
+  it("copy is sentence case", async () => {
+    pushRecentSearch("rust");
+    render(SearchPalette);
+    searchPalette.open();
+    await screen.findByRole("dialog");
+    expect(
+      screen.getByPlaceholderText("Search your library…"),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("Recent searches")).toBeInTheDocument();
+    expect(await screen.findByText("Recently read")).toBeInTheDocument();
   });
 });

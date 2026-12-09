@@ -5,15 +5,20 @@
   let {
     ref = $bindable(null),
     class: className,
+    variant = "default",
     ...restProps
-  }: CommandPrimitive.ListProps = $props();
+  }: CommandPrimitive.ListProps & {
+    /** palette: fills the remaining dialog height and scrolls. */
+    variant?: "default" | "palette";
+  } = $props();
 </script>
 
 <CommandPrimitive.List
   bind:ref
   data-slot="command-list"
   class={cn(
-    "no-scrollbar max-h-72 scroll-py-1 outline-none overflow-x-hidden overflow-y-auto",
+    "no-scrollbar scroll-py-1 outline-none overflow-x-hidden overflow-y-auto",
+    variant === "palette" ? "min-h-0 flex-1 p-2" : "max-h-72",
     className,
   )}
   {...restProps}

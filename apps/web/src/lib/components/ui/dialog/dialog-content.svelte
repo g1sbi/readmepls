@@ -14,12 +14,26 @@
     portalProps,
     children,
     showCloseButton = true,
+    variant = "default",
     ...restProps
   }: WithoutChildrenOrChild<DialogPrimitive.ContentProps> & {
     portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>>;
     children: Snippet;
     showCloseButton?: boolean;
+    /** default: a small centred modal. palette: a full-height sheet below
+     *  `sm`, a top-anchored wide panel from `sm` up (the search palette). */
+    variant?: "default" | "palette";
   } = $props();
+
+  const shell =
+    "bg-popover text-popover-foreground ring-hairline data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-open:duration-[var(--dur-base)] data-open:ease-out data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:ease-in fixed z-50 text-sm shadow-xl ring-1 outline-none";
+  const variants = {
+    default:
+      "top-1/2 left-1/2 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl p-6 sm:max-w-sm",
+    // Phones: edge to edge with safe-area padding. sm+: top-anchored panel.
+    palette:
+      "inset-0 flex h-dvh w-full flex-col overflow-hidden rounded-none p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:inset-auto sm:top-[12vh] sm:left-1/2 sm:h-auto sm:max-h-[70vh] sm:w-[min(40rem,92vw)] sm:-translate-x-1/2 sm:rounded-xl sm:pt-0 sm:pb-0",
+  } as const;
 </script>
 
 <DialogPortal {...portalProps}>
@@ -27,10 +41,8 @@
   <DialogPrimitive.Content
     bind:ref
     data-slot="dialog-content"
-    class={cn(
-      "bg-popover text-popover-foreground ring-hairline data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-open:duration-[var(--dur-base)] data-open:ease-out data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:ease-in fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl p-6 text-sm shadow-xl ring-1 outline-none sm:max-w-sm",
-      className,
-    )}
+    data-variant={variant}
+    class={cn(shell, variants[variant], className)}
     {...restProps}
   >
     {@render children?.()}

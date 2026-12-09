@@ -16,6 +16,18 @@ describe("Dialog", () => {
     expect(close.className).toContain("after:-inset-1");
   });
 
+  it("content defaults to the default variant and has a palette variant", () => {
+    render(DialogHarness);
+    expect(screen.getByRole("dialog")).toHaveAttribute(
+      "data-variant",
+      "default",
+    );
+    const cls = read("dialog-content.svelte");
+    expect(cls).toContain("palette");
+    expect(cls).toContain("sm:");
+    expect(cls).not.toContain("!important");
+  });
+
   it("content uses the Marker shell", () => {
     const cls = read("dialog-content.svelte");
     for (const c of [

@@ -147,35 +147,45 @@
     if (!v) close();
   }}
 >
-  <Dialog.Content showCloseButton={false} class="sp-content">
+  <Dialog.Content showCloseButton={false} variant="palette">
     <Dialog.Header class="sr-only">
-      <Dialog.Title>search</Dialog.Title>
-      <Dialog.Description>search your library</Dialog.Description>
+      <Dialog.Title>Search</Dialog.Title>
+      <Dialog.Description>Search your library</Dialog.Description>
     </Dialog.Header>
-    <Command.Root shouldFilter={false} class="sp-command">
+    <Command.Root shouldFilter={false} variant="palette">
       <Command.Input
-        placeholder="search your library…"
+        variant="palette"
+        placeholder="Search your library…"
         bind:value={query}
         autofocus
       />
-      <Command.List class="sp-list">
+      <Command.List variant="palette">
         {#if !query.trim()}
           {#if recent.length}
-            <Command.Group heading="recent searches">
+            <Command.Group heading="Recent searches">
               {#each recent as r (r)}
-                <Command.Item onSelect={() => reRun(r)}>{r}</Command.Item>
+                <Command.Item
+                  variant="palette"
+                  indicator={false}
+                  onSelect={() => reRun(r)}>{r}</Command.Item
+                >
               {/each}
             </Command.Group>
           {/if}
           {#if recentArticles.length}
-            <Command.Group heading="recently read">
+            <Command.Group heading="Recently read">
               {#each recentArticles as a (a.id)}
                 {@const source = sourceView(pb, a.expand?.content)}
-                <Command.Item onSelect={() => pickArticle(a.id)}>
-                  <span class="sp-title"
+                <Command.Item
+                  variant="palette"
+                  indicator={false}
+                  onSelect={() => pickArticle(a.id)}
+                >
+                  <span class="sp-title font-medium"
                     >{a.expand?.content?.title ?? a.url}</span
                   >
-                  {#if source}<span class="sp-source"
+                  {#if source}<span
+                      class="sp-source text-xs text-muted-foreground"
                       >{source.name ?? source.host}</span
                     >{/if}
                 </Command.Item>
@@ -184,141 +194,62 @@
           {/if}
         {:else}
           {#if results.articles.length}
-            <Command.Group heading="articles">
+            <Command.Group heading="Articles">
               {#each results.articles as a (a.id)}
-                <Command.Item onSelect={() => pickArticle(a.id)}>
-                  <span class="sp-title">{a.title}</span>
-                  {#if a.sourceName}<span class="sp-source">{a.sourceName}</span
+                <Command.Item
+                  variant="palette"
+                  indicator={false}
+                  onSelect={() => pickArticle(a.id)}
+                >
+                  <span class="sp-title font-medium">{a.title}</span>
+                  {#if a.sourceName}<span
+                      class="sp-source text-xs text-muted-foreground"
+                      >{a.sourceName}</span
                     >{/if}
-                  {#if a.snippet}<span class="sp-snippet">{a.snippet}</span
+                  {#if a.snippet}<span
+                      class="sp-snippet basis-full truncate text-sm text-muted-foreground"
+                      >{a.snippet}</span
                     >{/if}
                 </Command.Item>
               {/each}
             </Command.Group>
           {/if}
           {#if results.tags.length}
-            <Command.Group heading="tags">
+            <Command.Group heading="Tags">
               {#each results.tags as t (t.id)}
-                <Command.Item onSelect={() => pickTag(t.id)}>
-                  <span aria-hidden="true">#</span><span class="sp-title"
-                    >{t.name}</span
+                <Command.Item
+                  variant="palette"
+                  indicator={false}
+                  onSelect={() => pickTag(t.id)}
+                >
+                  <span aria-hidden="true">#</span><span
+                    class="sp-title font-medium">{t.name}</span
                   >
                 </Command.Item>
               {/each}
             </Command.Group>
           {/if}
           {#if results.collections.length}
-            <Command.Group heading="collections">
+            <Command.Group heading="Collections">
               {#each results.collections as c (c.id)}
-                <Command.Item onSelect={() => pickCollection(c.id)}
-                  >{c.name}</Command.Item
+                <Command.Item
+                  variant="palette"
+                  indicator={false}
+                  onSelect={() => pickCollection(c.id)}>{c.name}</Command.Item
                 >
               {/each}
             </Command.Group>
           {/if}
-          <Command.Item class="sp-seeall" onSelect={seeAll}>
-            ↵ see all {totalArticles ? `${totalArticles}+ ` : ""}results →
+          <Command.Item
+            variant="palette"
+            indicator={false}
+            class="font-medium"
+            onSelect={seeAll}
+          >
+            ↵ See all {totalArticles ? `${totalArticles}+ ` : ""}results →
           </Command.Item>
         {/if}
       </Command.List>
     </Command.Root>
   </Dialog.Content>
 </Dialog.Root>
-
-<style>
-  /* Structural overrides beat the generated ui/dialog + ui/command Tailwind
-     defaults (centered small modal, 18rem list) with the mobile-first sheet
-     shape this feature needs. Colors/fonts/radii/spacing all reference
-     tokens.css — never hardcoded. */
-  :global(.sp-content) {
-    left: 50% !important;
-    top: 12vh !important;
-    transform: translateX(-50%) !important;
-    translate: none !important;
-    width: min(40rem, 92vw) !important;
-    max-width: none !important;
-    max-height: 70vh !important;
-    height: auto !important;
-    overflow: hidden !important;
-    padding: 0 !important;
-    gap: 0 !important;
-    border-radius: var(--radius-xl) !important;
-    border: 1px solid var(--color-border) !important;
-    background: var(--color-surface);
-  }
-  :global(.sp-command) {
-    border-radius: 0 !important;
-    padding: 0 !important;
-  }
-  :global(.sp-content) :global([data-slot="command-input-wrapper"]) {
-    padding: var(--space-2) var(--space-3) !important;
-    border-bottom: 1px solid var(--color-border);
-  }
-  :global(.sp-content) :global([data-slot="command-input"]) {
-    min-height: 44px;
-    font-family: var(--font-ui);
-    font-size: var(--text-md);
-    color: var(--color-text);
-  }
-  :global(.sp-list) {
-    max-height: calc(70vh - 4rem) !important;
-    overflow-y: auto !important;
-    padding: var(--space-2) !important;
-  }
-  :global(.sp-content) :global([data-slot="command-item"]) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-2);
-    min-height: 44px;
-    /* !important beats the generated command-item's own
-       in-data-[slot=dialog-content]:rounded-lg! (also !important), which
-       would otherwise win and render a 20px pill instead of this row's
-       tighter, proportionate corner. */
-    border-radius: var(--radius-sm) !important;
-    font-family: var(--font-ui);
-    color: var(--color-text);
-    cursor: pointer;
-  }
-  :global(.sp-content) :global([data-slot="command-group-heading"]) {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-  .sp-title {
-    font-weight: var(--weight-medium);
-  }
-  .sp-source {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-  }
-  .sp-snippet {
-    flex-basis: 100%;
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  :global(.sp-seeall) {
-    color: var(--color-accent) !important;
-  }
-
-  @media (max-width: 640px) {
-    :global(.sp-content) {
-      left: 0 !important;
-      top: 0 !important;
-      transform: none !important;
-      translate: none !important;
-      width: 100vw !important;
-      max-height: 100dvh !important;
-      height: 100dvh !important;
-      border: none !important;
-      border-radius: 0 !important;
-    }
-    :global(.sp-list) {
-      max-height: calc(100dvh - 4rem) !important;
-    }
-  }
-</style>
