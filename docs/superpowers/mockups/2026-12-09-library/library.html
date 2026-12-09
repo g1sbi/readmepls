@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Library — gate 5a mockup</title>
+    <style>
+      @font-face {
+        font-family: "Ronzino";
+        src: url("../../../../apps/web/static/fonts/ronzino-regular.woff2")
+          format("woff2");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "Ronzino";
+        src: url("../../../../apps/web/static/fonts/ronzino-medium.woff2")
+          format("woff2");
+        font-weight: 500;
+      }
+      @font-face {
+        font-family: "Ronzino";
+        src: url("../../../../apps/web/static/fonts/ronzino-bold.woff2")
+          format("woff2");
+        font-weight: 700;
+      }
+
+      /* Gate-1 Marker palette (issue #10), semantic tokens only. */
+      :root {
+        --bg: #e4e4e2;
+        --surface: #f7f7f6;
+        --sunken: #d6d6d4;
+        --raised: #fbfbfa;
+        --text: #020203;
+        --muted: #55585c;
+        --subtle: #6e7378;
+        --hairline: rgb(2 2 3 / 0.12);
+        --inverse: #020203;
+        --text-inverse: #f7f7f6;
+        --wash: #dcdcda;
+        --marker: #ffce00;
+        --marker-soft: rgb(255 206 0 / 0.55);
+        --ring: #020203;
+        --danger: #d92d20;
+        --danger-soft: rgb(217 45 32 / 0.1);
+        --font: "Ronzino", ui-sans-serif, system-ui, sans-serif;
+        --r-md: 14px;
+        --r-lg: 16px;
+        --r-pill: 999px;
+        --dur-shimmer: 1.4s;
+        --ease-in: cubic-bezier(0.4, 0, 1, 1);
+      }
+      [data-theme="dark"] {
+        --bg: #0e0f11;
+        --surface: #17181b;
+        --sunken: #26282c;
+        --raised: #1e1f23;
+        --text: #ededec;
+        --muted: #a3a6ab;
+        --subtle: #8a8e94;
+        --hairline: rgb(237 237 236 / 0.1);
+        --inverse: #ededec;
+        --text-inverse: #0e0f11;
+        --wash: #222327;
+        --marker-soft: rgb(255 206 0 / 0.38);
+        --ring: #ededec;
+        --danger: #ff6b5e;
+        --danger-soft: rgb(255 107 94 / 0.12);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 400 1rem/1.4 var(--font);
+      }
+      button {
+        font: inherit;
+        color: inherit;
+      }
+
+      /* review chrome, not part of the design */
+      .review-bar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        gap: 8px;
+        padding: 8px 16px;
+        background: var(--inverse);
+        color: var(--text-inverse);
+        font-size: 0.8125rem;
+      }
+      .review-bar button {
+        background: none;
+        border: 1px solid currentColor;
+        border-radius: var(--r-pill);
+        padding: 2px 10px;
+        cursor: pointer;
+      }
+      .review-note {
+        max-width: 72ch;
+        margin: 0 0 16px;
+        font-size: 0.8125rem;
+        color: var(--subtle);
+      }
+
+      .page {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 32px 16px 96px;
+      }
+      @media (min-width: 64rem) {
+        .page {
+          padding: 48px 32px 96px;
+        }
+      }
+
+      /* page header (already shipped in plan 3; shown for context) */
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 24px;
+      }
+      .header h1 {
+        margin: 0;
+        font-size: 2rem;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+      }
+      @media (min-width: 64rem) {
+        .header h1 {
+          font-size: 2.75rem;
+        }
+      }
+      .header .actions {
+        display: flex;
+        gap: 8px;
+      }
+      .icon-btn {
+        width: 44px;
+        height: 44px;
+        border-radius: var(--r-pill);
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--hairline);
+        background: var(--surface);
+      }
+      .icon-btn.ink {
+        background: var(--inverse);
+        color: var(--text-inverse);
+        border-color: transparent;
+      }
+
+      /* toolbar */
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 40px;
+        padding: 0 14px;
+        border-radius: var(--r-pill);
+        border: 1px solid var(--hairline);
+        background: var(--surface);
+        font-size: 0.9375rem;
+        cursor: pointer;
+      }
+      .pill .count {
+        min-width: 20px;
+        height: 20px;
+        border-radius: var(--r-pill);
+        background: var(--inverse);
+        color: var(--text-inverse);
+        font-size: 0.75rem;
+        display: grid;
+        place-items: center;
+        padding: 0 6px;
+      }
+      .pill .chev {
+        color: var(--muted);
+      }
+      .toolbar .total {
+        margin-left: auto;
+        font-size: 0.875rem;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .sort-wrap {
+        position: relative;
+      }
+      .menu {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        z-index: 5;
+        min-width: 220px;
+        padding: 6px;
+        border-radius: var(--r-md);
+        background: var(--raised);
+        border: 1px solid var(--hairline);
+        box-shadow: 0 12px 32px rgb(0 0 0 / 0.14);
+      }
+      .menu[hidden] {
+        display: none;
+      }
+      .menu button {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 40px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 10px;
+        background: none;
+        text-align: left;
+        font-size: 0.9375rem;
+        cursor: pointer;
+      }
+      .menu button:hover {
+        background: var(--wash);
+      }
+      .menu .dot {
+        width: 16px;
+        display: inline-grid;
+        place-items: center;
+      }
+      .menu [aria-checked="true"] .dot::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--text);
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 20px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 32px;
+        padding: 0 4px 0 12px;
+        border-radius: var(--r-pill);
+        background: var(--sunken);
+        font-size: 0.875rem;
+      }
+      .chip button {
+        width: 28px;
+        height: 28px;
+        border: 0;
+        background: none;
+        border-radius: 50%;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .chip-clear {
+        border: 0;
+        background: none;
+        font-size: 0.875rem;
+        color: var(--muted);
+        text-decoration: underline;
+        text-decoration-color: var(--marker);
+        text-underline-offset: 3px;
+        cursor: pointer;
+        padding: 0 6px;
+      }
+
+      /* the grid */
+      .grid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+        align-items: start;
+      }
+
+      /* the card */
+      .card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 14px 16px 16px;
+        border-radius: var(--r-lg);
+        background: var(--surface);
+        box-shadow: inset 0 0 0 1px var(--hairline);
+        overflow: hidden;
+        min-width: 0;
+      }
+      @media (hover: hover) {
+        .card.link:hover {
+          box-shadow:
+            inset 0 0 0 1px var(--hairline),
+            0 6px 20px rgb(0 0 0 / 0.08);
+          transform: translateY(-1px);
+        }
+      }
+      .card {
+        transition:
+          transform 150ms,
+          box-shadow 150ms;
+      }
+      .card .overlay {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        z-index: 1;
+      }
+      .card .overlay:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+      }
+      .card .top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 28px;
+        margin-right: -6px;
+      }
+      .source {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        font-size: 0.8125rem;
+        color: var(--muted);
+      }
+      .source .fav {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+        background: var(--sunken);
+        display: grid;
+        place-items: center;
+        font-size: 0.625rem;
+        font-weight: 700;
+        color: var(--muted);
+      }
+      .source .host {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .more {
+        position: relative;
+        z-index: 2;
+        margin-left: auto;
+        width: 32px;
+        height: 32px;
+        border: 0;
+        border-radius: var(--r-pill);
+        background: none;
+        color: var(--muted);
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+      }
+      .more::after {
+        content: "";
+        position: absolute;
+        inset: -6px;
+      } /* 44px target */
+      .more:hover {
+        background: var(--wash);
+      }
+      .title {
+        margin: 0;
+        font-size: 1.0625rem;
+        line-height: 1.3;
+        font-weight: 500;
+        letter-spacing: -0.01em;
+        overflow-wrap: anywhere;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .excerpt {
+        margin: 0;
+        font-size: 0.875rem;
+        line-height: 1.45;
+        color: var(--muted);
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        column-gap: 12px;
+        row-gap: 2px;
+        margin-top: 2px;
+        font-size: 0.8125rem;
+        color: var(--subtle);
+        font-variant-numeric: tabular-nums;
+      }
+      .meta .read {
+        color: var(--muted);
+      }
+      .tags {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 0 10px;
+        color: var(--muted);
+      }
+      .tags .h {
+        color: var(--subtle);
+      }
+      .tags .plus {
+        color: var(--subtle);
+      }
+      .progress {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background: var(--sunken);
+      }
+      .progress i {
+        display: block;
+        height: 100%;
+        background: var(--marker);
+      }
+      .progress.indeterminate i {
+        width: 40%;
+        animation: sweep var(--dur-shimmer) var(--ease-in) infinite;
+      }
+      @keyframes sweep {
+        from {
+          transform: translateX(-100%);
+        }
+        to {
+          transform: translateX(250%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .progress.indeterminate i {
+          animation: none;
+          width: 50%;
+        }
+      }
+      .skel {
+        height: 10px;
+        border-radius: 6px;
+        background: var(--sunken);
+      }
+      .skel.w80 {
+        width: 80%;
+      }
+      .skel.w50 {
+        width: 50%;
+      }
+      .note {
+        font-size: 0.8125rem;
+        color: var(--muted);
+      }
+      .note.warn::before {
+        content: "";
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--marker);
+        margin-right: 6px;
+        vertical-align: 1px;
+      }
+      .reason {
+        margin: 0;
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
+      .retry {
+        position: relative;
+        z-index: 2;
+        align-self: flex-start;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 36px;
+        padding: 0 14px;
+        border-radius: var(--r-pill);
+        border: 1px solid var(--hairline);
+        background: var(--surface);
+        font-size: 0.875rem;
+        cursor: pointer;
+        margin-top: 4px;
+      }
+      .retry::after {
+        content: "";
+        position: absolute;
+        inset: -4px;
+      }
+      .card.archived {
+        background: transparent;
+        box-shadow: inset 0 0 0 1px var(--hairline);
+      }
+      .card.archived .title {
+        color: var(--muted);
+      }
+
+      .pager {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 24px;
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
+      .pager .pill[disabled] {
+        opacity: 0.45;
+        cursor: default;
+      }
+
+      .section-label {
+        margin: 56px 0 12px;
+        font-size: 0.875rem;
+        color: var(--subtle);
+      }
+      .empty {
+        padding: 40px 20px;
+        border-radius: var(--r-lg);
+        box-shadow: inset 0 0 0 1px var(--hairline);
+        text-align: center;
+      }
+      .empty h2 {
+        margin: 0 0 6px;
+        font-size: 1.25rem;
+        font-weight: 500;
+      }
+      .empty p {
+        margin: 0 auto 16px;
+        max-width: 40ch;
+        color: var(--muted);
+        font-size: 0.9375rem;
+      }
+      .btn-ink {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: var(--r-pill);
+        border: 0;
+        background: var(--inverse);
+        color: var(--text-inverse);
+        font-size: 0.9375rem;
+      }
+      .btn-ghost {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: var(--r-pill);
+        border: 1px solid var(--hairline);
+        background: var(--surface);
+        font-size: 0.9375rem;
+      }
+      svg {
+        width: 16px;
+        height: 16px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="review-bar">
+      <span>Gate 5a</span>
+      <button onclick="toggleTheme()">Light / dark</button>
+      <button onclick="toggleMenu()">Sort menu</button>
+    </div>
+
+    <main class="page">
+      <p class="review-note">
+        Library redesign mockup. Collections no longer sit above the articles
+        (they live in the sidebar and More sheet; the Collection filter stays).
+        Cards size to their content.
+      </p>
+
+      <header class="header">
+        <h1>Library</h1>
+        <div class="actions">
+          <button class="icon-btn" aria-label="Search">
+            <svg viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+          </button>
+          <button class="icon-btn ink" aria-label="Save a link">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="toolbar">
+        <button class="pill">
+          <svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4" /></svg
+          >Filters <span class="count">2</span>
+        </button>
+        <div class="sort-wrap">
+          <button class="pill" onclick="toggleMenu()" aria-haspopup="menu">
+            Newest saved
+            <svg class="chev" viewBox="0 0 24 24">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          <div class="menu" id="sort" role="menu" hidden>
+            <button role="menuitemradio" aria-checked="true">
+              <span class="dot"></span>Newest saved
+            </button>
+            <button role="menuitemradio" aria-checked="false">
+              <span class="dot"></span>Oldest saved
+            </button>
+            <button role="menuitemradio" aria-checked="false">
+              <span class="dot"></span>Recently published
+            </button>
+            <button role="menuitemradio" aria-checked="false">
+              <span class="dot"></span>Longest
+            </button>
+            <button role="menuitemradio" aria-checked="false">
+              <span class="dot"></span>Shortest
+            </button>
+            <button role="menuitemradio" aria-checked="false">
+              <span class="dot"></span>Recently read
+            </button>
+            <button role="menuitemradio" aria-checked="false">
+              <span class="dot"></span>Title A–Z
+            </button>
+            <button role="menuitemradio" aria-checked="false">
+              <span class="dot"></span>Relevance
+            </button>
+          </div>
+        </div>
+        <span class="total">14 articles</span>
+      </div>
+
+      <div class="chips">
+        <span class="chip"
+          >Wikipedia <button aria-label="Remove Wikipedia">✕</button></span
+        >
+        <span class="chip"
+          >#optics <button aria-label="Remove optics">✕</button></span
+        >
+        <button class="chip-clear">Clear all</button>
+      </div>
+
+      <div class="grid">
+        <!-- ready, full -->
+        <article class="card link">
+          <a
+            class="overlay"
+            href="#"
+            aria-label="How Snell's law was found"
+          ></a>
+          <div class="top">
+            <span class="source"
+              ><span class="fav">W</span
+              ><span class="host">Wikipedia</span></span
+            ><button class="more" aria-label="Article actions">⋯</button>
+          </div>
+          <h3 class="title">How Snell's law was found</h3>
+          <p class="excerpt">
+            Light bends as it crosses from one medium into another, and the
+            angle depends on how fast it travels in each.
+          </p>
+          <div class="meta">
+            <span>12 min read</span><span>Saved Nov 2</span
+            ><span class="tags"
+              ><span><span class="h">#</span>optics</span
+              ><span><span class="h">#</span>history of science</span></span
+            >
+          </div>
+        </article>
+
+        <!-- in progress -->
+        <article class="card link">
+          <a
+            class="overlay"
+            href="#"
+            aria-label="The quiet death of the hyperlink"
+          ></a>
+          <div class="top">
+            <span class="source"
+              ><span class="fav">V</span
+              ><span class="host">The Verge</span></span
+            ><button class="more" aria-label="Article actions">⋯</button>
+          </div>
+          <h3 class="title">The quiet death of the hyperlink</h3>
+          <p class="excerpt">
+            Every app wants to keep you inside it, and the link — the web's
+            oldest promise — is paying the price.
+          </p>
+          <div class="meta">
+            <span>8 min read</span><span>Saved Nov 28</span
+            ><span class="tags"
+              ><span><span class="h">#</span>web</span></span
+            >
+          </div>
+          <div class="progress" aria-hidden="true">
+            <i style="width: 42%"></i>
+          </div>
+        </article>
+
+        <!-- processing -->
+        <article class="card">
+          <div class="top">
+            <span class="source"
+              ><span class="fav">n</span
+              ><span class="host">nautil.us</span></span
+            ><button class="more" aria-label="Article actions">⋯</button>
+          </div>
+          <h3 class="title">nautil.us/why-we-forget-what-we-read</h3>
+          <div class="skel w80"></div>
+          <div class="skel w50"></div>
+          <div class="meta"><span>Saving…</span></div>
+          <div class="progress indeterminate" aria-hidden="true"><i></i></div>
+        </article>
+
+        <!-- failed -->
+        <article class="card link">
+          <a class="overlay" href="#" aria-label="A page that failed"></a>
+          <div class="top">
+            <span class="source"
+              ><span class="fav">m</span
+              ><span class="host">medium.com</span></span
+            ><button class="more" aria-label="Article actions">⋯</button>
+          </div>
+          <h3 class="title">The problem with productivity advice</h3>
+          <p class="reason">
+            Couldn't save this page. The site blocked the request.
+          </p>
+          <button class="retry">
+            <svg viewBox="0 0 24 24">
+              <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+              <path d="M21 3v5h-5" /></svg
+            >Retry
+          </button>
+        </article>
+
+        <!-- finished, 5 tags -->
+        <article class="card link">
+          <a class="overlay" href="#" aria-label="Five AI tags"></a>
+          <div class="top">
+            <span class="source"
+              ><span class="fav">A</span><span class="host">Aeon</span></span
+            ><button class="more" aria-label="Article actions">⋯</button>
+          </div>
+          <h3 class="title">What the telescope did to the night</h3>
+          <p class="excerpt">
+            Galileo's lenses did not just show more stars. They changed what
+            people thought looking was for.
+          </p>
+          <div class="meta">
+            <span class="read">Read</span><span>18 min read</span
+            ><span>Saved Oct 14</span
+            ><span class="tags"
+              ><span><span class="h">#</span>optics</span
+              ><span><span class="h">#</span>refraction</span
+              ><span><span class="h">#</span>physics</span
+              ><span class="plus">+2</span></span
+            >
+          </div>
+        </article>
+
+        <!-- partial -->
+        <article class="card link">
+          <a class="overlay" href="#" aria-label="Partial"></a>
+          <div class="top">
+            <span class="source"
+              ><span class="fav">N</span
+              ><span class="host">The New Yorker</span></span
+            ><button class="more" aria-label="Article actions">⋯</button>
+          </div>
+          <h3 class="title">The age of the endless scroll</h3>
+          <p class="excerpt">
+            We used to finish things. A newspaper had a last page; a magazine
+            had a back cover.
+          </p>
+          <div class="meta">
+            <span class="note warn">Partial</span><span>4 min read</span
+            ><span>Saved Dec 1</span>
+          </div>
+        </article>
+
+        <!-- ready, no excerpt / no source / no tags, title-less → url -->
+        <article class="card link">
+          <a class="overlay" href="#" aria-label="example.org"></a>
+          <div class="top">
+            <button class="more" aria-label="Article actions">⋯</button>
+          </div>
+          <h3 class="title">
+            https://example.org/notes/2026/12/a-very-long-path-segment-that-keeps-going-without-any-spaces
+          </h3>
+          <div class="meta"><span>Saved Dec 8</span></div>
+        </article>
+
+        <!-- stress: 3-line title, long host -->
+        <article class="card link">
+          <a class="overlay" href="#" aria-label="Long title"></a>
+          <div class="top">
+            <span class="source"
+              ><span class="fav">l</span
+              ><span class="host"
+                >research-papers.department-of-physics.university-of-somewhere.edu</span
+              ></span
+            ><button class="more" aria-label="Article actions">⋯</button>
+          </div>
+          <h3 class="title">
+            On the measurement of the refractive index of transparent media by
+            the method of minimum deviation, with notes on the history of the
+            experiment and its many failed replications
+          </h3>
+          <p class="excerpt">
+            A long technical piece. Its title is clamped at three lines so the
+            grid stays scannable.
+          </p>
+          <div class="meta">
+            <span>45 min read</span><span>Saved Sep 3</span>
+          </div>
+        </article>
+
+        <!-- archived -->
+        <article class="card link archived">
+          <a class="overlay" href="#" aria-label="Archived"></a>
+          <div class="top">
+            <span class="source"
+              ><span class="fav">G</span
+              ><span class="host">The Guardian</span></span
+            ><button class="more" aria-label="Article actions">⋯</button>
+          </div>
+          <h3 class="title">A short history of the bookmark</h3>
+          <div class="meta">
+            <span>Archived</span><span>6 min read</span
+            ><span>Saved Aug 20</span>
+          </div>
+        </article>
+      </div>
+
+      <nav class="pager" aria-label="Pages">
+        <button class="pill" disabled>Previous</button>
+        <span>Page 1 of 2</span>
+        <button class="pill">Next</button>
+      </nav>
+
+      <p class="section-label">Empty library</p>
+      <div class="empty">
+        <h2>Nothing saved yet</h2>
+        <p>Save a link and it lands here, ready to read without the clutter.</p>
+        <button class="btn-ink">Save a link</button>
+      </div>
+
+      <p class="section-label">No matches</p>
+      <div class="empty">
+        <h2>Nothing matches those filters</h2>
+        <p>Try fewer filters, or clear them to see everything.</p>
+        <button class="btn-ghost">Clear filters</button>
+      </div>
+    </main>
+
+    <script>
+      function toggleTheme() {
+        const r = document.documentElement;
+        r.dataset.theme = r.dataset.theme === "dark" ? "light" : "dark";
+      }
+      function toggleMenu(force) {
+        const m = document.getElementById("sort");
+        m.hidden = force === undefined ? !m.hidden : !force;
+      }
+      const q = new URLSearchParams(location.search);
+      if (q.get("theme"))
+        document.documentElement.dataset.theme = q.get("theme");
+      if (q.get("menu")) toggleMenu(true);
+    </script>
+  </body>
+</html>
