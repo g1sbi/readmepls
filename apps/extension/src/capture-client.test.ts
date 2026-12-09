@@ -64,7 +64,7 @@ describe("capture", () => {
     ).toEqual({ kind: "already", articleId: "a1" });
   });
 
-  it("maps 401 to unauthorized and 402 to quota", async () => {
+  it("maps 401 to unauthorized and 402 to an error", async () => {
     const un = vi.fn(async () =>
       jsonResponse(401, { error: "unauthenticated" }),
     );
@@ -79,7 +79,7 @@ describe("capture", () => {
     const q = vi.fn(async () => jsonResponse(402, { error: "quota" }));
     expect(
       await capture(q as unknown as typeof fetch, "https://x.test", "jwt", "u"),
-    ).toEqual({ kind: "quota" });
+    ).toEqual({ kind: "error", message: "http 402" });
   });
 
   it("maps a network failure to error", async () => {

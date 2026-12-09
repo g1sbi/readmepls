@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type PocketBase from "pocketbase";
+import { ClientResponseError } from "pocketbase";
 import type { ExtractIO } from "./extract/extractor.js";
 import type { ExtractorRegistry } from "./extract/registry.js";
 import type { AIProvider } from "./ai/provider.js";
@@ -7,6 +8,7 @@ import type { SourceType } from "@readmepls/types";
 import { deriveSourceHost, isUniqueViolation } from "@readmepls/core";
 import { ensureSource } from "./source/ensure-source.js";
 import { upsertContent } from "./content/upsert-content.js";
+import { jobRunsAi } from "./jobs/job-runs-ai.js";
 import { indexContent } from "./embed/index-content.js";
 import type { EmbeddingProvider } from "./embed/provider.js";
 import type { ResolveIO } from "./resolve/resolver.js";
@@ -41,41 +43,49 @@ export async function processJob(
     const extractor = deps.registry.for(source);
     const result = await extractor.extract(target, deps.io);
 
-    // AI tagging only makes sense for text that was actually extracted —
-    // skip the call entirely on a failed extraction (empty contentText).
-    const ai =
-      result.status === "failed"
-        ? { tags: [], summary: "" }
-        : await deps.ai.tagAndSummarize(result.contentText);
+    // AI runs only for a job flagged for it at capture (self-hosted, or a
+    // plan that includes it), and only for text that was actually extracted
+    // — a failed extraction has empty contentText. Validated at the boundary: a
+    // missing or malformed flag means no AI spend.
+    const runAi = jobRunsAi(job) && result.status !== "failed";
+    const ai = runAi
+      ? await deps.ai.tagAndSummarize(result.contentText)
+      : { tags: [], summary: "" };
 
     // Upsert, not create: a retried job (via /api/retry, which resets a job
     // to queued without touching content) re-runs extraction against a
     // canonical_url that may already have a content row from a prior failed
     // attempt — content.canonical_url has a unique index, so a blind
     // create() would collide. Every outcome (ok/partial/failed) writes the
-    // same content row, updated in place on retry.
-    const content = await upsertContent(pb, target, {
-      content_hash: createHash("sha256")
-        .update(result.contentText)
-        .digest("hex"),
-      source_type: result.sourceType,
-      title: result.title,
-      author: result.author,
-      site_name: result.siteName,
-      lang: result.lang,
-      excerpt: ai.summary || result.excerpt,
-      content_html: result.contentHtml,
-      content_text: result.contentText,
-      toc: result.toc,
-      word_count: result.wordCount,
-      read_time: result.readTime,
-      hero_image: result.heroImage,
-      published_at: result.publishedAt,
-      ai_tags_json: ai.tags,
-      fetched_at: new Date().toISOString(),
-      extract_status: result.status,
-      failure_reason: result.failureReason,
-    });
+    // same content row, updated in place on retry. A job that ran no AI
+    // keeps tags and a summary an earlier run stored on this shared row.
+    const content = await upsertContent(
+      pb,
+      target,
+      {
+        content_hash: createHash("sha256")
+          .update(result.contentText)
+          .digest("hex"),
+        source_type: result.sourceType,
+        title: result.title,
+        author: result.author,
+        site_name: result.siteName,
+        lang: result.lang,
+        excerpt: ai.summary || result.excerpt,
+        content_html: result.contentHtml,
+        content_text: result.contentText,
+        toc: result.toc,
+        word_count: result.wordCount,
+        read_time: result.readTime,
+        hero_image: result.heroImage,
+        published_at: result.publishedAt,
+        ai_tags_json: ai.tags,
+        fetched_at: new Date().toISOString(),
+        extract_status: result.status,
+        failure_reason: result.failureReason,
+      },
+      { keepAi: !runAi },
+    );
 
     // Embed the extracted text for semantic search. Best-effort and keyed to the
     // shared content row: an embedding failure must never fail an otherwise-good
@@ -134,7 +144,14 @@ export async function processJob(
       // duplicate" rule.
       if (resolved) patch.canonical_url = resolved;
 
-      await pb.collection("articles").update(a.id, patch);
+      try {
+        await pb.collection("articles").update(a.id, patch);
+      } catch (err) {
+        // The owner deleted the article (or their whole account) while it was
+        // being extracted. Nothing left to link; the content row stays shared.
+        if (isNotFound(err)) continue;
+        throw err;
+      }
     }
 
     // Repoint the job row itself to the resolved target so all three tables
@@ -186,7 +203,7 @@ export async function processJob(
     }
 
     if (result.status === "failed") {
-      await pb.collection("jobs").update(jobId, {
+      await finishJob(pb, jobId, {
         status: "failed",
         attempts: job.attempts + 1,
         last_error: result.failureReason ?? "extract failed",
@@ -195,7 +212,7 @@ export async function processJob(
       return;
     }
 
-    await pb.collection("jobs").update(jobId, {
+    await finishJob(pb, jobId, {
       status: "done",
       content: content.id,
     });
@@ -207,10 +224,31 @@ export async function processJob(
     const data = (err as { response?: { data?: unknown } })?.response?.data;
     const detail = data ? ` ${JSON.stringify(data)}` : "";
     const msg = (err instanceof Error ? err.message : String(err)) + detail;
-    await pb.collection("jobs").update(jobId, {
+    await finishJob(pb, jobId, {
       status: "failed",
       attempts: job.attempts + 1,
       last_error: msg,
     });
+  }
+}
+
+function isNotFound(err: unknown): boolean {
+  return err instanceof ClientResponseError && err.status === 404;
+}
+
+/**
+ * Write a job's terminal state. A 404 means the job is gone — its owner deleted
+ * their account mid-extraction — so there is nothing left to record and the
+ * job counts as done. Any other error still propagates.
+ */
+async function finishJob(
+  pb: PocketBase,
+  jobId: string,
+  patch: Record<string, unknown>,
+): Promise<void> {
+  try {
+    await pb.collection("jobs").update(jobId, patch);
+  } catch (err) {
+    if (!isNotFound(err)) throw err;
   }
 }

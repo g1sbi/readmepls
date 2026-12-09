@@ -13,5 +13,7 @@ export const Job = z.object({
   content: z.string().nullable(),
   locked_at: z.string().nullable(),
   locked_by: z.string().nullable(),
+  // Run the AI provider for this job (set at capture).
+  ai: z.boolean().default(false),
 });
 export type Job = z.infer<typeof Job>;

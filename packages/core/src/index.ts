@@ -1,7 +1,6 @@
 export * from "./url/canonicalize.js";
 export * from "./source/classify.js";
 export * from "./source/site-host.js";
-export * from "./quota/quota.js";
 export * from "./capture/handle-capture.js";
 export * from "./pb/client.js";
 export * from "./reader/prefs.js";
@@ -21,6 +20,7 @@ export * from "./source/youtube/transcript.js";
 export * from "./connector/plugin.js";
 export * from "./connector/registry.js";
 export * from "./tier/resolve-tier.js";
+export * from "./tier/normalize-tier.js";
 export * from "./library/params.js";
 export * from "./library/query.js";
 export * from "./library/facet-options.js";

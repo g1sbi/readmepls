@@ -16,16 +16,8 @@ describe("submitCapture", () => {
     );
   });
 
-  it("maps 402 to quota", async () => {
-    const f = vi.fn().mockResolvedValue(res(402));
-    expect(await submitCapture(f, "https://e.com")).toEqual({
-      ok: false,
-      reason: "quota",
-    });
-  });
-
-  it("maps any other non-ok response to rejected", async () => {
-    const f = vi.fn().mockResolvedValue(res(500));
+  it.each([402, 500])("maps a %s response to rejected", async (status) => {
+    const f = vi.fn().mockResolvedValue(res(status));
     expect(await submitCapture(f, "https://e.com")).toEqual({
       ok: false,
       reason: "rejected",
@@ -51,7 +43,6 @@ describe("submitCapture", () => {
 
   it("has the exact user-facing copy", () => {
     expect(CAPTURE_MESSAGES).toEqual({
-      quota: "You've reached this month's limit — upgrade to save more.",
       rejected: "That link couldn't be saved. Check the address and try again.",
       network: "You're offline or the server didn't answer. Try again.",
     });

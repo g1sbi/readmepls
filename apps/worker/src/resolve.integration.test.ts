@@ -6,7 +6,7 @@ import {
   makeTestUser,
   type PbHandle,
 } from "@readmepls/core/src/pb/test-harness.js";
-import { classifySource, handleCapture } from "@readmepls/core";
+import { classifySource, handleCapture, pbEnqueue } from "@readmepls/core";
 import { processJob } from "./worker.js";
 import { claimNextJob } from "./jobs/claim.js";
 import { ArticleExtractor } from "./extract/article-extractor.js";
@@ -211,7 +211,10 @@ describe("aggregator link resolution (integration)", () => {
     const userId = await makeTestUser(h.pb);
     const io = ioFor(target, { url: target });
 
-    const first = await handleCapture(h.pb, userId, wrapper);
+    const first = await handleCapture(h.pb, userId, wrapper, {
+      ai: true,
+      enqueue: pbEnqueue(h.pb),
+    });
     expect(first.body.cached).toBe(false);
 
     const jobA = await claimNextJob(h.pb, "worker-A");
@@ -223,7 +226,10 @@ describe("aggregator link resolution (integration)", () => {
 
     // Content now lives under the resolved target, so the cache lookup
     // (keyed by the wrapper) misses and handleCapture enqueues a fresh job.
-    const second = await handleCapture(h.pb, userId, wrapper);
+    const second = await handleCapture(h.pb, userId, wrapper, {
+      ai: true,
+      enqueue: pbEnqueue(h.pb),
+    });
     expect(second.body.cached).toBe(false);
 
     // Without repointing jobA off `wrapper`, this create collides with the
@@ -253,19 +259,28 @@ describe("aggregator link resolution (integration)", () => {
     const userId = await makeTestUser(h.pb);
     const io = ioFor(target, { url: target });
 
-    const first = await handleCapture(h.pb, userId, wrapper);
+    const first = await handleCapture(h.pb, userId, wrapper, {
+      ai: true,
+      enqueue: pbEnqueue(h.pb),
+    });
     expect(first.body.cached).toBe(false);
     const jobA = await claimNextJob(h.pb, "worker-A");
     expect(jobA).not.toBeNull();
     await processJob(h.pb, jobA!.id, deps(io));
 
-    const second = await handleCapture(h.pb, userId, wrapper);
+    const second = await handleCapture(h.pb, userId, wrapper, {
+      ai: true,
+      enqueue: pbEnqueue(h.pb),
+    });
     expect(second.body.cached).toBe(false);
     const jobB = await claimNextJob(h.pb, "worker-B");
     expect(jobB).not.toBeNull();
     await processJob(h.pb, jobB!.id, deps(io));
 
-    const third = await handleCapture(h.pb, userId, wrapper);
+    const third = await handleCapture(h.pb, userId, wrapper, {
+      ai: true,
+      enqueue: pbEnqueue(h.pb),
+    });
     expect(third.body.cached).toBe(false);
     const jobC = await claimNextJob(h.pb, "worker-C");
     expect(jobC).not.toBeNull();
@@ -291,19 +306,28 @@ describe("aggregator link resolution (integration)", () => {
 
     // The target already has a job (and, once processed, content) before any
     // wrapper capture happens.
-    const direct = await handleCapture(h.pb, userId, target);
+    const direct = await handleCapture(h.pb, userId, target, {
+      ai: true,
+      enqueue: pbEnqueue(h.pb),
+    });
     expect(direct.body.cached).toBe(false);
     const jobDirect = await claimNextJob(h.pb, "worker-direct");
     expect(jobDirect).not.toBeNull();
     await processJob(h.pb, jobDirect!.id, deps(io));
 
-    const first = await handleCapture(h.pb, userId, wrapper);
+    const first = await handleCapture(h.pb, userId, wrapper, {
+      ai: true,
+      enqueue: pbEnqueue(h.pb),
+    });
     expect(first.body.cached).toBe(false);
     const jobA = await claimNextJob(h.pb, "worker-A");
     expect(jobA).not.toBeNull();
     await processJob(h.pb, jobA!.id, deps(io));
 
-    const second = await handleCapture(h.pb, userId, wrapper);
+    const second = await handleCapture(h.pb, userId, wrapper, {
+      ai: true,
+      enqueue: pbEnqueue(h.pb),
+    });
     expect(second.body.cached).toBe(false);
     const jobB = await claimNextJob(h.pb, "worker-B");
     expect(jobB).not.toBeNull();
@@ -325,7 +349,10 @@ describe("aggregator link resolution (integration)", () => {
     const target = "https://example.com/will-fail-to-extract";
     const userId = await makeTestUser(h.pb);
 
-    const first = await handleCapture(h.pb, userId, wrapper);
+    const first = await handleCapture(h.pb, userId, wrapper, {
+      ai: true,
+      enqueue: pbEnqueue(h.pb),
+    });
     const jobA = await claimNextJob(h.pb, "worker-A");
     expect(jobA).not.toBeNull();
 

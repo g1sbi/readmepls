@@ -47,7 +47,6 @@ describe("CaptureForm", () => {
   });
 
   it.each([
-    [402, CAPTURE_MESSAGES.quota],
     [500, CAPTURE_MESSAGES.rejected],
     [new TypeError("offline"), CAPTURE_MESSAGES.network],
   ])("on failure %s: keeps the url and shows the message", async (s, msg) => {

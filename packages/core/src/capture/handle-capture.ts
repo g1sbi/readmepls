@@ -1,7 +1,24 @@
 import type PocketBase from "pocketbase";
 import { canonicalizeUrl } from "../url/canonicalize.js";
 import { classifySource } from "../source/classify.js";
-import { checkQuota } from "../quota/quota.js";
+
+/**
+ * Queue the extraction job for a canonical URL. Production passes the service
+ * (superuser) client's `pbEnqueue`: users may not create jobs themselves.
+ * `ai` tells the worker whether to run the AI provider for this job.
+ * `created: false` means a job for this URL was already queued (joined).
+ */
+export type EnqueueJob = (job: {
+  user: string;
+  canonical_url: string;
+  ai: boolean;
+}) => Promise<{ created: boolean }>;
+
+/** Saving is never limited; `ai` only decides whether the job gets AI tags. */
+export interface CaptureOptions {
+  enqueue: EnqueueJob;
+  ai: boolean;
+}
 
 export interface CaptureOutcome {
   status: number;
@@ -37,10 +54,35 @@ export function isUniqueViolation(err: unknown): boolean {
   );
 }
 
+/** Enqueue via `pb` (the service client), deduped by the canonical_url index. */
+export function pbEnqueue(pb: PocketBase): EnqueueJob {
+  return async ({ user, canonical_url, ai }) => {
+    try {
+      await pb.collection("jobs").create({
+        user,
+        canonical_url,
+        type: "extract",
+        status: "queued",
+        attempts: 0,
+        ai,
+      });
+      return { created: true };
+    } catch (err) {
+      // The only tolerable failure is the unique-index violation that means a
+      // job for this URL is already queued (concurrent capture). Anything else
+      // — DB down, misconfigured API rule — must surface, not silently leave
+      // the article with no job to process.
+      if (isUniqueViolation(err)) return { created: false };
+      throw err;
+    }
+  };
+}
+
 export async function handleCapture(
   pb: PocketBase,
   userId: string,
   rawUrl: string,
+  opts: CaptureOptions,
 ): Promise<CaptureOutcome> {
   let canonical: string;
   try {
@@ -68,32 +110,9 @@ export async function handleCapture(
     return { status: 200, body: { articleId: article.id, cached: true } };
   }
 
-  // quota check (worker uses our key; BYO bypasses)
-  const user = await pb.collection("users").getOne(userId);
-  const quota = checkQuota(
-    { tier: user.tier ?? "standard", used: user.monthly_quota_used ?? 0 },
-    Boolean(user.ai_key_enc),
-  );
-  if (!quota.ok) return { status: 402, body: { error: "quota exceeded" } };
-
-  // enqueue job (deduped by canonical_url unique index)
-  await pb
-    .collection("jobs")
-    .create({
-      user: userId,
-      canonical_url: canonical,
-      type: "extract",
-      status: "queued",
-      attempts: 0,
-    })
-    .catch((err: unknown) => {
-      // The only tolerable failure is the unique-index violation that means a
-      // job for this URL is already queued (concurrent capture). Anything else
-      // — DB down, misconfigured API rule — must surface, not silently leave
-      // the article with no job to process.
-      if (isUniqueViolation(err)) return null;
-      throw err;
-    });
+  // enqueue job (deduped by canonical_url unique index). A joined job
+  // (`created: false`) is fine: its extraction fills this article too.
+  await opts.enqueue({ user: userId, canonical_url: canonical, ai: opts.ai });
 
   const article = await pb.collection("articles").create({
     user: userId,

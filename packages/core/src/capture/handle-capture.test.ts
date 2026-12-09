@@ -4,7 +4,7 @@ import {
   makeTestUser,
   type PbHandle,
 } from "../pb/test-harness.js";
-import { handleCapture } from "./handle-capture.js";
+import { handleCapture, pbEnqueue } from "./handle-capture.js";
 
 let h: PbHandle;
 let userId: string;
@@ -16,7 +16,10 @@ afterAll(() => h?.stop());
 
 describe("handleCapture", () => {
   it("rejects invalid urls", async () => {
-    const r = await handleCapture(h.pb, userId, "nonsense");
+    const r = await handleCapture(h.pb, userId, "nonsense", {
+      ai: true,
+      enqueue: pbEnqueue(h.pb),
+    });
     expect(r.status).toBe(400);
   });
 
@@ -25,6 +28,7 @@ describe("handleCapture", () => {
       h.pb,
       userId,
       "https://example.com/fresh?utm_source=z",
+      { ai: true, enqueue: pbEnqueue(h.pb) },
     );
     expect(r.status).toBe(200);
     expect(r.body.cached).toBe(false);
@@ -32,6 +36,7 @@ describe("handleCapture", () => {
       .collection("jobs")
       .getFirstListItem(`canonical_url = "https://example.com/fresh"`);
     expect(job.status).toBe("queued");
+    expect(job.ai).toBe(true);
     const article = await h.pb.collection("articles").getOne(r.body.articleId!);
     expect(article.canonical_url).toBe("https://example.com/fresh");
   });
@@ -51,7 +56,10 @@ describe("handleCapture", () => {
       fetched_at: new Date().toISOString(),
       extract_status: "ok",
     });
-    const r = await handleCapture(h.pb, userId, "https://example.com/cached");
+    const r = await handleCapture(h.pb, userId, "https://example.com/cached", {
+      ai: true,
+      enqueue: pbEnqueue(h.pb),
+    });
     expect(r.status).toBe(200);
     expect(r.body.cached).toBe(true);
     const article = await h.pb.collection("articles").getOne(r.body.articleId!);

@@ -1,8 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+const fakeService = { svc: true };
+const mockServicePb = vi.hoisted(() => vi.fn());
+const mockEnqueue = vi.hoisted(() => vi.fn(async () => ({ created: true })));
+const mockPbEnqueue = vi.hoisted(() => vi.fn(() => mockEnqueue));
 vi.mock("@readmepls/core", () => ({
   handleCapture: vi.fn(async () => ({ status: 200, body: { ok: true } })),
+  pbEnqueue: mockPbEnqueue,
 }));
+vi.mock("$lib/server/pb.js", () => ({ servicePb: mockServicePb }));
 
 import { POST } from "./+server.js";
 import { handleCapture } from "@readmepls/core";
@@ -22,6 +28,10 @@ function ev(verified: boolean) {
 beforeEach(() => {
   delete process.env.SELF_HOSTED;
   mockCapture.mockClear();
+  mockServicePb.mockReset();
+  mockServicePb.mockResolvedValue(fakeService);
+  mockEnqueue.mockClear();
+  mockPbEnqueue.mockClear();
 });
 
 describe("POST /api/capture verification gate", () => {
@@ -39,4 +49,41 @@ describe("POST /api/capture verification gate", () => {
     await POST(ev(false));
     expect(mockCapture).toHaveBeenCalled();
   });
+});
+
+describe("POST /api/capture options", () => {
+  it("never limits and leaves AI off when hosted", async () => {
+    await POST(ev(true));
+    expect(mockCapture.mock.calls[0]![3]).toEqual({
+      ai: false,
+      enqueue: expect.any(Function),
+    });
+  });
+  it("turns AI on when self-hosted", async () => {
+    process.env.SELF_HOSTED = "true";
+    await POST(ev(true));
+    expect(mockCapture.mock.calls[0]![3]).toEqual({
+      ai: true,
+      enqueue: expect.any(Function),
+    });
+  });
+});
+
+describe("POST /api/capture enqueue wiring", () => {
+  for (const selfHosted of [false, true]) {
+    it(`enqueues via the service client (self-hosted: ${selfHosted})`, async () => {
+      if (selfHosted) process.env.SELF_HOSTED = "true";
+      await POST(ev(true));
+      const opts = mockCapture.mock.calls[0]![3];
+      const job = {
+        user: "u1",
+        canonical_url: "https://example.com/",
+        ai: selfHosted,
+      };
+      await expect(opts.enqueue(job)).resolves.toEqual({ created: true });
+      expect(mockServicePb).toHaveBeenCalled();
+      expect(mockPbEnqueue).toHaveBeenCalledWith(fakeService);
+      expect(mockEnqueue).toHaveBeenCalledWith(job);
+    });
+  }
 });

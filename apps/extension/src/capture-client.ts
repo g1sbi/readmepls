@@ -3,7 +3,6 @@ import { z } from "zod";
 export type CaptureResult =
   | { kind: "saved"; articleId: string }
   | { kind: "already"; articleId: string }
-  | { kind: "quota" }
   | { kind: "unauthorized" }
   | { kind: "error"; message: string };
 
@@ -35,7 +34,6 @@ export async function capture(
   }
 
   if (res.status === 401) return { kind: "unauthorized" };
-  if (res.status === 402) return { kind: "quota" };
   if (!res.ok) return { kind: "error", message: `http ${res.status}` };
 
   const body = await res.json().catch(() => null);

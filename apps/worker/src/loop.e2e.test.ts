@@ -6,7 +6,7 @@ import {
   makeTestUser,
   type PbHandle,
 } from "@readmepls/core/src/pb/test-harness.js";
-import { handleCapture, classifySource } from "@readmepls/core";
+import { handleCapture, classifySource, pbEnqueue } from "@readmepls/core";
 import { claimNextJob } from "./jobs/claim.js";
 import { processJob } from "./worker.js";
 import { ArticleExtractor } from "./extract/article-extractor.js";
@@ -46,7 +46,12 @@ const io: ExtractIO & ResolveIO = {
 
 describe("phase-1 end-to-end loop", () => {
   it("capture → worker → content ready → second capture is cache hit", async () => {
-    const first = await handleCapture(h.pb, userId, "https://example.com/post");
+    const first = await handleCapture(
+      h.pb,
+      userId,
+      "https://example.com/post",
+      { ai: true, enqueue: pbEnqueue(h.pb) },
+    );
     expect(first.body.cached).toBe(false);
 
     const job = await claimNextJob(h.pb, "worker-A");
@@ -69,6 +74,7 @@ describe("phase-1 end-to-end loop", () => {
       h.pb,
       userId,
       "https://example.com/post",
+      { ai: true, enqueue: pbEnqueue(h.pb) },
     );
     expect(second.body.cached).toBe(true);
   });

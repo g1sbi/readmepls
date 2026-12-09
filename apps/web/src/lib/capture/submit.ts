@@ -1,12 +1,8 @@
 export type CaptureResult =
   | { ok: true }
-  | { ok: false; reason: "empty" | "quota" | "rejected" | "network" };
+  | { ok: false; reason: "empty" | "rejected" | "network" };
 
-export const CAPTURE_MESSAGES: Record<
-  "quota" | "rejected" | "network",
-  string
-> = {
-  quota: "You've reached this month's limit — upgrade to save more.",
+export const CAPTURE_MESSAGES: Record<"rejected" | "network", string> = {
   rejected: "That link couldn't be saved. Check the address and try again.",
   network: "You're offline or the server didn't answer. Try again.",
 };
@@ -24,7 +20,6 @@ export async function submitCapture(
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ url: trimmed }),
     });
-    if (res.status === 402) return { ok: false, reason: "quota" };
     if (!res.ok) return { ok: false, reason: "rejected" };
     return { ok: true };
   } catch {

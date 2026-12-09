@@ -181,4 +181,84 @@ describe("upsertContent", () => {
       }),
     );
   });
+
+  describe("keepAi (a job that ran no AI)", () => {
+    const fresh = { ...fields, excerpt: "From the page.", ai_tags_json: [] };
+
+    it("creates with the given excerpt and no tags", async () => {
+      const create = vi.fn(async () => ({ id: "c1" }));
+      const update = vi.fn();
+      const pb = fakePb(null, { create, update });
+      await upsertContent(pb, "https://example.com/x", fresh, {
+        keepAi: true,
+      });
+      expect(create).toHaveBeenCalledWith({
+        canonical_url: "https://example.com/x",
+        ...fresh,
+      });
+    });
+
+    it("keeps an existing row's tags and summary", async () => {
+      const create = vi.fn();
+      const update = vi.fn(async (id: string) => ({ id }));
+      const pb = fakePb(
+        { id: "e1", excerpt: "A summary.", ai_tags_json: ["t"] } as never,
+        { create, update },
+      );
+      await upsertContent(pb, "https://example.com/x", fresh, {
+        keepAi: true,
+      });
+      const { ai_tags_json: _tags, excerpt: _excerpt, ...rest } = fresh;
+      expect(update).toHaveBeenCalledWith("e1", rest);
+    });
+
+    it("fills an existing row's empty excerpt", async () => {
+      const create = vi.fn();
+      const update = vi.fn(async (id: string) => ({ id }));
+      const pb = fakePb({ id: "e1", excerpt: "" } as never, {
+        create,
+        update,
+      });
+      await upsertContent(pb, "https://example.com/x", fresh, {
+        keepAi: true,
+      });
+      const { ai_tags_json: _tags, ...rest } = fresh;
+      expect(update).toHaveBeenCalledWith("e1", rest);
+    });
+
+    it("keeps the race winner's tags too", async () => {
+      const create = vi.fn(async () => {
+        throw new ClientResponseError({
+          status: 400,
+          data: {},
+          response: { code: 400, message: "Failed to create record." },
+        });
+      });
+      const update = vi.fn(async (id: string) => ({ id }));
+      let calls = 0;
+      const pb = {
+        filter: (s: string) => s,
+        collection: () => ({
+          getFirstListItem: async () => {
+            calls += 1;
+            if (calls === 1) {
+              throw new ClientResponseError({
+                status: 404,
+                data: {},
+                response: { code: 404, message: "not found" },
+              });
+            }
+            return { id: "w1", excerpt: "A summary.", ai_tags_json: ["t"] };
+          },
+          create,
+          update,
+        }),
+      } as unknown as PocketBase;
+      await upsertContent(pb, "https://example.com/x", fresh, {
+        keepAi: true,
+      });
+      const { ai_tags_json: _tags, excerpt: _excerpt, ...rest } = fresh;
+      expect(update).toHaveBeenCalledWith("w1", rest);
+    });
+  });
 });

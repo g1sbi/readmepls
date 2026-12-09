@@ -78,14 +78,6 @@ async function onSave() {
     case "already":
       $("capture-status").textContent = "already in your library ✓";
       break;
-    case "quota":
-      textWithLink(
-        $("capture-status"),
-        "reading limit reached — ",
-        INSTANCE_URL,
-        "upgrade",
-      );
-      break;
     case "unauthorized":
       TOKEN = "";
       await chrome.storage.local.set({ token: "" });

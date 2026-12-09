@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
+import { ClientResponseError } from "pocketbase";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
@@ -52,6 +53,7 @@ describe("processJob", () => {
       type: "extract",
       status: "running",
       attempts: 0,
+      ai: true,
       locked_by: "worker-A",
       locked_at: new Date().toISOString(),
     });
@@ -195,6 +197,7 @@ describe("processJob", () => {
       type: "extract",
       status: "running",
       attempts: 0,
+      ai: true,
     });
 
     await processJob(h.pb, job.id, {
@@ -216,5 +219,258 @@ describe("processJob", () => {
     // since ai.summary is "" (falsy) — worker.ts:44 `ai.summary || result.excerpt`.
     expect(content.excerpt).toBeTruthy();
     expect(content.title).toBe("Hello World Article");
+  });
+
+  it("never calls the AI provider for a job not flagged for it", async () => {
+    const job = await h.pb.collection("jobs").create({
+      user: "u1",
+      canonical_url: "https://example.com/ai-off",
+      type: "extract",
+      status: "running",
+      attempts: 0,
+      ai: false,
+    });
+    const provider = new MockAIProvider({ tags: ["nope"], summary: "Nope." });
+    const spy = vi.spyOn(provider, "tagAndSummarize");
+
+    await processJob(h.pb, job.id, {
+      io: ioWith(html),
+      registry,
+      resolvers: new ResolverRegistry([]),
+      ai: provider,
+      classify: classifySource,
+      fetchBytes: async () => null,
+      embedder: new FakeEmbedder(),
+    });
+
+    expect(spy).not.toHaveBeenCalled();
+    const done = await h.pb.collection("jobs").getOne(job.id);
+    expect(done.status).toBe("done");
+    const content = await h.pb.collection("content").getOne(done.content);
+    expect(content.extract_status).toBe("ok");
+    expect(content.ai_tags_json).toEqual([]);
+    expect(content.excerpt).toBeTruthy();
+    expect(content.excerpt).not.toBe("Nope.");
+  });
+
+  it("keeps tags and a summary from an earlier run when the job runs no AI", async () => {
+    const url = "https://example.com/ai-off-existing";
+    const pre = await h.pb.collection("content").create({
+      canonical_url: url,
+      content_hash: "earlier",
+      source_type: "article",
+      title: "Earlier",
+      excerpt: "An earlier summary.",
+      ai_tags_json: ["kept"],
+      extract_status: "ok",
+    });
+    const job = await h.pb.collection("jobs").create({
+      user: "u1",
+      canonical_url: url,
+      type: "extract",
+      status: "running",
+      attempts: 0,
+      ai: false,
+    });
+
+    await processJob(h.pb, job.id, {
+      io: ioWith(html),
+      registry,
+      resolvers: new ResolverRegistry([]),
+      ai: new MockAIProvider({ tags: ["nope"], summary: "Nope." }),
+      classify: classifySource,
+      fetchBytes: async () => null,
+      embedder: new FakeEmbedder(),
+    });
+
+    const after = await h.pb.collection("content").getOne(pre.id);
+    expect(after.title).toBe("Hello World Article");
+    expect(after.ai_tags_json).toEqual(["kept"]);
+    expect(after.excerpt).toBe("An earlier summary.");
+  });
+
+  it("skips an article deleted during extraction", async () => {
+    const url = "https://example.com/deleted-mid-extraction";
+    const userId = await makeTestUser(h.pb);
+    const article = await h.pb.collection("articles").create({
+      user: userId,
+      url,
+      canonical_url: url,
+      status: "unread",
+      progress: 0,
+      is_private: false,
+    });
+    const job = await h.pb.collection("jobs").create({
+      user: userId,
+      canonical_url: url,
+      type: "extract",
+      status: "running",
+      attempts: 0,
+    });
+
+    // The owner deletes the article (or their account) after the worker has
+    // listed it but before it links it: the real update then 404s.
+    const articles = h.pb.collection("articles");
+    const realUpdate = articles.update.bind(articles);
+    const attempted: string[] = [];
+    const spy = vi
+      .spyOn(articles, "update")
+      .mockImplementation(async (id, body) => {
+        attempted.push(id);
+        await h.pb.collection("articles").delete(id);
+        return realUpdate(id, body);
+      });
+    try {
+      await processJob(h.pb, job.id, {
+        io: ioWith(html),
+        registry,
+        resolvers: new ResolverRegistry([]),
+        ai: new MockAIProvider({ tags: ["x"], summary: "s" }),
+        classify: classifySource,
+        fetchBytes: async () => null,
+        embedder: new FakeEmbedder(),
+      });
+    } finally {
+      spy.mockRestore();
+    }
+
+    expect(attempted).toEqual([article.id]);
+    const done = await h.pb.collection("jobs").getOne(job.id);
+    expect(done.status).toBe("done");
+    expect(done.content).toBeTruthy();
+  });
+
+  it("finishes quietly when the account (article and job) is deleted during extraction", async () => {
+    const url = "https://example.com/account-deleted-mid-extraction";
+    const userId = await makeTestUser(h.pb);
+    await h.pb.collection("articles").create({
+      user: userId,
+      url,
+      canonical_url: url,
+      status: "unread",
+      progress: 0,
+      is_private: false,
+    });
+    const job = await h.pb.collection("jobs").create({
+      user: userId,
+      canonical_url: url,
+      type: "extract",
+      status: "running",
+      attempts: 0,
+    });
+
+    const articles = h.pb.collection("articles");
+    const realUpdate = articles.update.bind(articles);
+    const spy = vi
+      .spyOn(articles, "update")
+      .mockImplementation(async (id, body) => {
+        await h.pb.collection("articles").delete(id);
+        await h.pb.collection("jobs").delete(job.id);
+        return realUpdate(id, body);
+      });
+    try {
+      await expect(
+        processJob(h.pb, job.id, {
+          io: ioWith(html),
+          registry,
+          resolvers: new ResolverRegistry([]),
+          ai: new MockAIProvider({ tags: ["x"], summary: "s" }),
+          classify: classifySource,
+          fetchBytes: async () => null,
+          embedder: new FakeEmbedder(),
+        }),
+      ).resolves.toBeUndefined();
+    } finally {
+      spy.mockRestore();
+    }
+
+    await expect(h.pb.collection("jobs").getOne(job.id)).rejects.toThrow();
+  });
+
+  it("finishes quietly when the job is deleted before a failure is recorded", async () => {
+    const url = "https://example.com/job-deleted-before-failure";
+    const userId = await makeTestUser(h.pb);
+    await h.pb.collection("articles").create({
+      user: userId,
+      url,
+      canonical_url: url,
+      status: "unread",
+      progress: 0,
+      is_private: false,
+    });
+    const job = await h.pb.collection("jobs").create({
+      user: userId,
+      canonical_url: url,
+      type: "extract",
+      status: "running",
+      attempts: 0,
+    });
+
+    // A non-404 linking error sends the job to the outer catch, whose
+    // failure update then finds the job gone.
+    const spy = vi
+      .spyOn(h.pb.collection("articles"), "update")
+      .mockImplementation(async () => {
+        await h.pb.collection("jobs").delete(job.id);
+        throw new ClientResponseError({ status: 500, response: {} });
+      });
+    try {
+      await expect(
+        processJob(h.pb, job.id, {
+          io: ioWith(html),
+          registry,
+          resolvers: new ResolverRegistry([]),
+          ai: new MockAIProvider({ tags: ["x"], summary: "s" }),
+          classify: classifySource,
+          fetchBytes: async () => null,
+          embedder: new FakeEmbedder(),
+        }),
+      ).resolves.toBeUndefined();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("still fails the job when linking an article errors for another reason", async () => {
+    const url = "https://example.com/link-error";
+    const userId = await makeTestUser(h.pb);
+    await h.pb.collection("articles").create({
+      user: userId,
+      url,
+      canonical_url: url,
+      status: "unread",
+      progress: 0,
+      is_private: false,
+    });
+    const job = await h.pb.collection("jobs").create({
+      user: userId,
+      canonical_url: url,
+      type: "extract",
+      status: "running",
+      attempts: 0,
+    });
+
+    const spy = vi
+      .spyOn(h.pb.collection("articles"), "update")
+      .mockRejectedValue(
+        new ClientResponseError({ status: 500, response: {} }),
+      );
+    try {
+      await processJob(h.pb, job.id, {
+        io: ioWith(html),
+        registry,
+        resolvers: new ResolverRegistry([]),
+        ai: new MockAIProvider({ tags: ["x"], summary: "s" }),
+        classify: classifySource,
+        fetchBytes: async () => null,
+        embedder: new FakeEmbedder(),
+      });
+    } finally {
+      spy.mockRestore();
+    }
+
+    const after = await h.pb.collection("jobs").getOne(job.id);
+    expect(after.status).toBe("failed");
+    expect(after.attempts).toBe(1);
   });
 });

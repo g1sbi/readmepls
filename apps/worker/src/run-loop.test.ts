@@ -6,7 +6,7 @@ import {
   makeTestUser,
   type PbHandle,
 } from "@readmepls/core/src/pb/test-harness.js";
-import { handleCapture, classifySource } from "@readmepls/core";
+import { handleCapture, classifySource, pbEnqueue } from "@readmepls/core";
 import { ArticleExtractor } from "./extract/article-extractor.js";
 import { MockAIProvider } from "./ai/mock-provider.js";
 import { runLoopOnce } from "./run-loop.js";
@@ -58,7 +58,10 @@ describe("runLoopOnce", () => {
   });
 
   it("claims and processes one queued job, returns true", async () => {
-    await handleCapture(h.pb, userId, "https://example.com/loop-once");
+    await handleCapture(h.pb, userId, "https://example.com/loop-once", {
+      ai: true,
+      enqueue: pbEnqueue(h.pb),
+    });
     const worked = await runLoopOnce(h.pb, "worker-A", deps);
     expect(worked).toBe(true);
     const job = await h.pb
