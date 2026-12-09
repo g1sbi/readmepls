@@ -39,6 +39,18 @@ beforeEach(() => {
 });
 
 describe("AppSidebar", () => {
+  it("links to Profile above Settings in the footer", () => {
+    mount({ pathname: "/profile" });
+    const profile = screen.getByRole("link", { name: "Profile" });
+    expect(profile).toHaveAttribute("href", "/profile");
+    expect(profile).toHaveAttribute("aria-current", "page");
+    expect(
+      profile.compareDocumentPosition(
+        screen.getByRole("link", { name: "Settings" }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("renders Home and Library but no unbuilt sections", () => {
     mount();
     const nav = screen.getByRole("navigation", { name: "Main" });

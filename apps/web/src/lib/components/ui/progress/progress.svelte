@@ -20,10 +20,17 @@
           indicator: "bg-marker transition-transform",
         },
       },
+      // Tone recolours the fill only; use it where a bar can run out (an allowance).
+      tone: {
+        default: {},
+        warning: { indicator: "bg-warning" },
+        danger: { indicator: "bg-destructive" },
+      },
     },
-    defaultVariants: { variant: "default" },
+    defaultVariants: { variant: "default", tone: "default" },
   });
 
+  export type ProgressTone = VariantProps<typeof progressVariants>["tone"];
   export type ProgressVariant = VariantProps<
     typeof progressVariants
   >["variant"];
@@ -38,13 +45,15 @@
     ref = $bindable(null),
     class: className,
     variant = "default",
+    tone = "default",
     value = null,
     ...restProps
   }: Omit<WithoutChildrenOrChild<ProgressPrimitive.RootProps>, "max"> & {
     variant?: ProgressVariant;
+    tone?: ProgressTone;
   } = $props();
 
-  const styles = $derived(progressVariants({ variant }));
+  const styles = $derived(progressVariants({ variant, tone }));
   // Callers pass raw reading progress, which can drift past 0–1 (scroll
   // overshoot, stale rows); clamp so the bar never over- or under-fills.
   const clamped = $derived(

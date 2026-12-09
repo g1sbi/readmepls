@@ -7,6 +7,7 @@ declare global {
       pb: PocketBase;
       userId: string | null;
       verified: boolean;
+      viaBearer: boolean;
     }
     interface PageData {
       tier: Tier | null;

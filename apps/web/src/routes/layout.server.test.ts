@@ -38,6 +38,16 @@ describe("root layout load", () => {
     expect(data).toEqual({ tier: "pro", selfHosted: false, collections: [] });
   });
 
+  it("hosted SaaS: an unset (empty) tier resolves to standard", async () => {
+    // Signup no longer sends a tier, so a fresh account reads back "".
+    const data = await load({ locals: locals("u1", { tier: "" }) } as never);
+    expect(data).toEqual({
+      tier: "standard",
+      selfHosted: false,
+      collections: [],
+    });
+  });
+
   it("self-hosted with a key configured: resolves pro regardless of user.tier", async () => {
     vi.stubEnv("SELF_HOSTED", "true");
     vi.stubEnv("ANTHROPIC_API_KEY", "sk-test");

@@ -56,4 +56,18 @@ describe("Progress", () => {
     const { indicator } = parts(container);
     expect(indicator.getAttribute("style")).toContain("translateX(-100%)");
   });
+
+  it("tones the indicator with warning and danger tokens", () => {
+    const warn = parts(
+      render(Progress, {
+        props: { variant: "line", value: 0.8, tone: "warning" },
+      }).container,
+    );
+    expect(warn.indicator.className).toContain("bg-warning");
+    const danger = parts(
+      render(Progress, { props: { variant: "line", value: 1, tone: "danger" } })
+        .container,
+    );
+    expect(danger.indicator.className).toContain("bg-destructive");
+  });
 });

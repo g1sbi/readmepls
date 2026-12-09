@@ -104,6 +104,17 @@ describe("handle", () => {
     expect(res.headers.get("access-control-allow-origin")).toBeNull();
   });
 
+  it("populates locals.viaBearer from resolvePbAuth", async () => {
+    mockResolve.mockResolvedValue({
+      userId: "u1",
+      viaBearer: true,
+      verified: true,
+    });
+    const ev = event("GET", "/api/x");
+    await handle({ event: ev, resolve: vi.fn(okResolve) } as never);
+    expect((ev.locals as { viaBearer: boolean }).viaBearer).toBe(true);
+  });
+
   it("populates locals.verified from resolvePbAuth", async () => {
     mockResolve.mockResolvedValue({
       userId: "u1",

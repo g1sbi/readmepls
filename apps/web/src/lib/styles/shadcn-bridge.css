@@ -40,6 +40,7 @@
   --inverse: var(--color-inverse);
   --inverse-foreground: var(--color-text-inverse);
   --hairline: var(--color-hairline);
+  --warning: var(--color-warning);
 }
 
 /* Expose the alias vars + the existing radius ramp as Tailwind theme tokens
@@ -71,6 +72,7 @@
   --color-inverse: var(--inverse);
   --color-inverse-foreground: var(--inverse-foreground);
   --color-hairline: var(--hairline);
+  --color-warning: var(--warning);
 
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);

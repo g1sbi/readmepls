@@ -140,4 +140,25 @@ describe("GET /api/export", () => {
       "standard",
     );
   });
+
+  it("treats an unset (empty) tier as standard", async () => {
+    // Signup no longer sends a tier, so a fresh account reads back "".
+    vi.stubEnv("SELF_HOSTED", "false");
+    try {
+      (resolveArticleIds as ReturnType<typeof vi.fn>).mockResolvedValue([
+        "id1",
+      ]);
+      (loadArticleExports as ReturnType<typeof vi.fn>).mockResolvedValue([
+        article(),
+      ]);
+      await call("scope=single&id=id1", { tier: "" });
+      expect(loadArticleExports).toHaveBeenLastCalledWith(
+        expect.anything(),
+        ["id1"],
+        "standard",
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

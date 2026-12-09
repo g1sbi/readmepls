@@ -20,6 +20,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   );
   event.locals.pb = pb;
   event.locals.userId = userId;
+  event.locals.viaBearer = viaBearer;
   event.locals.verified = verified;
 
   const origin = event.request.headers.get("origin");

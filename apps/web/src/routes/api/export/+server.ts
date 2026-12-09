@@ -1,7 +1,12 @@
 import { error } from "@sveltejs/kit";
 import type { RequestHandler } from "@sveltejs/kit";
 import JSZip from "jszip";
-import { getConnector, resolveTier, type TierConfig } from "@readmepls/core";
+import {
+  getConnector,
+  normalizeTier,
+  resolveTier,
+  type TierConfig,
+} from "@readmepls/core";
 import type { Tier } from "@readmepls/types";
 import {
   resolveArticleIds,
@@ -48,9 +53,9 @@ export const GET: RequestHandler = async ({ url, locals }) => {
       Boolean(process.env.ANTHROPIC_API_KEY) ||
       process.env.AI_PROVIDER === "mock",
   };
-  const userRecord = locals.pb.authStore.model as { tier?: Tier } | null;
+  const userRecord = locals.pb.authStore.model as { tier?: unknown } | null;
   const tier: Tier = resolveTier(
-    { tier: userRecord?.tier ?? "standard" },
+    { tier: normalizeTier(userRecord?.tier) },
     config,
   );
 

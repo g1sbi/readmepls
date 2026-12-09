@@ -1,12 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/svelte";
 
-const signOut = vi.hoisted(() => vi.fn());
-vi.mock("$lib/auth/sign-out.js", () => ({ signOut }));
-vi.mock("$lib/pb.js", () => ({
-  browserPb: () => ({ authStore: { model: { email: "me@example.com" } } }),
-}));
-
 import Page from "./+page.svelte";
 
 const set = vi.fn();
@@ -15,12 +9,11 @@ const context = new Map([["theme", { current: "light", mode: "light", set }]]);
 describe("/settings", () => {
   beforeEach(() => {
     set.mockClear();
-    signOut.mockClear();
   });
 
-  it("has Appearance, Connectors and Account sections", () => {
+  it("has Appearance, and Connectors sections", () => {
     render(Page, { context });
-    for (const name of ["Appearance", "Connectors", "Account"]) {
+    for (const name of ["Appearance", "Connectors"]) {
       expect(screen.getByRole("heading", { name })).toBeInTheDocument();
     }
     expect(
@@ -38,12 +31,11 @@ describe("/settings", () => {
     expect(set).toHaveBeenCalledWith("dark");
   });
 
-  it("links to connectors and shows the email", () => {
+  it("links to connectors", () => {
     render(Page, { context });
     expect(
       screen.getByRole("link", { name: /export and connections/i }),
     ).toHaveAttribute("href", "/settings/connectors");
-    expect(screen.getByText("me@example.com")).toBeInTheDocument();
   });
 
   it("offers the browser extension inside Connectors", () => {
@@ -57,9 +49,13 @@ describe("/settings", () => {
     );
   });
 
-  it("Sign out calls signOut", async () => {
+  it("links to the profile and no longer hosts sign out", () => {
     render(Page, { context });
-    await fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
-    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute(
+      "href",
+      "/profile",
+    );
+    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
+    expect(screen.queryByText("me@example.com")).toBeNull();
   });
 });

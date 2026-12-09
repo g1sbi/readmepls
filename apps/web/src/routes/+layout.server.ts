@@ -1,24 +1,15 @@
 import type { LayoutServerLoad } from "./$types";
-import {
-  fetchCollections,
-  resolveTier,
-  type TierConfig,
-} from "@readmepls/core";
-import type { Tier } from "@readmepls/types";
+import { fetchCollections, normalizeTier, resolveTier } from "@readmepls/core";
+import { tierConfig } from "$lib/server/tier-config.js";
 
 export const load: LayoutServerLoad = async ({ locals }) => {
-  const selfHosted = process.env.SELF_HOSTED === "true";
-  const config: TierConfig = {
-    selfHosted,
-    aiProviderConfigured:
-      Boolean(process.env.ANTHROPIC_API_KEY) ||
-      process.env.AI_PROVIDER === "mock",
-  };
+  const config = tierConfig();
+  const { selfHosted } = config;
 
-  const userRecord = locals.pb.authStore.model as { tier?: Tier } | null;
+  const userRecord = locals.pb.authStore.model as { tier?: unknown } | null;
   if (!userRecord) return { tier: null, selfHosted, collections: [] };
 
-  const tier = resolveTier({ tier: userRecord.tier ?? "standard" }, config);
+  const tier = resolveTier({ tier: normalizeTier(userRecord.tier) }, config);
   // Runs on every route: a PocketBase hiccup must not take down the whole app.
   const collections = await fetchCollections(locals.pb).catch((err) => {
     console.error("root layout: fetchCollections failed", err);

@@ -29,12 +29,13 @@ export const under = (pathname: string, base: string) =>
 
 export function activeKey(
   pathname: string,
-): NavKey | "collections" | "settings" | null {
+): NavKey | "collections" | "profile" | "settings" | null {
   pathname = pathOf(pathname);
   if (pathname === "/") return "home";
   // The reader is not "in" any section -- it's reached from all of them.
   if (under(pathname, "/library")) return "library";
   if (under(pathname, "/collections")) return "collections";
+  if (under(pathname, "/profile")) return "profile";
   if (under(pathname, "/settings")) return "settings";
   return null;
 }

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
-  import { Settings } from "@lucide/svelte";
+  import { CircleUser, Settings } from "@lucide/svelte";
   import { activeKey, activeCollectionSlug } from "$lib/shell/nav.js";
   import type { CollectionSummary } from "$lib/collections/types.js";
   import Wordmark from "$lib/components/Wordmark.svelte";
@@ -51,6 +51,14 @@
 
   <div class="flex flex-col gap-2 border-t border-hairline px-3 py-3">
     <GetExtensionButton class="self-start" />
+    <a
+      href={resolve("/profile")}
+      aria-current={active === "profile" ? "page" : undefined}
+      class={sidebarRow(active === "profile")}
+    >
+      <CircleUser class="size-4 shrink-0" aria-hidden="true" />
+      Profile
+    </a>
     <a
       href={resolve("/settings")}
       aria-current={active === "settings" ? "page" : undefined}

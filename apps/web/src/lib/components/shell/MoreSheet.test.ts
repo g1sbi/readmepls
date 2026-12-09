@@ -37,6 +37,14 @@ beforeEach(() => {
 });
 
 describe("MoreSheet", () => {
+  it("links to Profile", () => {
+    mount();
+    expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute(
+      "href",
+      "/profile",
+    );
+  });
+
   it("titles the sheet More", () => {
     mount();
     expect(screen.getByText("More")).toBeInTheDocument();
