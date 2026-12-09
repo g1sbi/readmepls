@@ -11,54 +11,39 @@
     slugify,
     type SourceFacet,
   } from "@readmepls/core";
+  import { activeFilterCount } from "$lib/library/active-count.js";
   import { applyPatch } from "$lib/library/url-state.js";
   import { searchPalette } from "$lib/stores/search-palette.svelte.js";
   import { browserPb } from "$lib/pb.js";
   import { createCollection as createCollectionAction } from "$lib/collections/actions.js";
-  import { deleteArticle } from "$lib/article/delete.js";
+  import { createCardActions } from "$lib/article/card-handlers.js";
   import type { ArticleRecord } from "$lib/article/record.js";
   import ArticleCard from "$lib/components/ArticleCard.svelte";
   import CardGrid from "$lib/components/ui/CardGrid.svelte";
   import LibraryToolbar from "$lib/components/LibraryToolbar.svelte";
   import ActiveFilters from "$lib/components/ActiveFilters.svelte";
   import FilterDrawer from "$lib/components/FilterDrawer.svelte";
-  import LibraryCollections from "$lib/components/LibraryCollections.svelte";
+  import CaptureSheet from "$lib/components/shell/CaptureSheet.svelte";
+  import { Button } from "$lib/components/ui/button/index.js";
   import { reveal } from "$lib/actions/reveal.js";
 
   let { data }: { data: PageData } = $props();
-  let drawerOpen = $state(false);
+  let filtersOpen = $state(false);
+  let captureOpen = $state(false);
   let articleError = $state("");
 
-  // Collection CRUD error — separate from article errors; surfaced inside FilterDrawer's
-  // CollectionsPanel section, cleared on each create attempt.
+  // Collection CRUD error: separate from article errors; surfaced inside
+  // FilterDrawer's CollectionsPanel, cleared on each create attempt.
   let collectionError = $state("");
 
   const pb = browserPb();
 
   // Per-article actions: mutate then invalidate so the server load re-runs and
   // the grid reflects the change (same refresh path as realtime).
-  async function archiveArticle(id: string) {
-    await pb.collection("articles").update(id, { status: "archived" });
-    await invalidateAll();
-  }
-  async function unarchiveArticle(id: string) {
-    await pb.collection("articles").update(id, { status: "unread" });
-    await invalidateAll();
-  }
-  async function addToCollection(articleId: string, collectionId: string) {
-    await pb
-      .collection("collection_items")
-      .create({ collection: collectionId, article: articleId, order: 0 });
-  }
-  async function handleDelete(id: string) {
-    articleError = "";
-    try {
-      await deleteArticle(pb, id);
-      await invalidateAll();
-    } catch {
-      articleError = "couldn't delete that. try again.";
-    }
-  }
+  const cardActions = createCardActions(pb, {
+    refresh: invalidateAll,
+    onError: (message) => (articleError = message),
+  });
   async function toggleFavorite(facet: SourceFacet) {
     const uid = pb.authStore.model?.id;
     if (!uid) return;
@@ -75,14 +60,14 @@
     await invalidateAll();
   }
 
-  // Collection CRUD — a different feature from collection *filtering* (FilterDrawer's
-  // "collections" fieldset above). Mutates then invalidates so `data.facets.collections`
-  // refreshes via the server load instead of a manual re-fetch.
+  // Collection CRUD (FilterDrawer's CollectionsPanel) is a different feature
+  // from collection *filtering*. Mutates then invalidates so
+  // `data.facets.collections` refreshes via the server load.
   const libraryErrorCopy = {
-    duplicate: "a collection with that name already exists",
-    empty: "give it a name first",
-    failed: "couldn't create it. try again.",
-    unauthenticated: "sign in again to create collections.",
+    duplicate: "A collection with that name already exists.",
+    empty: "Give it a name first.",
+    failed: "Couldn't create it. Try again.",
+    unauthenticated: "Sign in again to create collections.",
   } as const;
   async function createCollection(name: string) {
     collectionError = "";
@@ -111,6 +96,14 @@
       data.facets.options.sources.map((s) => [s.id, s.name ?? s.host]),
     ),
   });
+
+  const pageCount = $derived(
+    Math.max(1, Math.ceil(data.page.totalItems / data.page.perPage)),
+  );
+  // Distinguishes "nothing saved" from "filters hide everything".
+  const filtered = $derived(
+    data.params.q !== "" || activeFilterCount(data.params) > 0,
+  );
 
   function navigate(next: LibraryParams) {
     const qs = serializeLibraryParams(next).toString();
@@ -152,21 +145,15 @@
 
 <PageHeader title="Library" />
 
-<LibraryCollections
-  collections={data.facets.collections}
-  error={collectionError}
-  onCreate={createCollection}
-/>
-
 {#if articleError}
-  <p class="article-error" role="alert">{articleError}</p>
+  <p class="text-destructive mb-3 text-sm" role="alert">{articleError}</p>
 {/if}
 
 <LibraryToolbar
   params={data.params}
   total={data.page.totalItems}
   onSort={(s: Sort) => patch({ sort: s })}
-  onOpenFilters={() => (drawerOpen = true)}
+  onOpenFilters={() => (filtersOpen = true)}
 />
 <ActiveFilters
   params={data.params}
@@ -176,8 +163,8 @@
   onEditQuery={() => searchPalette.open(data.params.q)}
 />
 <FilterDrawer
-  open={drawerOpen}
-  onClose={() => (drawerOpen = false)}
+  open={filtersOpen}
+  onClose={() => (filtersOpen = false)}
   params={data.params}
   options={data.facets.options}
   tags={data.facets.tags}
@@ -191,14 +178,27 @@
 />
 
 {#if data.page.items.length === 0}
-  <div class="empty">
-    <p>
-      nothing matches those filters. <button class="link" onclick={clearAll}
-        >clear filters</button
-      >
-      or save a link on your <a href={resolve("/")}>home page</a>.
-    </p>
-  </div>
+  {#if filtered}
+    <div
+      class="rounded-lg px-5 py-10 text-center ring-1 ring-hairline ring-inset"
+    >
+      <h2 class="mb-1.5 text-xl font-medium">Nothing matches those filters</h2>
+      <p class="text-muted-foreground mx-auto mb-4 max-w-[40ch]">
+        Try fewer filters, or clear them to see everything.
+      </p>
+      <Button variant="outline" onclick={clearAll}>Clear filters</Button>
+    </div>
+  {:else}
+    <div
+      class="rounded-lg px-5 py-10 text-center ring-1 ring-hairline ring-inset"
+    >
+      <h2 class="mb-1.5 text-xl font-medium">Nothing saved yet</h2>
+      <p class="text-muted-foreground mx-auto mb-4 max-w-[40ch]">
+        Save a link and it lands here, ready to read without the clutter.
+      </p>
+      <Button onclick={() => (captureOpen = true)}>Save a link</Button>
+    </div>
+  {/if}
 {:else}
   <CardGrid>
     {#each data.page.items as a, i (a.id)}
@@ -206,87 +206,36 @@
       <div use:reveal={{ delay: Math.min(i, 8) * 40 }}>
         <ArticleCard
           {article}
+          manualTags={data.manualTags[article.id] ?? []}
           collections={data.facets.collections}
-          onAddToCollection={addToCollection}
-          onArchive={archiveArticle}
-          onUnarchive={unarchiveArticle}
-          onDelete={handleDelete}
+          {...cardActions}
         />
       </div>
     {/each}
   </CardGrid>
 
   {#if data.page.totalItems > data.page.perPage}
-    <nav class="pager" aria-label="library pagination">
-      <button
+    <nav
+      class="my-6 flex items-center justify-center gap-4 text-sm"
+      aria-label="Library pagination"
+    >
+      <Button
+        variant="outline"
+        size="sm"
         disabled={data.page.page <= 1}
-        onclick={() => patch({ page: data.page.page - 1 })}>← prev</button
+        onclick={() => patch({ page: data.page.page - 1 })}>Previous</Button
       >
-      <span
-        >page {data.page.page} of {Math.max(
-          1,
-          Math.ceil(data.page.totalItems / data.page.perPage),
-        )}</span
+      <span class="text-muted-foreground tabular-nums"
+        >Page {data.page.page} of {pageCount}</span
       >
-      <button
-        disabled={data.page.page * data.page.perPage >= data.page.totalItems}
-        onclick={() => patch({ page: data.page.page + 1 })}>next →</button
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={data.page.page >= pageCount}
+        onclick={() => patch({ page: data.page.page + 1 })}>Next</Button
       >
     </nav>
   {/if}
 {/if}
 
-<style>
-  .empty {
-    text-align: center;
-    padding: var(--space-7) var(--space-4);
-    background: var(--color-surface);
-    border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-sm);
-    position: relative;
-    overflow: hidden;
-  }
-  .empty p {
-    font-family: var(--font-ui);
-    color: var(--color-text-muted);
-  }
-  .empty a,
-  .link {
-    color: var(--color-accent);
-  }
-  .link {
-    background: none;
-    border: none;
-    cursor: pointer;
-    font: inherit;
-    padding: 0;
-  }
-  .article-error {
-    margin: 0 0 var(--space-3);
-    font-size: var(--text-sm);
-    color: var(--color-accent);
-  }
-  .pager {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-4);
-    margin: var(--space-6) 0;
-    font-family: var(--font-ui);
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-  .pager button {
-    background: none;
-    border: none;
-    cursor: pointer;
-    font: inherit;
-    color: var(--color-accent);
-    padding: 0;
-  }
-  .pager button:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-    color: var(--color-text-muted);
-  }
-</style>
+<CaptureSheet open={captureOpen} onClose={() => (captureOpen = false)} />

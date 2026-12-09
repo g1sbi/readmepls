@@ -1,6 +1,9 @@
 <script lang="ts">
   import type { LibraryParams, Sort } from "@readmepls/types";
-  import { SlidersHorizontal } from "@lucide/svelte";
+  import { SlidersHorizontal, ChevronDown } from "@lucide/svelte";
+  import { activeFilterCount } from "$lib/library/active-count.js";
+  import { Button } from "$lib/components/ui/button/index.js";
+  import * as DropdownMenu from "$lib/components/ui/dropdown-menu";
 
   let {
     params,
@@ -14,98 +17,87 @@
     onOpenFilters: () => void;
   } = $props();
 
-  const SORT_LABELS: { value: Sort; label: string }[] = [
-    { value: "-created", label: "newest saved" },
-    { value: "created", label: "oldest saved" },
-    { value: "-published", label: "recently published" },
-    { value: "-read_time", label: "longest" },
-    { value: "read_time", label: "shortest" },
-    { value: "-updated", label: "recently read" },
-    { value: "title", label: "title a–z" },
-    { value: "relevance", label: "relevance" },
+  const SORT_ORDER: Sort[] = [
+    "-created",
+    "created",
+    "-published",
+    "-read_time",
+    "read_time",
+    "-updated",
+    "title",
+    "relevance",
   ];
+  const SORT_LABELS: Record<Sort, string> = {
+    "-created": "Newest saved",
+    created: "Oldest saved",
+    "-published": "Recently published",
+    "-read_time": "Longest",
+    read_time: "Shortest",
+    "-updated": "Recently read",
+    title: "Title A–Z",
+    relevance: "Relevance",
+  };
+
+  const sorts = $derived(
+    SORT_ORDER.filter((v) => v !== "relevance" || params.q).map((value) => ({
+      value,
+      label: SORT_LABELS[value],
+    })),
+  );
+  const currentLabel = $derived(SORT_LABELS[params.sort] ?? "Sort");
+
+  const activeCount = $derived(activeFilterCount(params));
 </script>
 
-<div class="toolbar">
-  <button class="filters-btn" onclick={onOpenFilters}>
-    <SlidersHorizontal class="icon-sm" aria-hidden="true" /> filters
-  </button>
-  <label class="sort">
-    <span class="sr-only">sort</span>
-    <select
-      aria-label="sort"
-      value={params.sort}
-      onchange={(e) => onSort(e.currentTarget.value as Sort)}
-    >
-      {#each SORT_LABELS as s (s.value)}
-        {#if s.value !== "relevance" || params.q}
-          <option value={s.value}>{s.label}</option>
-        {/if}
-      {/each}
-    </select>
-  </label>
-  <span class="count">{total} article{total === 1 ? "" : "s"}</span>
+<!-- Filters + sort share a row at any width; the count takes its own line on
+     phones and floats right from `sm`. -->
+<div class="mb-3 flex flex-wrap items-center gap-2">
+  <Button variant="outline" size="sm" onclick={onOpenFilters}>
+    <SlidersHorizontal aria-hidden="true" />
+    Filters
+    {#if activeCount > 0}
+      <span class="text-muted-foreground tabular-nums">{activeCount}</span>
+    {/if}
+  </Button>
+
+  <DropdownMenu.Root>
+    <DropdownMenu.Trigger>
+      {#snippet child({ props })}
+        <Button
+          {...props}
+          variant="outline"
+          size="sm"
+          aria-label={`Sort: ${currentLabel}`}
+        >
+          {currentLabel}
+          <ChevronDown aria-hidden="true" />
+        </Button>
+      {/snippet}
+    </DropdownMenu.Trigger>
+    <DropdownMenu.Content align="start">
+      <DropdownMenu.RadioGroup
+        value={params.sort}
+        onValueChange={(v) => onSort(v as Sort)}
+      >
+        {#each sorts as s (s.value)}
+          <DropdownMenu.RadioItem
+            value={s.value}
+            closeOnSelect
+            class="group/sort pl-6 [&_[data-slot=dropdown-menu-radio-item-indicator]]:hidden"
+          >
+            <span
+              aria-hidden="true"
+              class="absolute left-2 size-2 rounded-full group-data-[state=checked]/sort:bg-marker"
+            ></span>
+            {s.label}
+          </DropdownMenu.RadioItem>
+        {/each}
+      </DropdownMenu.RadioGroup>
+    </DropdownMenu.Content>
+  </DropdownMenu.Root>
+
+  <span
+    class="text-muted-foreground w-full text-sm tabular-nums sm:ml-auto sm:w-auto"
+    >{total} article{total === 1 ? "" : "s"}</span
+  >
 </div>
-
-<style>
-  .toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    align-items: center;
-    margin: 0 0 var(--space-4);
-  }
-  .filters-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    cursor: pointer;
-    font-family: var(--font-ui);
-    color: var(--color-text);
-  }
-  .filters-btn:hover {
-    border-color: var(--color-accent);
-    color: var(--color-accent);
-  }
-  select {
-    padding: 0.5rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    font-family: var(--font-ui);
-    color: var(--color-text);
-  }
-  .count {
-    font-family: var(--font-ui);
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-    margin-left: auto;
-  }
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
-
-  @media (max-width: 640px) {
-    .filters-btn {
-      order: 2;
-      min-height: 44px;
-    }
-    .sort {
-      order: 3;
-    }
-    select {
-      min-height: 44px;
-    }
-    .count {
-      order: 4;
-    }
-  }
-</style>

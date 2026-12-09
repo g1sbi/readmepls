@@ -1,36 +1,43 @@
 import { describe, it, expect, vi } from "vitest";
 
-const { fetchLibraryPage, fetchFacetOptions, hybridSearchIds } = vi.hoisted(
-  () => {
-    return {
-      fetchLibraryPage: vi.fn(
-        async (
-          _pb: unknown,
-          _params: unknown,
-          _now: Date,
-          _resolve: (pb: unknown, q: string) => unknown,
-        ) => ({
-          items: [],
-          totalItems: 7,
-          page: 1,
-          perPage: 24,
-        }),
-      ),
-      fetchFacetOptions: vi.fn(async () => ({
-        tags: [],
-        collections: [],
-        options: { sources: [], languages: [], authors: [] },
-      })),
-      hybridSearchIds: vi.fn(async () => []),
-    };
-  },
-);
+const {
+  fetchLibraryPage,
+  fetchFacetOptions,
+  hybridSearchIds,
+  loadManualTagsByArticle,
+} = vi.hoisted(() => {
+  return {
+    loadManualTagsByArticle: vi.fn(async (_pb: unknown, ids: string[]) =>
+      Object.fromEntries(ids.map((id) => [id, [`tag-${id}`]])),
+    ),
+    fetchLibraryPage: vi.fn(
+      async (
+        _pb: unknown,
+        _params: unknown,
+        _now: Date,
+        _resolve: (pb: unknown, q: string) => unknown,
+      ) => ({
+        items: [],
+        totalItems: 7,
+        page: 1,
+        perPage: 24,
+      }),
+    ),
+    fetchFacetOptions: vi.fn(async () => ({
+      tags: [],
+      collections: [],
+      options: { sources: [], languages: [], authors: [] },
+    })),
+    hybridSearchIds: vi.fn(async () => []),
+  };
+});
 
 vi.mock("@readmepls/core", async (orig) => ({
   ...(await orig<typeof import("@readmepls/core")>()),
   fetchLibraryPage,
   fetchFacetOptions,
 }));
+vi.mock("$lib/tags/actions.js", () => ({ loadManualTagsByArticle }));
 vi.mock("$lib/server/semantic-search", () => ({ hybridSearchIds }));
 
 import { load } from "./+page.server.js";
@@ -75,5 +82,45 @@ describe("library load", () => {
     if (!resolver) throw new Error("fetchLibraryPage was not given a resolver");
     await resolver(locals.pb, "rust");
     expect(hybridSearchIds).toHaveBeenCalledWith(locals.pb, "rust", "u1");
+  });
+
+  it("returns manual tags for the page's articles from one call", async () => {
+    loadManualTagsByArticle.mockClear();
+    fetchLibraryPage.mockResolvedValueOnce({
+      items: [{ id: "a1" }, { id: "a2" }] as never[],
+      totalItems: 2,
+      page: 1,
+      perPage: 24,
+    });
+    const locals = { pb: { authStore: { model: null } } };
+    const data = await loadData({
+      url: new URL("http://x/library"),
+      locals,
+    });
+    expect(loadManualTagsByArticle).toHaveBeenCalledTimes(1);
+    expect(loadManualTagsByArticle).toHaveBeenCalledWith(locals.pb, [
+      "a1",
+      "a2",
+    ]);
+    expect(data.manualTags).toEqual({ a1: ["tag-a1"], a2: ["tag-a2"] });
+  });
+
+  it("logs and returns empty manualTags when the tag load fails", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    fetchLibraryPage.mockResolvedValueOnce({
+      items: [{ id: "a1" }] as never[],
+      totalItems: 1,
+      page: 1,
+      perPage: 24,
+    });
+    loadManualTagsByArticle.mockRejectedValueOnce(new Error("boom"));
+    const data = await loadData({
+      url: new URL("http://x/library"),
+      locals: { pb: { authStore: { model: null } } },
+    });
+    expect(data.manualTags).toEqual({});
+    expect(data.page.totalItems).toBe(1);
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
   });
 });

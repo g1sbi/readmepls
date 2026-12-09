@@ -11,12 +11,15 @@ import {
 import { page } from "../../__mocks__/app-stores.js";
 import { LibraryParams } from "@readmepls/types";
 
-const { del, collectionCreate, invalidateAll, goto } = vi.hoisted(() => ({
-  del: vi.fn().mockResolvedValue(undefined),
-  collectionCreate: vi.fn().mockResolvedValue(undefined),
-  invalidateAll: vi.fn(),
-  goto: vi.fn(),
-}));
+const { del, collectionCreate, invalidateAll, goto, retry, articleUpdate } =
+  vi.hoisted(() => ({
+    articleUpdate: vi.fn().mockResolvedValue({}),
+    retry: vi.fn().mockResolvedValue(true),
+    del: vi.fn().mockResolvedValue(undefined),
+    collectionCreate: vi.fn().mockResolvedValue(undefined),
+    invalidateAll: vi.fn(),
+    goto: vi.fn(),
+  }));
 
 vi.mock("$lib/pb.js", () => ({
   browserPb: () => ({
@@ -24,7 +27,7 @@ vi.mock("$lib/pb.js", () => ({
     filter: (s: string) => s,
     collection: (name: string) => ({
       subscribe: vi.fn().mockResolvedValue(() => {}),
-      update: vi.fn(),
+      update: name === "articles" ? articleUpdate : vi.fn(),
       create: name === "collections" ? collectionCreate : vi.fn(),
       delete: vi.fn(),
       getFirstListItem: vi.fn(),
@@ -33,6 +36,9 @@ vi.mock("$lib/pb.js", () => ({
 }));
 vi.mock("$lib/article/delete.js", () => ({
   deleteArticle: (_pb: unknown, id: string) => del(id),
+}));
+vi.mock("$lib/article/retry.js", () => ({
+  retryArticle: (_f: unknown, id: string) => retry(id),
 }));
 vi.mock("$app/navigation", () => ({ goto, invalidateAll }));
 
@@ -50,6 +56,7 @@ const article = {
 const data = {
   params: LibraryParams.parse({}),
   page: { items: [article], totalItems: 1, page: 1, perPage: 24 },
+  manualTags: { a1: ["zebra"] } as Record<string, string[]>,
   facets: {
     tags: [],
     collections: [
@@ -77,12 +84,12 @@ beforeEach(() => {
 
 async function deleteViaMenu() {
   await fireEvent.click(
-    screen.getByRole("button", { name: "article actions" }),
+    screen.getByRole("button", { name: "Article actions" }),
   );
   await fireEvent.click(
     await screen.findByRole("menuitem", { name: /delete/i }),
   );
-  await fireEvent.click(screen.getByRole("button", { name: "delete" }));
+  await fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 }
 
 describe("library page", () => {
@@ -113,19 +120,34 @@ describe("library page", () => {
     await deleteViaMenu();
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "couldn't delete that. try again.",
+        "Couldn't delete that. Try again.",
       ),
     );
     expect(screen.getByText("Hello")).toBeInTheDocument();
   });
 
+  it("shows an error when archive fails", async () => {
+    articleUpdate.mockRejectedValueOnce(new Error("forbidden"));
+    render(Library, { data } as never);
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Article actions" }),
+    );
+    await fireEvent.click(
+      await screen.findByRole("menuitem", { name: /^Archive$/ }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Couldn't archive that. Try again.",
+      ),
+    );
+    expect(invalidateAll).not.toHaveBeenCalled();
+  });
+
   it("manages collections from within the filter drawer", async () => {
     render(Library, { data } as never);
-    await fireEvent.click(screen.getByRole("button", { name: /filters/i }));
+    await fireEvent.click(screen.getByRole("button", { name: /^filters/i }));
     // The collections filter fieldset and the CollectionsPanel management section
     // both render inside the drawer — this is the CollectionsPanel management row.
-    // Scoped to the dialog since the library page's folder strip (above the
-    // toolbar) also renders a "reading list" link outside the drawer.
     const drawer = within(screen.getByRole("dialog"));
     expect(drawer.getByRole("link", { name: /reading list/i })).toHaveAttribute(
       "href",
@@ -156,7 +178,7 @@ describe("library page", () => {
     const boom = new Error("boom");
     collectionCreate.mockRejectedValueOnce(boom);
     render(Library, { data } as never);
-    await fireEvent.click(screen.getByRole("button", { name: /filters/i }));
+    await fireEvent.click(screen.getByRole("button", { name: /^filters/i }));
     const drawer = within(screen.getByRole("dialog"));
     await fireEvent.click(
       drawer.getByRole("button", { name: /new collection/i }),
@@ -187,30 +209,73 @@ describe("library page", () => {
       page: { items: [article], totalItems: 48, page: 1, perPage: 24 },
     };
     render(Library, { data: multiPageData } as never);
-    expect(screen.getByText("page 1 of 2")).toBeInTheDocument();
+    expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
 
-    await fireEvent.click(screen.getByRole("button", { name: "next →" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(goto).toHaveBeenCalledWith("/library?page=2", expect.anything());
   });
 
-  it("renders a folder strip linking to each collection", () => {
+  it("has no collections section or folder strip", () => {
     render(Library, { data } as never);
-    const link = screen.getByRole("link", { name: /reading list/i });
-    expect(link).toHaveAttribute("href", "/collections/reading-list");
+    expect(screen.queryByRole("heading", { name: /collections/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /reading list/i })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /new collection/i }),
+    ).toBeNull();
   });
 
-  it("keeps the collections section with a create control when there are none", () => {
+  it("gives each card its article's manual tags", () => {
+    render(Library, { data } as never);
+    expect(screen.getByText("zebra")).toBeInTheDocument();
+  });
+
+  it("a failed card's Retry calls retryArticle with the article id", async () => {
+    const failed = {
+      ...article,
+      expand: {
+        content: {
+          extract_status: "failed",
+          title: "Broken",
+          failure_reason: "timed out",
+          ai_tags_json: [],
+        },
+      },
+    };
     render(Library, {
-      data: { ...data, facets: { ...data.facets, collections: [] } },
+      data: { ...data, page: { ...data.page, items: [failed] } },
     } as never);
-    // No collection tile links...
-    expect(screen.queryByRole("link", { name: /reading list/i })).toBeNull();
-    // ...but the always-present section header and create affordance remain.
+    await fireEvent.click(screen.getByRole("button", { name: /retry/i }));
+    expect(retry).toHaveBeenCalledWith("a1");
+  });
+
+  it("explains an empty result set and clears filters", async () => {
+    render(Library, {
+      data: {
+        ...data,
+        params: { ...data.params, read: ["unread"] },
+        page: { ...data.page, items: [], totalItems: 0 },
+      },
+    } as never);
     expect(
-      screen.getByRole("heading", { name: /collections/i }),
+      screen.getByText("Nothing matches those filters"),
     ).toBeInTheDocument();
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Clear filters" }),
+    );
+    expect(goto).toHaveBeenCalled();
+  });
+
+  it("invites the first save when the library is empty", () => {
+    render(Library, {
+      data: {
+        ...data,
+        page: { ...data.page, items: [], totalItems: 0 },
+      },
+    } as never);
+    expect(screen.getByText("Nothing saved yet")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /new collection/i }),
-    ).toBeInTheDocument();
+      screen.getAllByRole("button", { name: "Save a link" }).length,
+    ).toBeGreaterThan(1);
   });
 });

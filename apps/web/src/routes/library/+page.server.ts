@@ -5,6 +5,7 @@ import {
   fetchFacetOptions,
 } from "@readmepls/core";
 import { hybridSearchIds } from "$lib/server/semantic-search";
+import { loadManualTagsByArticle } from "$lib/tags/actions.js";
 import type PocketBase from "pocketbase";
 
 export const load: PageServerLoad = async ({ url, locals }) => {
@@ -22,5 +23,16 @@ export const load: PageServerLoad = async ({ url, locals }) => {
     fetchLibraryPage(locals.pb, params, new Date(), resolver),
     fetchFacetOptions(locals.pb),
   ]);
-  return { params, page, facets };
+
+  // Card tag lines are a nicety: a failed tag load must not take the page down.
+  let manualTags: Record<string, string[]> = {};
+  try {
+    manualTags = await loadManualTagsByArticle(
+      locals.pb,
+      page.items.map((i) => i.id),
+    );
+  } catch (err) {
+    console.error("library: manual tag load failed", err);
+  }
+  return { params, page, facets, manualTags };
 };
