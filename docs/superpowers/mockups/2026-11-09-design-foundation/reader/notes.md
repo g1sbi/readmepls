@@ -9,15 +9,15 @@ colors match the build. All the reader-specific CSS is the proposal.
 
 ## Type, per breakpoint
 
-| | Phone <640 | Tablet 640–1023 | Desktop ≥1024 |
-|---|---|---|---|
-| Body | 1.0625rem (17px) | 1.125rem (18px) | 1.1875rem (19px) |
-| Leading | 1.6 | 1.62 | 1.64 |
-| Measure | full width, 1.25rem gutters (~40–44 ch, measured 41) | 36rem (~60 ch) | 38rem (~65 ch) |
-| h1 | 2.125rem | 2.5rem | 2.875rem |
-| h2 | 1.4375rem | 1.625rem | 1.75rem |
-| h3 | 1.1875rem | 1.25rem | 1.3125rem |
-| h4 | 1rem Bold | 1.0625rem Bold | 1.0625rem Bold |
+|         | Phone <640                                           | Tablet 640–1023 | Desktop ≥1024    |
+| ------- | ---------------------------------------------------- | --------------- | ---------------- |
+| Body    | 1.0625rem (17px)                                     | 1.125rem (18px) | 1.1875rem (19px) |
+| Leading | 1.6                                                  | 1.62            | 1.64             |
+| Measure | full width, 1.25rem gutters (~40–44 ch, measured 41) | 36rem (~60 ch)  | 38rem (~65 ch)   |
+| h1      | 2.125rem                                             | 2.5rem          | 2.875rem         |
+| h2      | 1.4375rem                                            | 1.625rem        | 1.75rem          |
+| h3      | 1.1875rem                                            | 1.25rem         | 1.3125rem        |
+| h4      | 1rem Bold                                            | 1.0625rem Bold  | 1.0625rem Bold   |
 
 - **Headings:** Ronzino Medium. Tracking is h1 −0.045em, h2 −0.03em, h3
   −0.02em. The h4 is body size in Bold, so four levels stay distinct without

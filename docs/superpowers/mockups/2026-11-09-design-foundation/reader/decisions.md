@@ -1,4 +1,5 @@
 # Plan 4 owner decisions (2026-11-09)
+
 - A2: desktop article actions in header "⋯"; tags in article meta.
 - B1: phone bar = Chapters · Highlights · More.
 - C2: failed/partial extraction shows existing failure_reason + Retry + Open original; partial = quiet notice.
