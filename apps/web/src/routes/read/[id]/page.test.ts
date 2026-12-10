@@ -76,6 +76,7 @@ const articleUpdate = vi.fn().mockResolvedValue({});
 const articleDelete = vi.fn().mockResolvedValue(undefined);
 const usersUpdate = vi.fn().mockResolvedValue({});
 const collectionItemCreate = vi.fn().mockResolvedValue({ id: "ci1" });
+const collectionItemList = vi.fn().mockResolvedValue([]);
 const highlightsList = vi.fn().mockResolvedValue([]);
 
 vi.mock("$lib/pb.js", () => ({
@@ -98,7 +99,10 @@ vi.mock("$lib/pb.js", () => ({
         };
       }
       if (name === "collection_items") {
-        return { create: collectionItemCreate };
+        return {
+          create: collectionItemCreate,
+          getFullList: collectionItemList,
+        };
       }
       if (name === "highlights") {
         return {
@@ -326,6 +330,27 @@ describe("reader page — delete error path", () => {
     await waitFor(() => expect(collectionItemCreate).toHaveBeenCalled());
     // The sidebar's collection counts come from the root layout load.
     await waitFor(() => expect(invalidateAll).toHaveBeenCalled());
+  });
+
+  it("marks the collections the article is in, and adds the new one after adding", async () => {
+    collectionItemList.mockResolvedValueOnce([]);
+    render(ReaderPage);
+    await waitFor(() =>
+      expect(screen.getByText("Test Article")).toBeInTheDocument(),
+    );
+    expect(collectionItemList).toHaveBeenCalledTimes(1);
+    await fireEvent.click(screen.getByText("More"));
+    const physics = await screen.findByRole("button", { name: /physics/ });
+    expect(physics).not.toHaveTextContent("Already added");
+    await fireEvent.click(physics);
+    await waitFor(() => expect(collectionItemCreate).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /physics/ })).toHaveTextContent(
+        "Already added",
+      ),
+    );
+    // Known locally after the add; no refetch.
+    expect(collectionItemList).toHaveBeenCalledTimes(1);
   });
 
   it("does not flush a progress write on teardown after a successful delete", async () => {

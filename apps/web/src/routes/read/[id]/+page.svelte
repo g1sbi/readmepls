@@ -1,5 +1,6 @@
 <script lang="ts">
   import { deleteArticleMessage } from "$lib/article/delete-copy.js";
+  import { loadMembership } from "$lib/collections/membership.js";
   import { onMount, onDestroy, getContext, tick } from "svelte";
   import { page } from "$app/stores";
   import { browserPb } from "$lib/pb.js";
@@ -68,6 +69,8 @@
   );
 
   const pb = browserPb();
+  // Collections this article is in: loaded once, then kept current locally.
+  let memberOf = $state(new Set<string>());
   const tagsCtl = new ArticleTagsController(pb);
   let tagsSheetOpen = $state(false);
 
@@ -470,6 +473,7 @@
     window.addEventListener("resize", measureMap, { passive: true });
     document.addEventListener("selectionchange", onSelectionChange);
     document.addEventListener("visibilitychange", onVisibilityChange);
+    void loadMembership(pb, id).then((m) => (memberOf = m));
     await loadHighlights(id);
     await tagsCtl.load(id);
   });
@@ -509,6 +513,7 @@
       article: $page.params.id,
       order: 0,
     });
+    memberOf = new Set([...memberOf, collectionId]);
     // Refresh the shell's collection counts (root layout load).
     await invalidateAll();
   }
@@ -544,6 +549,7 @@
   <ReaderActionsMenu
     collections={navCollections}
     {originalUrl}
+    {memberOf}
     onAddToCollection={addToCollection}
     onShare={failed ? undefined : () => (shareOpen = true)}
     onArchive={archive}
@@ -737,6 +743,7 @@
       activeSheet = null;
       tagsSheetOpen = true;
     }}
+    {memberOf}
     onAddToCollection={addToCollection}
     onShare={failed
       ? undefined

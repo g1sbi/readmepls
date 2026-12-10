@@ -15,7 +15,9 @@
     ArchiveRestore,
     FolderPlus,
     ExternalLink,
+    Check,
   } from "@lucide/svelte";
+  import { loadMembership } from "$lib/collections/membership.js";
   import { cn } from "$lib/utils.js";
   import { displayReason } from "$lib/article/failure-reason.js";
   import { deleteArticleMessage } from "$lib/article/delete-copy.js";
@@ -74,6 +76,13 @@
   let confirming = $state(false);
 
   const pb = browserPb();
+  // Collections this article is already in, fetched each time the menu opens
+  // (cards are many; most menus are never opened).
+  let memberOf = $state(new Set<string>());
+  function onMenuOpenChange(open: boolean) {
+    if (!open || !onAddToCollection) return;
+    void loadMembership(pb, article.id).then((m) => (memberOf = m));
+  }
   const content = $derived(article.expand?.content ?? null);
   const cardState = $derived(deriveCardState(content));
   const source = $derived(sourceView(pb, content));
@@ -215,7 +224,7 @@
 
   {#if hasMenu}
     <div class="absolute top-2.5 right-2 z-3">
-      <DropdownMenu.Root>
+      <DropdownMenu.Root onOpenChange={onMenuOpenChange}>
         <DropdownMenu.Trigger>
           {#snippet child({ props })}
             <Button
@@ -246,11 +255,22 @@
             <DropdownMenu.Label>Add to collection</DropdownMenu.Label>
             {#if collections && collections.length > 0}
               {#each collections as c (c.id)}
+                {@const isMember = memberOf.has(c.id)}
                 <DropdownMenu.Item
-                  onSelect={() => onAddToCollection?.(article.id, c.id)}
+                  onSelect={() => {
+                    if (!isMember) onAddToCollection?.(article.id, c.id);
+                  }}
                 >
                   <FolderPlus class="icon-sm" aria-hidden="true" />
                   {c.name}
+                  {#if isMember}
+                    <Check
+                      class="icon-sm ml-auto"
+                      aria-hidden="true"
+                      data-member-check
+                    />
+                    <span class="sr-only">Already added</span>
+                  {/if}
                 </DropdownMenu.Item>
               {/each}
             {:else}

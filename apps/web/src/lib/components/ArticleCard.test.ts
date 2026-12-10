@@ -13,6 +13,11 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ArticleCard from "./ArticleCard.svelte";
 
+const membership = vi.hoisted(() => ({
+  loadMembership: vi.fn(async () => new Set<string>()),
+}));
+vi.mock("$lib/collections/membership.js", () => membership);
+
 const article = (content: unknown, extra: Record<string, unknown> = {}) => ({
   id: "a1",
   url: "https://example.com/p",
@@ -94,6 +99,55 @@ describe("ArticleCard", () => {
     await fireEvent.click(
       screen.getByRole("menuitem", { name: /read later/i }),
     );
+    expect(onAddToCollection).toHaveBeenCalledWith("a1", "c1");
+  });
+
+  it("checks the collections the article is already in, fetched when the menu opens", async () => {
+    membership.loadMembership.mockReset();
+    membership.loadMembership.mockResolvedValue(new Set(["c1"]));
+    const onAddToCollection = vi.fn();
+    render(ArticleCard, {
+      article: ready(),
+      collections: [
+        { id: "c1", name: "Read later" },
+        { id: "c2", name: "Physics" },
+      ],
+      onAddToCollection,
+    });
+    expect(membership.loadMembership).not.toHaveBeenCalled();
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Article actions" }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("menuitem", { name: /read later/i }),
+      ).toHaveTextContent("Already added"),
+    );
+    expect(membership.loadMembership).toHaveBeenCalledWith(
+      expect.anything(),
+      "a1",
+    );
+    await fireEvent.click(
+      screen.getByRole("menuitem", { name: /read later/i }),
+    );
+    expect(onAddToCollection).not.toHaveBeenCalled();
+  });
+
+  it("still adds when membership can't be loaded", async () => {
+    membership.loadMembership.mockReset();
+    membership.loadMembership.mockResolvedValue(new Set());
+    const onAddToCollection = vi.fn();
+    render(ArticleCard, {
+      article: ready(),
+      collections: [{ id: "c1", name: "Read later" }],
+      onAddToCollection,
+    });
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Article actions" }),
+    );
+    const item = await screen.findByRole("menuitem", { name: /read later/i });
+    expect(item).not.toHaveTextContent("Already added");
+    await fireEvent.click(item);
     expect(onAddToCollection).toHaveBeenCalledWith("a1", "c1");
   });
 

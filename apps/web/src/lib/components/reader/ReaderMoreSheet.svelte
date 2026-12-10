@@ -8,11 +8,13 @@
     Trash2,
     Tag,
     Share2,
+    Check,
   } from "@lucide/svelte";
   import type { CollectionSummary } from "$lib/collections/types.js";
 
   let {
     collections,
+    memberOf,
     originalUrl,
     tagNames,
     onOpenTags,
@@ -24,6 +26,8 @@
     onClose,
   }: {
     collections: CollectionSummary[];
+    // Collections the article is already in: checked, and not added again.
+    memberOf: Set<string>;
     originalUrl: string | null;
     tagNames: string[];
     onOpenTags: () => void;
@@ -55,11 +59,21 @@
   <h3 class="section">Add to collection</h3>
   <ul class="rows">
     {#each collections as c (c.id)}
+      {@const isMember = memberOf.has(c.id)}
       <li>
-        <button data-testid="more-row" onclick={() => onAddToCollection(c.id)}>
+        <button
+          data-testid="more-row"
+          onclick={() => {
+            if (!isMember) onAddToCollection(c.id);
+          }}
+        >
           <Folder class="icon-md" aria-hidden="true" />
           {c.name}
           <span class="count">{c.count}</span>
+          {#if isMember}
+            <Check class="icon-md" aria-hidden="true" data-member-check />
+            <span class="sr-only">Already added</span>
+          {/if}
         </button>
       </li>
     {:else}

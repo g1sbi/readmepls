@@ -12,6 +12,7 @@ const text = (el: Element) =>
 
 const props = (over: Record<string, unknown> = {}) => ({
   collections,
+  memberOf: new Set<string>(),
   originalUrl: "https://example.com/p",
   tagNames: ["optics"],
   onOpenTags: vi.fn(),
@@ -88,5 +89,22 @@ describe("ReaderMoreSheet", () => {
     render(ReaderMoreSheet, props({ onShare }));
     await fireEvent.click(await screen.findByRole("button", { name: "Share" }));
     expect(onShare).toHaveBeenCalled();
+  });
+
+  it("marks the collections the article is already in, and won't add it twice", async () => {
+    const onAddToCollection = vi.fn();
+    render(
+      ReaderMoreSheet,
+      props({ memberOf: new Set(["c1"]), onAddToCollection }),
+    );
+    const recipes = screen.getByRole("button", { name: /recipes/i });
+    expect(recipes).toHaveTextContent("Already added");
+    expect(recipes.querySelector("[data-member-check]")).not.toBeNull();
+    await fireEvent.click(recipes);
+    expect(onAddToCollection).not.toHaveBeenCalled();
+    const physics = screen.getByRole("button", { name: /physics/i });
+    expect(physics).not.toHaveTextContent("Already added");
+    await fireEvent.click(physics);
+    expect(onAddToCollection).toHaveBeenCalledWith("c2");
   });
 });

@@ -8,11 +8,13 @@
     Archive,
     Share2,
     Trash2,
+    Check,
   } from "@lucide/svelte";
   import type { CollectionSummary } from "$lib/collections/types.js";
 
   let {
     collections,
+    memberOf,
     originalUrl,
     onAddToCollection,
     onShare,
@@ -20,6 +22,8 @@
     onDelete,
   }: {
     collections: CollectionSummary[];
+    // Collections the article is already in: checked, and not added again.
+    memberOf: Set<string>;
     originalUrl: string | null;
     onAddToCollection: (id: string) => void;
     // Absent when the article can't be shared (e.g. extraction failed).
@@ -46,12 +50,21 @@
     <DropdownMenu.Group>
       <DropdownMenu.GroupHeading>Add to collection</DropdownMenu.GroupHeading>
       {#each collections as c (c.id)}
-        <DropdownMenu.Item onSelect={() => onAddToCollection(c.id)}>
+        {@const isMember = memberOf.has(c.id)}
+        <DropdownMenu.Item
+          onSelect={() => {
+            if (!isMember) onAddToCollection(c.id);
+          }}
+        >
           <Folder class="icon-sm" aria-hidden="true" />
           {c.name}
           <span class="text-muted-foreground ml-auto text-xs tabular-nums"
             >{c.count}</span
           >
+          {#if isMember}
+            <Check class="icon-sm" aria-hidden="true" data-member-check />
+            <span class="sr-only">Already added</span>
+          {/if}
         </DropdownMenu.Item>
       {:else}
         <p class="text-muted-foreground px-3 py-2 text-sm">

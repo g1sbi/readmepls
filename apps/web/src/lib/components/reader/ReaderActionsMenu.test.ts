@@ -9,6 +9,7 @@ const collections = [
 
 const props = (over: Record<string, unknown> = {}) => ({
   collections,
+  memberOf: new Set<string>(),
   originalUrl: "https://example.com/p",
   onAddToCollection: vi.fn(),
   onShare: vi.fn(),
@@ -90,5 +91,32 @@ describe("ReaderActionsMenu", () => {
     expect(
       screen.queryByRole("menuitem", { name: "Open original" }),
     ).toBeNull();
+  });
+
+  it("marks the collections the article is already in, and won't add it twice", async () => {
+    const onAddToCollection = vi.fn();
+    render(
+      ReaderActionsMenu,
+      props({ memberOf: new Set(["c1"]), onAddToCollection }),
+    );
+    await open();
+    const recipes = screen.getByRole("menuitem", { name: /recipes/i });
+    expect(recipes).toHaveTextContent("Already added");
+    expect(recipes.querySelector("[data-member-check]")).not.toBeNull();
+    await fireEvent.click(recipes);
+    expect(onAddToCollection).not.toHaveBeenCalled();
+  });
+
+  it("adds to a collection the article isn't in", async () => {
+    const onAddToCollection = vi.fn();
+    render(
+      ReaderActionsMenu,
+      props({ memberOf: new Set(["c1"]), onAddToCollection }),
+    );
+    await open();
+    const physics = screen.getByRole("menuitem", { name: /physics/i });
+    expect(physics).not.toHaveTextContent("Already added");
+    await fireEvent.click(physics);
+    expect(onAddToCollection).toHaveBeenCalledWith("c2");
   });
 });
