@@ -3,14 +3,25 @@ import { render, screen, waitFor, fireEvent } from "@testing-library/svelte";
 
 // Home page constructs a PocketBase client and subscribes on mount; stub it so
 // the component renders without touching the network.
-const { getList, subscribe, deleteArticle, archiveArticle, loadTags } =
-  vi.hoisted(() => ({
-    getList: vi.fn(),
-    subscribe: vi.fn(),
-    deleteArticle: vi.fn(),
-    archiveArticle: vi.fn(),
-    loadTags: vi.fn(),
-  }));
+const {
+  getList,
+  subscribe,
+  deleteArticle,
+  archiveArticle,
+  loadTags,
+  statsLoad,
+  pickLoad,
+  contLoad,
+} = vi.hoisted(() => ({
+  getList: vi.fn(),
+  subscribe: vi.fn(),
+  deleteArticle: vi.fn(),
+  archiveArticle: vi.fn(),
+  loadTags: vi.fn(),
+  statsLoad: vi.fn(),
+  pickLoad: vi.fn(),
+  contLoad: vi.fn(),
+}));
 vi.mock("$lib/pb.js", () => ({
   browserPb: () => ({
     filter: (q: string, p: Record<string, string> = {}) =>
@@ -19,8 +30,39 @@ vi.mock("$lib/pb.js", () => ({
       getList,
       subscribe,
     }),
+    files: { getUrl: () => "" },
   }),
 }));
+// Home's stats and modules load through their own seams: the loaders are
+// unit-tested in lib/home; here they are spies, rendered by the real
+// components.
+vi.mock("$lib/home/load.js", () => ({ loadHomeStats: statsLoad }));
+vi.mock("$lib/home/registry.js", async () => {
+  const HomeSpotlight = (
+    await import("$lib/components/home/HomeSpotlight.svelte")
+  ).default;
+  const ContinueReading = (
+    await import("$lib/components/home/ContinueReading.svelte")
+  ).default;
+  return {
+    HOME_MODULES: [
+      { id: "pick", slot: "feature", load: pickLoad, component: HomeSpotlight },
+      {
+        id: "continue",
+        slot: "side",
+        load: contLoad,
+        component: ContinueReading,
+      },
+    ],
+  };
+});
+
+const ZERO_STATS = { inProgress: 0, savedTotal: 0, newSinceYesterday: 0 };
+function resetHomeLoaders() {
+  statsLoad.mockReset().mockResolvedValue(ZERO_STATS);
+  pickLoad.mockReset().mockResolvedValue(null);
+  contLoad.mockReset().mockResolvedValue(null);
+}
 vi.mock("$lib/article/delete.js", () => ({ deleteArticle }));
 vi.mock("$lib/article/card-actions.js", () => ({
   archiveArticle,
@@ -50,6 +92,7 @@ describe("home page hero", () => {
       data: { collections: [{ id: "c1", name: "Read later" }] },
     }));
     subscribe.mockReset().mockResolvedValue(() => {});
+    resetHomeLoaders();
     vi.stubGlobal("matchMedia", (q: string) => ({
       matches: true,
       media: q,
@@ -59,13 +102,10 @@ describe("home page hero", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it("titles the page Home and keeps a screen-reader tagline heading", () => {
+  it("titles the page Home", () => {
     render(Page);
     expect(
       screen.getByRole("heading", { level: 1, name: "Home" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { level: 2, name: /save any link/i }),
     ).toBeInTheDocument();
   });
 
@@ -81,23 +121,13 @@ describe("home page hero", () => {
 
   it("places the greeting above the capture field", () => {
     const { container } = render(Page);
-    const greeting = container.querySelector(".greeting");
+    const greeting = container.querySelector(".hello");
     const field = screen.getByRole("textbox", { name: "Save a link" });
     expect(greeting).not.toBeNull();
     expect(
       greeting!.compareDocumentPosition(field) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-  });
-
-  it("renders quick-action chips linking to library and collections", () => {
-    render(Page);
-    expect(
-      screen.getByRole("link", { name: /browse library/i }),
-    ).toHaveAttribute("href", "/library");
-    expect(
-      screen.getByRole("link", { name: /your collections/i }),
-    ).toHaveAttribute("href", "/collections");
   });
 
   it("expands the content's source so cards show source names", async () => {
@@ -194,6 +224,7 @@ describe("home page cards", () => {
   beforeEach(() => {
     getList.mockReset();
     subscribe.mockReset().mockResolvedValue(() => {});
+    resetHomeLoaders();
     deleteArticle.mockReset().mockResolvedValue(undefined);
     archiveArticle.mockReset().mockResolvedValue(undefined);
     loadTags.mockReset().mockResolvedValue({});
@@ -216,13 +247,13 @@ describe("home page cards", () => {
     });
     render(Page);
     expect(
-      await screen.findByRole("heading", { name: "Working on it" }),
+      await screen.findByRole("heading", { name: "Working on it 1" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Recently saved" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /See all in your library/ }),
+      screen.getByRole("link", { name: "See all in library" }),
     ).toBeInTheDocument();
   });
 
@@ -333,9 +364,183 @@ describe("home page cards", () => {
     getList.mockResolvedValue({ items: [item("a", "One")] });
     render(Page);
     const link = await screen.findByRole("link", {
-      name: /See all in your library/,
+      name: "See all in library",
     });
     expect(link).toHaveAttribute("href", "/library");
     expect(link.className).toContain("decoration-marker");
+  });
+});
+
+describe("home page modules", () => {
+  const pick = {
+    id: "p1",
+    url: "https://danluu.com/look-stupid",
+    status: "unread",
+    progress: 0,
+    created: "2026-11-01 08:00:00.000Z",
+    expand: {
+      content: {
+        id: "c-p1",
+        title: "Willingness to look stupid",
+        canonical_url: "https://danluu.com/look-stupid",
+        extract_status: "ok",
+      },
+    },
+  };
+  const cont = {
+    articles: [
+      {
+        id: "r1",
+        url: "https://example.com/r1",
+        status: "unread",
+        progress: 0.62,
+        expand: {
+          content: {
+            id: "c-r1",
+            title: "How to do great work",
+            canonical_url: "https://example.com/r1",
+            extract_status: "ok",
+          },
+        },
+      },
+    ],
+    total: 1,
+  };
+  beforeEach(() => {
+    getList.mockReset().mockResolvedValue({ items: [] });
+    subscribe.mockReset().mockResolvedValue(() => {});
+    resetHomeLoaders();
+    loadTags.mockReset().mockResolvedValue({});
+    page.update((p) => ({ ...p, data: { collections: [] } }));
+    vi.stubGlobal("matchMedia", (q: string) => ({
+      matches: true,
+      media: q,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("greets, shows stats, the pick and Continue reading", async () => {
+    statsLoad.mockResolvedValue({
+      inProgress: 1,
+      savedTotal: 10,
+      newSinceYesterday: 1,
+    });
+    pickLoad.mockResolvedValue(pick);
+    contLoad.mockResolvedValue(cont);
+    const { container } = render(Page);
+    expect(
+      await screen.findByText("1 new since yesterday · 10 saved"),
+    ).toBeInTheDocument();
+    expect(container.querySelector(".hello p")?.textContent).toMatch(
+      /^\s*(Morning|Afternoon|Evening)\./,
+    );
+    expect(screen.getByText("Picked for today")).toBeInTheDocument();
+    expect(screen.getByText("Continue reading")).toBeInTheDocument();
+    expect(container.querySelector(".feature.solo")).toBeNull();
+  });
+
+  it("shows only the greeting and capture field for an empty library", async () => {
+    const { container } = render(Page);
+    expect(await screen.findByText("Nothing saved yet")).toBeInTheDocument();
+    expect(screen.queryByText("Picked for today")).toBeNull();
+    expect(screen.queryByText("Continue reading")).toBeNull();
+    expect(container.querySelector(".feature")).toBeNull();
+  });
+
+  it("claims nothing about the library while the stats are pending", async () => {
+    statsLoad.mockReturnValue(new Promise(() => {}));
+    render(Page);
+    await waitFor(() => expect(getList).toHaveBeenCalled());
+    expect(screen.queryByText(/saved/)).toBeNull();
+  });
+
+  it("keeps to the greeting word when the stats fail", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const boom = new Error("stats down");
+    statsLoad.mockRejectedValue(boom);
+    const { container } = render(Page);
+    await waitFor(() => expect(error).toHaveBeenCalledWith(boom));
+    expect(container.querySelector(".hello p")?.textContent).toMatch(
+      /(Morning|Afternoon|Evening)\./,
+    );
+    expect(screen.queryByText(/saved/)).toBeNull();
+  });
+
+  it("still shows Continue reading when the pick fails", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    pickLoad.mockRejectedValue(new Error("pick down"));
+    contLoad.mockResolvedValue(cont);
+    render(Page);
+    expect(await screen.findByText("Continue reading")).toBeInTheDocument();
+    expect(screen.queryByText("Picked for today")).toBeNull();
+    expect(error).toHaveBeenCalled();
+  });
+
+  it("lets Continue reading take the full width without a pick", async () => {
+    contLoad.mockResolvedValue(cont);
+    const { container } = render(Page);
+    await screen.findByText("Continue reading");
+    expect(container.querySelector(".feature.solo")).not.toBeNull();
+  });
+
+  it("lets the pick take the full width without Continue reading", async () => {
+    pickLoad.mockResolvedValue(pick);
+    const { container } = render(Page);
+    await screen.findByText("Picked for today");
+    expect(container.querySelector(".feature.solo")).not.toBeNull();
+  });
+
+  it("keeps the newest modules when two loads resolve out of order", async () => {
+    let resolveStale!: (v: unknown) => void;
+    statsLoad
+      .mockReturnValueOnce(new Promise((r) => (resolveStale = r)))
+      .mockResolvedValueOnce({ ...ZERO_STATS, savedTotal: 10 });
+    render(Page);
+    await waitFor(() => expect(statsLoad).toHaveBeenCalledTimes(1));
+    captureSaved.notify();
+    expect(await screen.findByText("10 saved")).toBeInTheDocument();
+    resolveStale({ ...ZERO_STATS, savedTotal: 3 });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByText("3 saved")).toBeNull();
+    expect(screen.getByText("10 saved")).toBeInTheDocument();
+  });
+
+  it("opts the list request out of auto-cancellation", async () => {
+    render(Page);
+    await waitFor(() => expect(getList).toHaveBeenCalled());
+    expect(getList.mock.calls[0]![2]).toMatchObject({ requestKey: null });
+  });
+
+  it("shows the list without waiting on the stats and modules", async () => {
+    statsLoad.mockReturnValue(new Promise(() => {}));
+    pickLoad.mockReturnValue(new Promise(() => {}));
+    getList.mockResolvedValue({
+      items: [
+        {
+          id: "a",
+          url: "https://example.com/a",
+          status: "unread",
+          expand: {
+            content: { id: "c-a", title: "saved one", extract_status: "ok" },
+          },
+        },
+      ],
+    });
+    render(Page);
+    expect(await screen.findByText("saved one")).toBeInTheDocument();
+  });
+
+  it("reloads the modules on a realtime event", async () => {
+    render(Page);
+    await waitFor(() => expect(subscribe).toHaveBeenCalled());
+    expect(pickLoad).toHaveBeenCalledTimes(1);
+    const onEvent = subscribe.mock.calls[0]![1] as () => void;
+    onEvent();
+    await waitFor(() => expect(pickLoad).toHaveBeenCalledTimes(2));
   });
 });

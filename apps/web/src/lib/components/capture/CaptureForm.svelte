@@ -94,9 +94,7 @@
   }}
 >
   {#if variant === "inline"}
-    <InputGroup.Root
-      class="mx-auto h-14 max-w-xl rounded-full pr-1.5 pl-2 shadow-sm"
-    >
+    <InputGroup.Root class="h-14 max-w-xl rounded-full pr-1.5 pl-2 shadow-sm">
       <InputGroup.Addon>
         <BookmarkPlus aria-hidden="true" />
       </InputGroup.Addon>
@@ -150,12 +148,7 @@
     </div>
   {/if}
   {#if err}
-    <p
-      role="alert"
-      class="text-destructive mt-3 text-sm {variant === 'inline'
-        ? 'text-center'
-        : ''}"
-    >
+    <p role="alert" class="text-destructive mt-3 text-sm">
       {err}
     </p>
   {/if}

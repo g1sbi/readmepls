@@ -31,6 +31,15 @@ describe("CaptureForm", () => {
     vi.restoreAllMocks();
   });
 
+  it("lines the inline field up with the page's left edge, as home v2 places it", () => {
+    render(CaptureForm, { variant: "inline" });
+    const group = screen
+      .getByRole("textbox", { name: "Save a link" })
+      .closest("[data-slot='input-group']");
+    expect(group).not.toBeNull();
+    expect(group!.className).not.toContain("mx-auto");
+  });
+
   it("on success: invalidates, clears the field, then calls onSaved", async () => {
     stubFetch(200);
     const order: string[] = [];
