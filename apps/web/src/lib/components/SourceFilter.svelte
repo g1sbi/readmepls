@@ -1,6 +1,8 @@
 <script lang="ts">
   import { Badge } from "$lib/components/ui/badge";
   import { Button, chipButton } from "$lib/components/ui/button";
+  import { Input } from "$lib/components/ui/input";
+  import { Label } from "$lib/components/ui/label";
   import { Star } from "@lucide/svelte";
   import { browserPb } from "$lib/pb.js";
   import type { SourceFacet } from "@readmepls/core";
@@ -18,13 +20,37 @@
     onToggleFavorite: (facet: SourceFacet) => void;
   } = $props();
 
+  // A short list is scanned by eye; past this many, a find box helps.
+  const FIND_SOURCES_AFTER = 8;
+
   const pb = browserPb();
+  let query = $state("");
+  // Filtering only hides chips: selection is the caller's and stays as is.
+  const shown = $derived.by(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return facets;
+    return facets.filter(
+      (f) =>
+        f.host.toLowerCase().includes(q) ||
+        (f.name ?? "").toLowerCase().includes(q),
+    );
+  });
   function iconUrl(f: SourceFacet): string | null {
     return sourceFaviconUrl(pb, f.id, f.favicon);
   }
 </script>
 
 {#if facets.length > 0}
+  {#if facets.length > FIND_SOURCES_AFTER}
+    <Label for="source-find" class="sr-only">Find a source</Label>
+    <Input
+      id="source-find"
+      type="search"
+      placeholder="Find a source"
+      class="mb-3"
+      bind:value={query}
+    />
+  {/if}
   <nav class="mb-5 flex flex-wrap gap-1.5" aria-label="Filter by source">
     <button
       class={chipButton}
@@ -33,7 +59,7 @@
     >
       <Badge variant="chip" selected={selected.size === 0}>All</Badge>
     </button>
-    {#each facets as f (f.id)}
+    {#each shown as f (f.id)}
       {@const url = iconUrl(f)}
       <span class="inline-flex items-center gap-0.5">
         <button
@@ -69,6 +95,10 @@
           />
         </Button>
       </span>
+    {:else}
+      <p class="text-muted-foreground self-center px-2 text-sm">
+        No sources match.
+      </p>
     {/each}
   </nav>
 {/if}
