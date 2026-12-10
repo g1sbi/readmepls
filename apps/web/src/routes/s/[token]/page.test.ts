@@ -19,6 +19,9 @@ const data = {
   ogUrl: "https://app.test/s/tok",
   description: "Links used to be the web's connective tissue.",
   selfHosted: false,
+  // Layout data the page inherits; the public page ignores it.
+  collections: [],
+  tier: null,
 };
 const draw = (d: Partial<typeof data> = {}) =>
   render(Page, { props: { data: { ...data, ...d } } });

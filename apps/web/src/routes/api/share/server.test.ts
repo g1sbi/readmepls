@@ -163,7 +163,7 @@ describe("POST /api/share", () => {
   it("creates a share via the service client", async () => {
     const r = await call({}).res;
     expect(r.status).toBe(200);
-    const data = svcCreate.mock.calls[0][0];
+    const data = svcCreate.mock.calls[0]![0];
     expect(data).toMatchObject({
       user: "u1",
       article: "a1",

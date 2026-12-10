@@ -213,14 +213,14 @@ describe("ShareDialog", () => {
     // Only A is in flight; B waits its turn.
     await waitFor(() => expect(gates).toHaveLength(1));
     // A answers with the server's pre-B values; B's optimistic state must hold.
-    gates[0]({ ok: true, share: { ...share, include_notes: false } });
+    gates[0]!({ ok: true, share: { ...share, include_notes: false } });
     await waitFor(() => expect(gates).toHaveLength(2));
     expect(hl()).toHaveAttribute("aria-checked", "false");
     expect(client.updateShare.mock.calls.map((c) => c[2])).toEqual([
       { include_notes: false },
       { include_highlights: false },
     ]);
-    gates[1]({
+    gates[1]!({
       ok: true,
       share: { ...share, include_highlights: false, include_notes: false },
     });
@@ -237,9 +237,9 @@ describe("ShareDialog", () => {
     await fireEvent.click(notes());
     await fireEvent.click(hl());
     await waitFor(() => expect(gates).toHaveLength(1));
-    gates[0]({ ok: false, message: "Couldn't update the share. Try again." });
+    gates[0]!({ ok: false, message: "Couldn't update the share. Try again." });
     await waitFor(() => expect(gates).toHaveLength(2));
-    gates[1]({
+    gates[1]!({
       ok: true,
       share: { ...share, include_highlights: false, include_notes: false },
     });
@@ -285,7 +285,7 @@ describe("ShareDialog", () => {
     await fireEvent.click(hl()); // B: queued behind A
     await waitFor(() => expect(gates).toHaveLength(1));
     await rerender(props({ open: false }));
-    gates[0]({ ok: true, share: { ...share, include_notes: false } });
+    gates[0]!({ ok: true, share: { ...share, include_notes: false } });
     // B was the user's intent; closing must not drop it.
     await waitFor(() => expect(gates).toHaveLength(2));
     expect(client.updateShare.mock.calls.map((c) => c[2])).toEqual([
@@ -306,7 +306,7 @@ describe("ShareDialog", () => {
     await rerender(props({ open: false }));
     await rerender(props({ open: true }));
     await screen.findByDisplayValue(share.url);
-    gates[0]({ ok: true, share: { ...share, include_notes: false } });
+    gates[0]!({ ok: true, share: { ...share, include_notes: false } });
     await Promise.resolve();
     await Promise.resolve();
     expect(notes()).toHaveAttribute("aria-checked", "true");
@@ -326,9 +326,9 @@ describe("ShareDialog", () => {
     await fireEvent.click(notes()); // A: notes off (optimistic)
     await fireEvent.click(hl()); // B: highlights off (optimistic)
     await waitFor(() => expect(gates).toHaveLength(1));
-    gates[0](fail);
+    gates[0]!(fail);
     await waitFor(() => expect(gates).toHaveLength(2));
-    gates[1](fail);
+    gates[1]!(fail);
     await waitFor(() => expect(hl()).toHaveAttribute("aria-checked", "true"));
     expect(notes()).toHaveAttribute("aria-checked", "true");
   });

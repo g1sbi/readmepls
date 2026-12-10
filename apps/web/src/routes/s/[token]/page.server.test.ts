@@ -65,12 +65,14 @@ beforeEach(() => {
 });
 
 const setHeaders = vi.fn();
-const run = (token = TOKEN) =>
-  load({
+// load either throws (404) or returns data; it never returns void here.
+type Loaded = Exclude<Awaited<ReturnType<typeof load>>, void>;
+const run = async (token = TOKEN): Promise<Loaded> =>
+  (await load({
     params: { token },
     setHeaders,
     url: new URL(`https://fallback.test/s/${token}`),
-  } as never);
+  } as never)) as Loaded;
 
 describe("share page load", () => {
   it("is never cached by shared caches, since the layout carries the visitor's data", async () => {
