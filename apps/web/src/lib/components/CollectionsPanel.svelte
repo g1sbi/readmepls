@@ -3,6 +3,7 @@
   import { Input } from "$lib/components/ui/input";
   import { Button } from "$lib/components/ui/button";
   import { Folder, Pencil, Trash2, Check, X, Plus } from "@lucide/svelte";
+  import ConfirmAction from "./ConfirmAction.svelte";
 
   let {
     collections,
@@ -22,6 +23,10 @@
   let renameDraft = $state("");
   let creating = $state(false);
   let draft = $state("");
+  // Deleting is destructive, so the row's button only asks; the dialog acts.
+  // The target outlives `confirming` so the closing dialog keeps its name.
+  let pendingDelete = $state<{ id: string; name: string } | null>(null);
+  let confirming = $state(false);
 
   function startRename(id: string, name: string) {
     renameTarget = id;
@@ -98,8 +103,10 @@
               variant="ghost"
               size="icon-sm"
               aria-label={`Delete ${col.name}`}
-              onclick={() => ondelete(col.id)}
-              ><Trash2 aria-hidden="true" /></Button
+              onclick={() => {
+                pendingDelete = { id: col.id, name: col.name };
+                confirming = true;
+              }}><Trash2 aria-hidden="true" /></Button
             >
           </div>
         {/if}
@@ -132,3 +139,16 @@
       </p>{/if}
   </div>
 </section>
+
+<ConfirmAction
+  open={confirming}
+  title="Delete this collection?"
+  message={`“${pendingDelete?.name ?? ""}” will be deleted. Its articles stay in your library.`}
+  confirmLabel="Delete"
+  cancelLabel="Cancel"
+  onConfirm={() => {
+    confirming = false;
+    if (pendingDelete) ondelete(pendingDelete.id);
+  }}
+  onCancel={() => (confirming = false)}
+/>
