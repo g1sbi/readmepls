@@ -294,7 +294,7 @@ describe("ShareDialog", () => {
     ]);
   });
 
-  it("a save answered after close does not write state into a reopened dialog", async () => {
+  it("reopening while a save is pending waits for it and shows the saved state", async () => {
     const gates: ((v: unknown) => void)[] = [];
     client.updateShare.mockImplementationOnce(
       () => new Promise((res) => gates.push(res)),
@@ -304,12 +304,19 @@ describe("ShareDialog", () => {
     await fireEvent.click(notes());
     await waitFor(() => expect(gates).toHaveLength(1));
     await rerender(props({ open: false }));
+    // The server now holds the toggle, so the reopened create returns it.
+    client.createShare.mockResolvedValueOnce({
+      ok: true,
+      share: { ...share, include_notes: false },
+    });
     await rerender(props({ open: true }));
-    await screen.findByDisplayValue(share.url);
+    await Promise.resolve();
+    // Reading before the save lands would show the pre-toggle state.
+    expect(client.createShare).toHaveBeenCalledTimes(1);
     gates[0]!({ ok: true, share: { ...share, include_notes: false } });
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(notes()).toHaveAttribute("aria-checked", "true");
+    await screen.findByDisplayValue(share.url);
+    expect(client.createShare).toHaveBeenCalledTimes(2);
+    expect(notes()).toHaveAttribute("aria-checked", "false");
   });
 
   it("two consecutive failures end in the server-confirmed state", async () => {

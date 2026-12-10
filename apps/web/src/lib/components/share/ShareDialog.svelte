@@ -55,17 +55,22 @@
     }
     // Closing while this create is in flight still leaves the share created
     // server-side; the link just isn't shown. Known, accepted.
+    // Queued behind pending saves: a toggle made before a close-and-reopen
+    // may not have reached the server yet, and reading first would show the
+    // share as it was before that toggle.
     let live = true;
-    createShare(fetch, articleId).then((r) => {
-      if (!live) return;
-      if (r.ok) {
-        share = r.share;
-        highlightsOn = r.share.include_highlights;
-        notesOn = r.share.include_notes;
-      } else {
-        error = r.message;
-      }
-    });
+    saves
+      .then(() => createShare(fetch, articleId))
+      .then((r) => {
+        if (!live) return;
+        if (r.ok) {
+          share = r.share;
+          highlightsOn = r.share.include_highlights;
+          notesOn = r.share.include_notes;
+        } else {
+          error = r.message;
+        }
+      });
     return () => {
       live = false;
     };
