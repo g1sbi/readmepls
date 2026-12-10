@@ -266,6 +266,20 @@ describe("reader page — delete error path", () => {
     );
   });
 
+  it("names the article in the delete confirmation", async () => {
+    render(ReaderPage);
+    await waitFor(() =>
+      expect(screen.getByText("Test Article")).toBeInTheDocument(),
+    );
+    await fireEvent.click(screen.getByText("More"));
+    await fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(
+      within(await screen.findByRole("alertdialog")).getByText(
+        "“Test Article”, its highlights and any share link will be deleted. This can't be undone.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("refreshes shell data after deleting", async () => {
     render(ReaderPage);
     await waitFor(() =>
@@ -1258,6 +1272,12 @@ describe("reader page — extraction states", () => {
     const dialog = await screen.findByRole("alertdialog");
     expect(
       within(dialog).getByText("Delete this article?"),
+    ).toBeInTheDocument();
+    // The failed fixture has no title, so the message says This article.
+    expect(
+      within(dialog).getByText(
+        "This article, its highlights and any share link will be deleted. This can't be undone.",
+      ),
     ).toBeInTheDocument();
     await fireEvent.click(
       within(dialog).getByRole("button", { name: "Delete" }),

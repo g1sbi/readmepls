@@ -18,6 +18,7 @@
   } from "@lucide/svelte";
   import { cn } from "$lib/utils.js";
   import { displayReason } from "$lib/article/failure-reason.js";
+  import { deleteArticleMessage } from "$lib/article/delete-copy.js";
   import { deriveCardState } from "$lib/article/card-state.js";
   import { sourceView } from "$lib/source/source-view.js";
   import { cardTags } from "$lib/tags/card-tags.js";
@@ -289,7 +290,7 @@
         title="Delete this article?"
         confirmLabel="Delete"
         cancelLabel="Cancel"
-        message="This can't be undone."
+        message={deleteArticleMessage(title)}
         onConfirm={() => {
           confirming = false;
           onDelete?.(article.id);

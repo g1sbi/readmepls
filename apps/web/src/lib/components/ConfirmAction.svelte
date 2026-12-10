@@ -37,7 +37,9 @@
   <AlertDialog.Content>
     <AlertDialog.Header>
       <AlertDialog.Title>{title}</AlertDialog.Title>
-      <AlertDialog.Description>{message}</AlertDialog.Description>
+      <AlertDialog.Description class="wrap-anywhere"
+        >{message}</AlertDialog.Description
+      >
     </AlertDialog.Header>
     {@render children?.()}
     <AlertDialog.Footer>

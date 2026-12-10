@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { deleteArticleMessage } from "$lib/article/delete-copy.js";
   import { onMount, onDestroy, getContext, tick } from "svelte";
   import { page } from "$app/stores";
   import { browserPb } from "$lib/pb.js";
@@ -652,7 +653,7 @@
   title="Delete this article?"
   confirmLabel="Delete"
   cancelLabel="Cancel"
-  message="This can't be undone."
+  message={deleteArticleMessage(content?.title as string | undefined)}
   onConfirm={confirmDelete}
   onCancel={() => (confirmingDelete = false)}
 />

@@ -11,6 +11,11 @@ const base = {
 describe("ConfirmAction", () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it("wraps a long unbroken message instead of widening the dialog", () => {
+    render(ConfirmAction, { ...base, onConfirm: vi.fn(), onCancel: vi.fn() });
+    expect(screen.getByText(base.message)).toHaveClass("wrap-anywhere");
+  });
+
   it("confirm calls onConfirm once", async () => {
     const onConfirm = vi.fn();
     const onCancel = vi.fn();

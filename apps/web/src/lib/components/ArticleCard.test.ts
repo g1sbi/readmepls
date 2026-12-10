@@ -157,7 +157,11 @@ describe("ArticleCard", () => {
       await screen.findByRole("menuitem", { name: /delete/i }),
     );
     await waitFor(() =>
-      expect(screen.getByText(/can't be undone/i)).toBeInTheDocument(),
+      expect(
+        screen.getByText(
+          "“Hello”, its highlights and any share link will be deleted. This can't be undone.",
+        ),
+      ).toBeInTheDocument(),
     );
     await fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(onDelete).toHaveBeenCalledWith("a1");
