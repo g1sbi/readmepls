@@ -1237,7 +1237,7 @@ describe("reader page — extraction states", () => {
   it("explains a failed extraction instead of showing a blank article", async () => {
     articleGetOne.mockResolvedValue(failed("Blocked by paywall"));
     render(ReaderPage);
-    expect(await screen.findByText("Blocked by paywall")).toBeInTheDocument();
+    expect(await screen.findByText("Blocked by paywall.")).toBeInTheDocument();
     // The title falls back to the URL, since there is none.
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "en.wikipedia.org/wiki/Navier-Stokes",
@@ -1297,7 +1297,7 @@ describe("reader page — extraction states", () => {
     });
     render(ReaderPage);
     expect(
-      await screen.findByText("Recovered from web archive"),
+      await screen.findByText("Recovered from web archive."),
     ).toBeInTheDocument();
     expect(screen.getByText("hello world")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Retry/ })).toBeNull();

@@ -17,6 +17,7 @@
     ExternalLink,
   } from "@lucide/svelte";
   import { cn } from "$lib/utils.js";
+  import { displayReason } from "$lib/article/failure-reason.js";
   import { deriveCardState } from "$lib/article/card-state.js";
   import { sourceView } from "$lib/source/source-view.js";
   import { cardTags } from "$lib/tags/card-tags.js";
@@ -160,7 +161,7 @@
     <Skeleton class="h-2.5 w-1/2" />
   {:else if cardState === "failed"}
     <p class="m-0 text-sm text-(--color-text-muted)">
-      {content?.failure_reason || "Couldn't save this page."}
+      {displayReason(content?.failure_reason) ?? "Couldn't save this page."}
     </p>
     {#if onRetry}
       <Button

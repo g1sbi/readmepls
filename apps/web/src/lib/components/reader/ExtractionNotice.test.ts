@@ -11,13 +11,23 @@ describe("ExtractionNotice", () => {
       originalUrl: "https://example.com/p",
       onRetry,
     });
-    expect(screen.getByText("Blocked by paywall")).toBeInTheDocument();
+    expect(screen.getByText("Blocked by paywall.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Open original/ })).toHaveAttribute(
       "href",
       "https://example.com/p",
     );
     await fireEvent.click(screen.getByRole("button", { name: /Retry/ }));
     expect(onRetry).toHaveBeenCalled();
+  });
+
+  it("shows a worker reason in sentence case", () => {
+    render(ExtractionNotice, {
+      status: "failed",
+      reason: "no readable content",
+      originalUrl: null,
+      onRetry: vi.fn(),
+    });
+    expect(screen.getByText("No readable content.")).toBeInTheDocument();
   });
 
   it("falls back to plain words when there is no reason", () => {
@@ -37,7 +47,7 @@ describe("ExtractionNotice", () => {
       reason: "Recovered from web archive",
       originalUrl: "https://example.com/p",
     });
-    expect(screen.getByText("Recovered from web archive")).toBeInTheDocument();
+    expect(screen.getByText("Recovered from web archive.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Retry/ })).toBeNull();
   });
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { displayReason } from "$lib/article/failure-reason.js";
   import {
     TriangleAlert,
     RotateCw,
@@ -28,7 +29,9 @@
       ? "This page couldn't be saved."
       : "Some of this page is missing.",
   );
-  const detail = $derived(reason ?? "We couldn't read this page.");
+  const detail = $derived(
+    displayReason(reason) ?? "We couldn't read this page.",
+  );
 </script>
 
 <div class="notice" data-status={status}>

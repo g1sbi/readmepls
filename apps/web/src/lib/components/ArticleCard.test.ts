@@ -64,7 +64,7 @@ describe("ArticleCard", () => {
       }),
       onRetry,
     });
-    expect(screen.getByText(/boom/)).toBeInTheDocument();
+    expect(screen.getByText("Boom.")).toBeInTheDocument();
     await fireEvent.click(screen.getByRole("button", { name: /retry/i }));
     expect(onRetry).toHaveBeenCalledWith("a1");
   });
@@ -379,6 +379,17 @@ describe("ArticleCard", () => {
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
     retry.dispatchEvent(click);
     expect(onRetry).toHaveBeenCalledWith("a1");
+  });
+
+  it("shows a worker failure reason in sentence case", () => {
+    render(ArticleCard, {
+      article: article({
+        extract_status: "failed",
+        title: "Broken",
+        failure_reason: "no transcript",
+      }),
+    });
+    expect(screen.getByText("No transcript.")).toBeInTheDocument();
   });
 
   it("falls back to a stock failure reason", () => {
