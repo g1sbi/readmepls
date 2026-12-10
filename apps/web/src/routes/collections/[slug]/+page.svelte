@@ -75,8 +75,8 @@
 <div class="mx-auto max-w-(--width-prose)">
   <a
     class="text-muted-foreground hover:text-foreground mb-3 inline-flex min-h-11 items-center gap-1"
-    href={resolve("/library")}
-    ><ArrowLeft class="icon-sm" aria-hidden="true" /> Library</a
+    href={resolve("/collections")}
+    ><ArrowLeft class="icon-sm" aria-hidden="true" /> Collections</a
   >
   <PageHeader title={name} />
   {#if actionError}

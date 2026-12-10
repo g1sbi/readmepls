@@ -88,11 +88,11 @@ describe("collection page", () => {
     expect(column).not.toHaveClass("max-w-prose");
   });
 
-  it("labels the back link Library", async () => {
+  it("goes back to Collections", async () => {
     render(Page);
     expect(
-      await screen.findByRole("link", { name: "Library" }),
-    ).toHaveAttribute("href", "/library");
+      await screen.findByRole("link", { name: "Collections" }),
+    ).toHaveAttribute("href", "/collections");
   });
 
   it("expands the article's content source so cards show source names", async () => {
