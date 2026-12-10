@@ -1,4 +1,12 @@
-import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  beforeAll,
+  afterEach,
+} from "vitest";
 import {
   render,
   screen,
@@ -190,6 +198,14 @@ vi.mock("$lib/highlight/render", () => ({
   unmarkAll: vi.fn(),
 }));
 
+// Real implementations, with measureMarks spied so a test can see the
+// highlight map being re-measured.
+vi.mock("$lib/reader/highlight-map.js", async (importOriginal) => {
+  const real =
+    await importOriginal<typeof import("$lib/reader/highlight-map.js")>();
+  return { ...real, measureMarks: vi.fn(real.measureMarks) };
+});
+
 // $app/navigation is already aliased in vitest.config.ts to
 // src/__mocks__/app-navigation.ts, which exports goto as vi.fn(). Import it
 // after mocks are registered so the same reference is available for assertions.
@@ -197,6 +213,7 @@ import ReaderPage from "./+page.svelte";
 import { goto, afterNavigate, invalidateAll } from "$app/navigation";
 import { anchoring } from "@readmepls/core";
 import { unmarkAll } from "$lib/highlight/render";
+import { measureMarks } from "$lib/reader/highlight-map.js";
 
 // ---------------------------------------------------------------------------
 
@@ -1326,5 +1343,45 @@ describe("reader page — extraction states", () => {
   it("marks the end of a readable article", async () => {
     render(ReaderPage);
     expect(await screen.findByText("End of article")).toBeInTheDocument();
+  });
+});
+
+describe("reader page — highlight map follows the article", () => {
+  class FakeResizeObserver {
+    static all: FakeResizeObserver[] = [];
+    observe = vi.fn();
+    unobserve = vi.fn();
+    disconnect = vi.fn();
+    constructor(public callback: ResizeObserverCallback) {
+      FakeResizeObserver.all.push(this);
+    }
+  }
+  beforeEach(() => {
+    FakeResizeObserver.all = [];
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  // Late images grow the article without resizing the window.
+  it("re-measures when the article body resizes, and stops on unmount", async () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    const { unmount } = render(ReaderPage);
+    const text = await screen.findByText("hello world");
+    const body = FakeResizeObserver.all.find((o) =>
+      o.observe.mock.calls.some(([el]) => (el as Element).contains(text)),
+    );
+    expect(body).toBeDefined();
+    vi.mocked(measureMarks).mockClear();
+    body!.callback([], body as unknown as ResizeObserver);
+    expect(measureMarks).toHaveBeenCalled();
+    unmount();
+    expect(body!.disconnect).toHaveBeenCalled();
+  });
+
+  it("still opens where ResizeObserver doesn't exist", async () => {
+    vi.stubGlobal("ResizeObserver", undefined);
+    render(ReaderPage);
+    expect(await screen.findByText("hello world")).toBeInTheDocument();
   });
 });

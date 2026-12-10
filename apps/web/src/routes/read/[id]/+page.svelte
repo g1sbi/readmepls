@@ -104,6 +104,15 @@
   // Highlight state
   // `let`, not `const`: reassigned by bind:this, not by Svelte reactivity.
   let bodyEl = $state<HTMLElement>(null!);
+  // The article grows after load (late images, embeds) without the window
+  // resizing; the highlight map has to follow it. Keyed on bodyEl so a
+  // re-rendered body is observed afresh.
+  $effect(() => {
+    if (!bodyEl || typeof ResizeObserver === "undefined") return;
+    const bodyResize = new ResizeObserver(() => measureMap());
+    bodyResize.observe(bodyEl);
+    return () => bodyResize.disconnect();
+  });
   let highlights = $state<Highlight[]>([]);
   let orphans = $state<string[]>([]);
   // The passage waiting for a color: the desktop popover anchors to x/y, the
