@@ -9,6 +9,7 @@
   import { Label } from "$lib/components/ui/label";
   import { Card } from "$lib/components/ui/card";
   import { page } from "$app/stores";
+  import { untrack } from "svelte";
   import type { PageData } from "./$types";
 
   let { data }: { data: PageData } = $props();
@@ -17,11 +18,14 @@
   let email = $state("");
   let password = $state("");
   // Share-card visitors arrive via /login?mode=signup. A locked instance has
-  // no sign-up, so it always starts in sign-in.
+  // no sign-up, so it always starts in sign-in. Read once: after that the
+  // toggle owns the mode.
   let mode = $state<"signin" | "signup">(
-    $page.url.searchParams.get("mode") === "signup" && !data.locked
-      ? "signup"
-      : "signin",
+    untrack(() =>
+      $page.url.searchParams.get("mode") === "signup" && !data.locked
+        ? "signup"
+        : "signin",
+    ),
   );
   let err = $state("");
 
