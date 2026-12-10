@@ -1,7 +1,14 @@
 <script lang="ts">
   import BottomSheet from "$lib/components/ui/BottomSheet.svelte";
   import TagLine from "$lib/components/tags/TagLine.svelte";
-  import { Folder, ExternalLink, Archive, Trash2, Tag } from "@lucide/svelte";
+  import {
+    Folder,
+    ExternalLink,
+    Archive,
+    Trash2,
+    Tag,
+    Share2,
+  } from "@lucide/svelte";
   import type { CollectionSummary } from "$lib/collections/types.js";
 
   let {
@@ -10,6 +17,7 @@
     tagNames,
     onOpenTags,
     onAddToCollection,
+    onShare,
     onArchive,
     onDelete,
     open,
@@ -20,6 +28,8 @@
     tagNames: string[];
     onOpenTags: () => void;
     onAddToCollection: (id: string) => void;
+    // Absent when the article can't be shared (e.g. extraction failed).
+    onShare?: (() => void) | undefined;
     onArchive: () => void;
     onDelete: () => void;
     open: boolean;
@@ -58,6 +68,14 @@
   </ul>
 
   <ul class="rows bordered">
+    {#if onShare}
+      <li>
+        <button data-testid="more-row" onclick={onShare}>
+          <Share2 class="icon-md" aria-hidden="true" />
+          Share
+        </button>
+      </li>
+    {/if}
     {#if originalUrl}
       <li>
         <!-- eslint-disable svelte/no-navigation-without-resolve -- the article's own URL, off-site by definition -->

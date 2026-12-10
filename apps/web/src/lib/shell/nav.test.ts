@@ -42,6 +42,8 @@ describe("shellFor", () => {
   it.each([
     ["/login", "none"],
     ["/verify", "none"],
+    ["/s/abc123", "none"],
+    ["/shared", "app"],
     ["/verify?token=x", "none"],
     ["/read/x", "reader"],
     ["/dev/components", "app"],

@@ -11,6 +11,7 @@ const props = (over: Record<string, unknown> = {}) => ({
   collections,
   originalUrl: "https://example.com/p",
   onAddToCollection: vi.fn(),
+  onShare: vi.fn(),
   onArchive: vi.fn(),
   onDelete: vi.fn(),
   ...over,
@@ -35,6 +36,7 @@ describe("ReaderActionsMenu", () => {
     expect(screen.getAllByRole("menuitem").map(text)).toEqual([
       "Recipes 12",
       "Physics 3",
+      "Share",
       "Open original",
       "Archive",
       "Delete",
@@ -48,6 +50,20 @@ describe("ReaderActionsMenu", () => {
     await open();
     await fireEvent.click(screen.getByRole("menuitem", { name: /Physics/ }));
     expect(onAddToCollection).toHaveBeenCalledWith("c2");
+  });
+
+  it("has no Share row when sharing isn't offered", async () => {
+    render(ReaderActionsMenu, props({ onShare: undefined }));
+    await open();
+    expect(screen.queryByRole("menuitem", { name: "Share" })).toBeNull();
+  });
+
+  it("opens sharing from the Share row", async () => {
+    const onShare = vi.fn();
+    render(ReaderActionsMenu, props({ onShare }));
+    await open();
+    await fireEvent.click(screen.getByRole("menuitem", { name: "Share" }));
+    expect(onShare).toHaveBeenCalled();
   });
 
   it("archives and deletes from their rows", async () => {

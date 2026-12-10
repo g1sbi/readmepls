@@ -16,6 +16,7 @@ const props = (over: Record<string, unknown> = {}) => ({
   tagNames: ["optics"],
   onOpenTags: vi.fn(),
   onAddToCollection: vi.fn(),
+  onShare: vi.fn(),
   onArchive: vi.fn(),
   onDelete: vi.fn(),
   open: true,
@@ -48,12 +49,13 @@ describe("ReaderMoreSheet", () => {
     expect(await screen.findByTestId("tags-row")).toHaveTextContent("Add tags");
   });
 
-  it("keeps the menu's order: collections, open original, archive, delete", async () => {
+  it("keeps the menu's order: collections, share, open original, archive, delete", async () => {
     render(ReaderMoreSheet, props());
     const rows = await screen.findAllByTestId("more-row");
     expect(rows.map(text)).toEqual([
       "Recipes 12",
       "Physics 3",
+      "Share",
       "Open original",
       "Archive",
       "Delete",
@@ -73,5 +75,18 @@ describe("ReaderMoreSheet", () => {
     render(ReaderMoreSheet, props({ originalUrl: null }));
     const rows = await screen.findAllByTestId("more-row");
     expect(rows.map(text)).not.toContain("Open original");
+  });
+
+  it("has no Share row when sharing isn't offered", async () => {
+    render(ReaderMoreSheet, props({ onShare: undefined }));
+    await screen.findAllByTestId("more-row");
+    expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
+  });
+
+  it("has a Share row that opens sharing", async () => {
+    const onShare = vi.fn();
+    render(ReaderMoreSheet, props({ onShare }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Share" }));
+    expect(onShare).toHaveBeenCalled();
   });
 });

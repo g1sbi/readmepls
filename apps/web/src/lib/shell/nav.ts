@@ -44,7 +44,10 @@ export type ShellKind = "app" | "reader" | "none";
 
 export function shellFor(pathname: string): ShellKind {
   const path = pathOf(pathname);
-  if (under(path, "/login") || under(path, "/verify")) return "none";
+  // Public share cards are for visitors, signed in or not: never the app shell.
+  if (under(path, "/login") || under(path, "/verify") || under(path, "/s")) {
+    return "none";
+  }
   if (under(path, "/read")) return "reader";
   return "app";
 }

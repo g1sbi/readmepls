@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/svelte";
 import Page from "./+page.svelte";
+import { page } from "../../__mocks__/app-stores.js";
 
 // Layout data every page receives from the root +layout.server load.
 const layout = { collections: [], tier: null, selfHosted: false };
@@ -44,5 +45,29 @@ describe("login page — labels and copy", () => {
     expect(
       screen.getByRole("button", { name: "Have an account? Sign in" }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("login page - ?mode=signup", () => {
+  const at = (search: string) =>
+    page.update((p) => ({
+      ...p,
+      url: new URL(`http://localhost/login${search}`),
+    }));
+
+  it("opens in sign-up mode", () => {
+    at("?mode=signup");
+    render(Page, { props: { data: { ...layout, locked: false } } });
+    expect(
+      screen.getByRole("button", { name: "Create account" }),
+    ).toBeInTheDocument();
+    at("");
+  });
+
+  it("stays in sign-in mode when the instance is locked", () => {
+    at("?mode=signup");
+    render(Page, { props: { data: { ...layout, locked: true } } });
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    at("");
   });
 });

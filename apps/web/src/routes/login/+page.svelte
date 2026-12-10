@@ -8,6 +8,7 @@
   import { Button } from "$lib/components/ui/button";
   import { Label } from "$lib/components/ui/label";
   import { Card } from "$lib/components/ui/card";
+  import { page } from "$app/stores";
   import type { PageData } from "./$types";
 
   let { data }: { data: PageData } = $props();
@@ -15,7 +16,13 @@
   const pb = browserPb();
   let email = $state("");
   let password = $state("");
-  let mode = $state<"signin" | "signup">("signin");
+  // Share-card visitors arrive via /login?mode=signup. A locked instance has
+  // no sign-up, so it always starts in sign-in.
+  let mode = $state<"signin" | "signup">(
+    $page.url.searchParams.get("mode") === "signup" && !data.locked
+      ? "signup"
+      : "signin",
+  );
   let err = $state("");
 
   async function submit() {

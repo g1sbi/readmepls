@@ -6,6 +6,7 @@
     Folder,
     ExternalLink,
     Archive,
+    Share2,
     Trash2,
   } from "@lucide/svelte";
   import type { CollectionSummary } from "$lib/collections/types.js";
@@ -14,12 +15,15 @@
     collections,
     originalUrl,
     onAddToCollection,
+    onShare,
     onArchive,
     onDelete,
   }: {
     collections: CollectionSummary[];
     originalUrl: string | null;
     onAddToCollection: (id: string) => void;
+    // Absent when the article can't be shared (e.g. extraction failed).
+    onShare?: (() => void) | undefined;
     onArchive: () => void;
     onDelete: () => void;
   } = $props();
@@ -56,6 +60,12 @@
       {/each}
     </DropdownMenu.Group>
     <DropdownMenu.Separator />
+    {#if onShare}
+      <DropdownMenu.Item onSelect={onShare}>
+        <Share2 class="icon-sm" aria-hidden="true" />
+        Share
+      </DropdownMenu.Item>
+    {/if}
     {#if originalUrl}
       <DropdownMenu.Item
         onSelect={() =>

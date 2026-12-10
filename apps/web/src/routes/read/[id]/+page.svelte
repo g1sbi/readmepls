@@ -32,6 +32,7 @@
   import ConfirmAction from "$lib/components/ConfirmAction.svelte";
   import ReaderActionsMenu from "$lib/components/reader/ReaderActionsMenu.svelte";
   import ReaderMoreSheet from "$lib/components/reader/ReaderMoreSheet.svelte";
+  import ShareDialog from "$lib/components/share/ShareDialog.svelte";
   import ReaderSkeleton from "$lib/components/reader/ReaderSkeleton.svelte";
   import ExtractionNotice from "$lib/components/reader/ExtractionNotice.svelte";
   import HighlightPopover from "$lib/components/reader/HighlightPopover.svelte";
@@ -122,6 +123,15 @@
   // Mobile control chrome: one sheet open at a time, and the control bar and
   // header hide on scroll-down, reveal on scroll-up (see bottom-nav-scroll.js).
   let activeSheet = $state<SheetKey | null>(null);
+  let shareOpen = $state(false);
+  // buildShareCard reads PocketBase's raw field names, not the parsed model's.
+  const sharePreviewHighlights = $derived(
+    highlights.map((h) => ({
+      text: h.text,
+      note: h.note,
+      start_offset: h.startOffset,
+    })),
+  );
   let controlsVisible = $state(true);
   let prevScrollY = 0;
   // The focused desktop layout (edge chapters, highlight map, side panel)
@@ -525,6 +535,7 @@
     collections={navCollections}
     {originalUrl}
     onAddToCollection={addToCollection}
+    onShare={failed ? undefined : () => (shareOpen = true)}
     onArchive={archive}
     onDelete={() => (confirmingDelete = true)}
   />
@@ -646,6 +657,15 @@
   onCancel={() => (confirmingDelete = false)}
 />
 
+{#if article && content}
+  <ShareDialog
+    open={shareOpen}
+    articleId={article.id}
+    preview={{ article, content, highlights: sharePreviewHighlights }}
+    onClose={() => (shareOpen = false)}
+  />
+{/if}
+
 {#if content && !isDesktop && !failed}
   {#if pending}
     <HighlightTray
@@ -708,6 +728,12 @@
       tagsSheetOpen = true;
     }}
     onAddToCollection={addToCollection}
+    onShare={failed
+      ? undefined
+      : () => {
+          activeSheet = null;
+          shareOpen = true;
+        }}
     onArchive={archive}
     onDelete={() => (confirmingDelete = true)}
   />
