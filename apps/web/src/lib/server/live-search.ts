@@ -6,8 +6,8 @@ import type {
   LiveSearchResult,
 } from "@readmepls/types";
 import { hybridSearchIds } from "./semantic-search.js";
+import { LIVE_ARTICLE_LIMIT } from "$lib/search/live-limit.js";
 
-const CANDIDATES = 8;
 const SNIPPET_LEN = 160;
 
 /** OR-filter over article ids, using placeholders (never interpolate ids). */
@@ -39,7 +39,7 @@ export async function liveSearch(
     mode === "hybrid"
       ? await hybridSearchIds(pb, query, userId)
       : await keywordSearchIds(pb, query);
-  const topIds = ids.slice(0, CANDIDATES);
+  const topIds = ids.slice(0, LIVE_ARTICLE_LIMIT);
 
   const [articleRows, tagRes, colRes] = await Promise.all([
     topIds.length

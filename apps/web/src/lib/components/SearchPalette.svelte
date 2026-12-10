@@ -16,6 +16,10 @@
     pushRecentSearch,
   } from "$lib/search/recent-searches.js";
   import { browserPb } from "$lib/pb.js";
+  import { Button } from "$lib/components/ui/button/index.js";
+  import { FileText, Folder, Hash, History } from "@lucide/svelte";
+  import { markMatches } from "$lib/search/mark-matches.js";
+  import { seeAllLabel } from "$lib/search/live-limit.js";
   import { sourceView } from "$lib/source/source-view.js";
   import type { ArticleRecord } from "$lib/article/record.js";
 
@@ -139,6 +143,9 @@
   function close() {
     searchPalette.close();
   }
+  // An article row: the icon, then one column that wraps title, source and
+  // snippet, so a long title never pushes the icon onto a line of its own.
+  const itemBody = "flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2";
 </script>
 
 <Dialog.Root
@@ -158,7 +165,14 @@
         placeholder="Search your library…"
         bind:value={query}
         autofocus
-      />
+      >
+        {#snippet trailing()}
+          <!-- Phones get the palette full screen, with no other way out. -->
+          <Button variant="ghost" size="sm" class="sm:hidden" onclick={close}
+            >Cancel</Button
+          >
+        {/snippet}
+      </Command.Input>
       <Command.List variant="palette">
         {#if !query.trim()}
           {#if recent.length}
@@ -167,7 +181,8 @@
                 <Command.Item
                   variant="palette"
                   indicator={false}
-                  onSelect={() => reRun(r)}>{r}</Command.Item
+                  onSelect={() => reRun(r)}
+                  ><History aria-hidden="true" />{r}</Command.Item
                 >
               {/each}
             </Command.Group>
@@ -181,13 +196,16 @@
                   indicator={false}
                   onSelect={() => pickArticle(a.id)}
                 >
-                  <span class="sp-title font-medium"
-                    >{a.expand?.content?.title ?? a.url}</span
-                  >
-                  {#if source}<span
-                      class="sp-source text-xs text-muted-foreground"
-                      >{source.name ?? source.host}</span
-                    >{/if}
+                  <FileText aria-hidden="true" />
+                  <span class={itemBody}>
+                    <span class="sp-title font-medium"
+                      >{a.expand?.content?.title ?? a.url}</span
+                    >
+                    {#if source}<span
+                        class="sp-source text-xs text-muted-foreground"
+                        >{source.name ?? source.host}</span
+                      >{/if}
+                  </span>
                 </Command.Item>
               {/each}
             </Command.Group>
@@ -201,15 +219,21 @@
                   indicator={false}
                   onSelect={() => pickArticle(a.id)}
                 >
-                  <span class="sp-title font-medium">{a.title}</span>
-                  {#if a.sourceName}<span
-                      class="sp-source text-xs text-muted-foreground"
-                      >{a.sourceName}</span
-                    >{/if}
-                  {#if a.snippet}<span
-                      class="sp-snippet basis-full truncate text-sm text-muted-foreground"
-                      >{a.snippet}</span
-                    >{/if}
+                  <FileText aria-hidden="true" />
+                  <span class={itemBody}>
+                    <span class="sp-title font-medium">{a.title}</span>
+                    {#if a.sourceName}<span
+                        class="sp-source text-xs text-muted-foreground"
+                        >{a.sourceName}</span
+                      >{/if}
+                    {#if a.snippet}<span
+                        class="sp-snippet basis-full truncate text-sm text-muted-foreground"
+                        >{#each markMatches(a.snippet, query) as seg, i (i)}{#if seg.hit}<mark
+                              class="bg-marker text-on-marker rounded-xs"
+                              >{seg.text}</mark
+                            >{:else}{seg.text}{/if}{/each}</span
+                      >{/if}
+                  </span>
                 </Command.Item>
               {/each}
             </Command.Group>
@@ -222,8 +246,8 @@
                   indicator={false}
                   onSelect={() => pickTag(t.id)}
                 >
-                  <span aria-hidden="true">#</span><span
-                    class="sp-title font-medium">{t.name}</span
+                  <Hash aria-hidden="true" /><span class="sp-title font-medium"
+                    >{t.name}</span
                   >
                 </Command.Item>
               {/each}
@@ -235,7 +259,8 @@
                 <Command.Item
                   variant="palette"
                   indicator={false}
-                  onSelect={() => pickCollection(c.id)}>{c.name}</Command.Item
+                  onSelect={() => pickCollection(c.id)}
+                  ><Folder aria-hidden="true" />{c.name}</Command.Item
                 >
               {/each}
             </Command.Group>
@@ -246,7 +271,7 @@
             class="font-medium"
             onSelect={seeAll}
           >
-            ↵ See all {totalArticles ? `${totalArticles}+ ` : ""}results →
+            ↵ {seeAllLabel(totalArticles)} →
           </Command.Item>
         {/if}
       </Command.List>

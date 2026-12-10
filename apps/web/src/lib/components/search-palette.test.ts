@@ -233,4 +233,107 @@ describe("SearchPalette", () => {
     expect(await screen.findByText("Recent searches")).toBeInTheDocument();
     expect(await screen.findByText("Recently read")).toBeInTheDocument();
   });
+
+  async function searchFor(query: string, result: Record<string, unknown>) {
+    fetchLive.mockResolvedValue({
+      articles: [],
+      tags: [],
+      collections: [],
+      ...result,
+    });
+    render(SearchPalette);
+    searchPalette.open();
+    const input = await screen.findByRole("combobox");
+    await fireEvent.input(input, { target: { value: query } });
+  }
+  const art = (id: string, snippet = "") => ({
+    id,
+    title: `Title ${id}`,
+    snippet,
+    sourceName: "blog",
+  });
+
+  it("marks the query's words in a result snippet", async () => {
+    await searchFor("tokio", {
+      articles: [art("a1", "Inside the Tokio scheduler")],
+    });
+    const mark = await screen.findByText("Tokio", { selector: "mark" });
+    expect(mark.closest("[data-slot='command-item']")).toHaveTextContent(
+      "Inside the Tokio scheduler",
+    );
+  });
+
+  it("renders a snippet as text, never as markup", async () => {
+    await searchFor("img", {
+      articles: [art("a1", '<img src=x onerror="alert(1)"> img tag')],
+    });
+    await screen.findByText("Title a1");
+    expect(
+      document.querySelector("[data-slot='dialog-content'] img"),
+    ).toBeNull();
+  });
+
+  it("counts results exactly under the cap", async () => {
+    await searchFor("tokio", {
+      articles: [art("a1"), art("a2"), art("a3")],
+    });
+    expect(await screen.findByText(/see all 3 results/i)).toBeInTheDocument();
+    expect(screen.queryByText(/3\+/)).toBeNull();
+  });
+
+  it("gives each kind of result its icon", async () => {
+    await searchFor("rust", {
+      articles: [art("a1")],
+      tags: [{ id: "t1", name: "rust" }],
+      collections: [{ id: "c1", name: "Rust reading" }],
+    });
+    const item = async (text: string) =>
+      (await screen.findByText(text)).closest("[data-slot='command-item']")!;
+    expect(
+      (await item("Title a1")).querySelector(".lucide-file-text"),
+    ).not.toBeNull();
+    expect(
+      (await item("Rust reading")).querySelector(".lucide-folder"),
+    ).not.toBeNull();
+    const tag = screen
+      .getAllByText("rust")
+      .find((el) => el.closest("[data-slot='command-item']"))!;
+    expect(
+      tag.closest("[data-slot='command-item']")!.querySelector(".lucide-hash"),
+    ).not.toBeNull();
+  });
+
+  it("gives recent searches their icon", async () => {
+    pushRecentSearch("rust");
+    render(SearchPalette);
+    searchPalette.open();
+    const recent = (await screen.findByText("rust")).closest(
+      "[data-slot='command-item']",
+    )!;
+    expect(recent.querySelector(".lucide-history")).not.toBeNull();
+  });
+
+  it("offers Cancel on phones, which closes the palette", async () => {
+    render(SearchPalette);
+    searchPalette.open();
+    const cancel = await screen.findByRole("button", { name: "Cancel" });
+    // Phones only: the palette is full screen there, with no other way out.
+    expect(cancel).toHaveClass("sm:hidden");
+    await fireEvent.click(cancel);
+    expect(searchPalette.isOpen).toBe(false);
+  });
+
+  // The item row wraps; a long title must wrap inside the text column, not
+  // push the icon onto a line of its own.
+  it("keeps an article's icon beside its text", async () => {
+    await searchFor("tokio", { articles: [art("a1", "tokio")] });
+    const item = (await screen.findByText("Title a1")).closest(
+      "[data-slot='command-item']",
+    )!;
+    const [icon, body, ...rest] = [...item.children];
+    expect(rest).toEqual([]);
+    expect(icon!.matches("svg.lucide-file-text")).toBe(true);
+    expect(body).toHaveClass("flex-1", "min-w-0");
+    expect(body).toHaveTextContent("Title a1");
+  });
 });
