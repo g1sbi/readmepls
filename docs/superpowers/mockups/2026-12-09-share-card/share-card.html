@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Share card — mockup</title>
+    <style>
+      @font-face {
+        font-family: "Ronzino";
+        src: url("../../../../apps/web/static/fonts/ronzino-regular.woff2")
+          format("woff2");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "Ronzino";
+        src: url("../../../../apps/web/static/fonts/ronzino-medium.woff2")
+          format("woff2");
+        font-weight: 500;
+      }
+      @font-face {
+        font-family: "Ronzino";
+        src: url("../../../../apps/web/static/fonts/ronzino-bold.woff2")
+          format("woff2");
+        font-weight: 700;
+      }
+
+      :root {
+        --bg: #e4e4e2;
+        --surface: #f7f7f6;
+        --sunken: #d6d6d4;
+        --raised: #fbfbfa;
+        --text: #020203;
+        --muted: #55585c;
+        --subtle: #6e7378;
+        --hairline: rgb(2 2 3 / 0.12);
+        --inverse: #020203;
+        --text-inverse: #f7f7f6;
+        --wash: #dcdcda;
+        --marker: #ffce00;
+        --marker-soft: rgb(255 206 0 / 0.55);
+        --danger: #d92d20;
+        --scrim: rgb(2 2 3 / 0.45);
+        --font: "Ronzino", ui-sans-serif, system-ui, sans-serif;
+        --r-md: 14px;
+        --r-lg: 16px;
+        --r-xl: 22px;
+        --r-pill: 999px;
+      }
+      [data-theme="dark"] {
+        --bg: #0e0f11;
+        --surface: #17181b;
+        --sunken: #26282c;
+        --raised: #1e1f23;
+        --text: #ededec;
+        --muted: #a3a6ab;
+        --subtle: #8a8e94;
+        --hairline: rgb(237 237 236 / 0.1);
+        --inverse: #ededec;
+        --text-inverse: #0e0f11;
+        --wash: #222327;
+        --marker-soft: rgb(255 206 0 / 0.38);
+        --danger: #ff6b5e;
+        --scrim: rgb(0 0 0 / 0.6);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 400 1rem/1.45 var(--font);
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+
+      .page-head {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 24px 16px 8px;
+        display: flex;
+        gap: 16px;
+        align-items: baseline;
+        flex-wrap: wrap;
+      }
+      .page-head h1 {
+        font-size: 1.5rem;
+        margin: 0;
+      }
+      .page-head p {
+        margin: 0;
+        color: var(--muted);
+        flex: 1 1 320px;
+      }
+      .theme {
+        border: 1px solid var(--hairline);
+        background: var(--surface);
+        border-radius: var(--r-pill);
+        padding: 8px 14px;
+      }
+      .label {
+        max-width: 1240px;
+        margin: 28px auto 10px;
+        padding: 0 16px;
+        font-weight: 700;
+      }
+      .label span {
+        font-weight: 400;
+        color: var(--muted);
+      }
+      .row {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 0 16px;
+        display: flex;
+        gap: 24px;
+        flex-wrap: wrap;
+        align-items: flex-start;
+      }
+      .frame {
+        border-radius: var(--r-xl);
+        overflow: hidden;
+        border: 1px solid var(--hairline);
+        background: var(--bg);
+        position: relative;
+      }
+      .frame.phone {
+        width: 360px;
+        max-width: 100%;
+      }
+      .frame.desk {
+        flex: 1 1 640px;
+        min-width: 0;
+      }
+      .cap {
+        font-size: 0.85rem;
+        color: var(--subtle);
+        margin: 8px 4px 0;
+      }
+
+      /* ── The card (shared by modal preview and public page) ── */
+      .card {
+        background: var(--surface);
+        border-radius: var(--r-lg);
+        border: 1px solid var(--hairline);
+        overflow: hidden;
+      }
+      .hero {
+        aspect-ratio: 16 / 8;
+        background:
+          radial-gradient(120% 90% at 20% 10%, var(--wash), transparent 60%),
+          linear-gradient(135deg, var(--sunken), var(--wash));
+        position: relative;
+      }
+      .hero::after {
+        content: "";
+        position: absolute;
+        left: 24px;
+        bottom: 22px;
+        width: 38%;
+        height: 14px;
+        background: var(--marker);
+        border-radius: 3px;
+        transform: rotate(-1.5deg);
+        opacity: 0.9;
+      }
+      .card-body {
+        padding: 18px 18px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .source {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .fav {
+        width: 18px;
+        height: 18px;
+        border-radius: 5px;
+        background: var(--inverse);
+      }
+      .title {
+        font-size: 1.4rem;
+        line-height: 1.2;
+        font-weight: 700;
+        margin: 0;
+        letter-spacing: -0.01em;
+      }
+      .excerpt {
+        margin: 0;
+        color: var(--muted);
+      }
+      .hl-head {
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: var(--subtle);
+        margin: 4px 0 -2px;
+      }
+      .hl {
+        margin: 0;
+        padding: 2px 0;
+      }
+      .hl mark {
+        background: linear-gradient(
+          transparent 12%,
+          var(--marker-soft) 12%,
+          var(--marker-soft) 88%,
+          transparent 88%
+        );
+        color: inherit;
+        padding: 0 2px;
+        box-decoration-break: clone;
+        -webkit-box-decoration-break: clone;
+      }
+      .note {
+        margin: 4px 0 0 0;
+        padding-left: 12px;
+        border-left: 2px solid var(--hairline);
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: var(--r-pill);
+        border: 1px solid var(--hairline);
+        background: var(--raised);
+        font-weight: 500;
+        text-decoration: none;
+        color: var(--text);
+      }
+      .btn.primary {
+        background: var(--inverse);
+        color: var(--text-inverse);
+        border-color: transparent;
+      }
+      .btn.marker {
+        background: var(--marker);
+        color: #020203;
+        border-color: transparent;
+      }
+      .btn.full {
+        width: 100%;
+      }
+      .link {
+        background: none;
+        border: 0;
+        padding: 10px 0;
+        color: var(--danger);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        min-height: 44px;
+      }
+
+      /* ── Reader behind the modal ── */
+      .reader {
+        padding: 18px 24px 120px;
+        filter: saturate(0.9);
+      }
+      .reader .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 26px;
+      }
+      .ghost-btn {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 1px solid var(--hairline);
+        background: var(--surface);
+      }
+      .reader h2 {
+        font-size: 2rem;
+        margin: 0 0 10px;
+        max-width: 640px;
+      }
+      .lines {
+        max-width: 640px;
+        display: grid;
+        gap: 10px;
+        margin-top: 18px;
+      }
+      .lines i {
+        display: block;
+        height: 12px;
+        border-radius: 6px;
+        background: var(--wash);
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: var(--scrim);
+      }
+
+      /* ── Modal ── */
+      .modal {
+        position: absolute;
+        left: 50%;
+        top: 36px;
+        transform: translateX(-50%);
+        width: min(460px, calc(100% - 32px));
+        background: var(--raised);
+        border-radius: var(--r-xl);
+        padding: 20px;
+        box-shadow: 0 24px 60px rgb(0 0 0 / 0.25);
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .modal-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .modal-head h3 {
+        margin: 0;
+        font-size: 1.15rem;
+      }
+      .x {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 0;
+        background: transparent;
+        font-size: 1.3rem;
+      }
+      .modal .card .title {
+        font-size: 1.15rem;
+      }
+      .modal .hero {
+        aspect-ratio: 16 / 6;
+      }
+      .preview-tag {
+        font-size: 0.8rem;
+        color: var(--subtle);
+        margin: 0 0 -8px;
+      }
+      .toggles {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .toggle {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        min-height: 44px;
+      }
+      .switch {
+        width: 44px;
+        height: 26px;
+        border-radius: 13px;
+        background: var(--sunken);
+        position: relative;
+        border: 0;
+      }
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--surface);
+        box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+        transition: left 0.15s;
+      }
+      .switch[aria-checked="true"] {
+        background: var(--inverse);
+      }
+      .switch[aria-checked="true"]::after {
+        left: 21px;
+      }
+      .linkbox {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        background: var(--bg);
+        border-radius: var(--r-md);
+        padding: 6px 6px 6px 14px;
+      }
+      .linkbox code {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font: 0.9rem/1 var(--font);
+        color: var(--muted);
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .actions .btn {
+        flex: 1 1 140px;
+      }
+      .copied {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      /* ── Public page ── */
+      .pub {
+        padding: 16px 16px 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      .pub-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .brand {
+        font-weight: 700;
+        font-size: 1.05rem;
+        position: relative;
+      }
+      .brand::after {
+        content: "";
+        position: absolute;
+        left: -2px;
+        right: -2px;
+        bottom: 1px;
+        height: 7px;
+        background: var(--marker);
+        z-index: -1;
+        border-radius: 2px;
+      }
+      .shared-by {
+        color: var(--subtle);
+        font-size: 0.9rem;
+      }
+      .cta {
+        background: var(--inverse);
+        color: var(--text-inverse);
+        border-radius: var(--r-lg);
+        padding: 20px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .cta h4 {
+        margin: 0;
+        font-size: 1.25rem;
+        line-height: 1.2;
+      }
+      .cta h4 em {
+        font-style: normal;
+        background: var(--marker);
+        color: #020203;
+        padding: 0 4px;
+        border-radius: 3px;
+      }
+      .cta p {
+        margin: 0;
+        opacity: 0.8;
+      }
+      .cta .btn.marker {
+        align-self: flex-start;
+      }
+      .cta small {
+        opacity: 0.65;
+      }
+      .desk .pub {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: 32px 16px 48px;
+      }
+      .desk .pub .title {
+        font-size: 1.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page-head">
+      <h1>Share card</h1>
+      <p>
+        Mockup only, built in the Marker style. The first frame is the modal
+        opened from the reader, and the other two show the public page at phone
+        and desktop width. The toggles work.
+      </p>
+      <button
+        class="theme"
+        onclick="
+          document.documentElement.dataset.theme =
+            document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
+        "
+      >
+        Toggle dark mode
+      </button>
+    </div>
+
+    <div class="label">
+      1 · Share modal <span>— opened from the reader's Share button</span>
+    </div>
+    <div class="row">
+      <div class="frame desk" style="min-height: 1150px">
+        <div class="reader" aria-hidden="true">
+          <div class="bar">
+            <span class="ghost-btn"></span
+            ><span style="display: flex; gap: 8px"
+              ><span class="ghost-btn"></span><span class="ghost-btn"></span
+            ></span>
+          </div>
+          <h2>The quiet death of the hyperlink</h2>
+          <div class="lines">
+            <i></i><i style="width: 92%"></i><i></i><i style="width: 80%"></i
+            ><i></i><i style="width: 60%"></i><i></i><i style="width: 88%"></i>
+          </div>
+        </div>
+        <div class="scrim"></div>
+        <div class="modal" role="dialog" aria-label="Share this article">
+          <div class="modal-head">
+            <h3>Share this article</h3>
+            <button class="x" aria-label="Close">✕</button>
+          </div>
+          <p class="preview-tag">This is what people will see</p>
+          <div class="card" data-card>
+            <div class="hero"></div>
+            <div class="card-body">
+              <div class="source">
+                <span class="fav"></span>example.com · 8 min read
+              </div>
+              <p class="title">The quiet death of the hyperlink</p>
+              <p class="excerpt">
+                Links used to be the web's connective tissue. Now platforms keep
+                you inside their walls, and the open web pays the price.
+              </p>
+              <div data-hls>
+                <p class="hl-head">Highlights</p>
+                <p class="hl">
+                  <mark
+                    >Every link we stop making is a road we stop
+                    maintaining.</mark
+                  >
+                </p>
+                <p class="note" data-note>
+                  This is exactly why I moved my notes off social media.
+                </p>
+                <p class="hl">
+                  <mark
+                    >The open web didn't lose an argument; it lost its
+                    habits.</mark
+                  >
+                </p>
+              </div>
+              <a class="btn primary full" href="#">Read the original</a>
+            </div>
+          </div>
+          <div class="toggles">
+            <div class="toggle">
+              Include my highlights
+              <button
+                class="switch"
+                role="switch"
+                aria-checked="true"
+                data-t="hls"
+              ></button>
+            </div>
+            <div class="toggle">
+              Include my notes
+              <button
+                class="switch"
+                role="switch"
+                aria-checked="true"
+                data-t="note"
+              ></button>
+            </div>
+          </div>
+          <div class="linkbox">
+            <code>readmepls.app/s/k7Qm2xVb9pLr</code
+            ><button class="btn" onclick="this.textContent = 'Copied'">
+              Copy link
+            </button>
+          </div>
+          <div class="actions"><button class="btn primary">Share…</button></div>
+          <button class="link">Stop sharing</button>
+        </div>
+      </div>
+    </div>
+    <p
+      class="cap"
+      style="max-width: 1240px; margin: 8px auto 0; padding: 0 20px"
+    >
+      "Share…" opens the phone's share sheet and is hidden on desktop browsers
+      without one. "Stop sharing" makes the link dead right away.
+    </p>
+
+    <div class="label">
+      2 · Public page
+      <span>— what someone sees when they open the link (no account)</span>
+    </div>
+    <div class="row">
+      <div>
+        <div class="frame phone">
+          <div class="pub" data-pub></div>
+        </div>
+        <p class="cap">Phone, 360px</p>
+      </div>
+      <div class="frame desk">
+        <div class="pub" data-pub></div>
+      </div>
+    </div>
+    <div style="height: 48px"></div>
+
+    <template id="pub">
+      <div class="pub-top">
+        <span class="brand">readmepls</span
+        ><span class="shared-by">Shared with you</span>
+      </div>
+      <div class="card">
+        <div class="hero"></div>
+        <div class="card-body">
+          <div class="source">
+            <span class="fav"></span>example.com · 8 min read
+          </div>
+          <p class="title">The quiet death of the hyperlink</p>
+          <p class="excerpt">
+            Links used to be the web's connective tissue. Now platforms keep you
+            inside their walls, and the open web pays the price.
+          </p>
+          <p class="hl-head">Highlights</p>
+          <p class="hl">
+            <mark
+              >Every link we stop making is a road we stop maintaining.</mark
+            >
+          </p>
+          <p class="note">
+            This is exactly why I moved my notes off social media.
+          </p>
+          <p class="hl">
+            <mark
+              >The open web didn't lose an argument; it lost its habits.</mark
+            >
+          </p>
+          <a class="btn primary full" href="#">Read the original</a>
+        </div>
+      </div>
+      <div class="cta">
+        <h4>Enjoying this? <em>Save your own.</em></h4>
+        <p>
+          readmepls saves any link, makes it readable, and keeps your highlights
+          in one place.
+        </p>
+        <a class="btn marker" href="#">Sign up free</a>
+        <small>No ads. Your library stays private.</small>
+      </div>
+    </template>
+
+    <script>
+      const tpl = document.getElementById("pub");
+      document
+        .querySelectorAll("[data-pub]")
+        .forEach((el) => el.append(tpl.content.cloneNode(true)));
+      document.querySelectorAll(".switch").forEach((sw) =>
+        sw.addEventListener("click", () => {
+          const on = sw.getAttribute("aria-checked") !== "true";
+          sw.setAttribute("aria-checked", String(on));
+          if (sw.dataset.t === "hls")
+            document.querySelector("[data-hls]").hidden = !on;
+          if (sw.dataset.t === "note")
+            document.querySelector("[data-note]").hidden = !on;
+        }),
+      );
+    </script>
+  </body>
+</html>
