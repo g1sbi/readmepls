@@ -138,8 +138,10 @@ Approved copy (verbatim; sentence case; no em dashes):
     library stays private, and you can export it as Markdown whenever you like." Button "Open the
     app" (marker variant) → `APP_URL`.
   - "Your own server": "Copy two files, `compose.yml` and `.env`, and run Docker Compose. Your
-    library never leaves your machine. The code is AGPL-3.0." Button "Read the setup guide" →
-    `/docs`.
+    library never leaves your machine. The code is AGPL-3.0. Tags and summaries work with most
+    model providers, or a model you run yourself." Button "Read the setup guide" → `/docs`.
+    The last sentence is the owner's selling point (wording my call, kept short on request). It
+    is only true once #66 ships, so this page must not merge before #66 does (see Ordering).
   - Strip: badge "Pro · coming soon", text "Automatic tags and short summaries for what you save.
     Everything above stays free." Under it, a small muted line (owner's addition, so self-hosters
     aren't told it's unavailable): "Self-hosting? Bring your own API key!" (hyphenated to match the
@@ -173,6 +175,14 @@ Layout at 360px: everything stacks; the hero headline scales down with a clamp; 
   odd dash). Steps, commands and the inlined files are unchanged.
 - `/privacy` keeps its content; only headings are recased and dashes replaced. "Last updated"
   changes only if the content changes (it shouldn't).
+
+## Ordering
+
+- The landing branch can be built and previewed now, but it merges to `develop` only after #66
+  (provider choice and self-hosted models) has merged, so the self-host card's provider claim is
+  true on the day it ships. #66 gets its own design and plan.
+- If #66 ships with a narrower set of providers than "most", the sentence is adjusted to match
+  before merge.
 
 ## Left to the builder
 
