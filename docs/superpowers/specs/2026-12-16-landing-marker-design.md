@@ -1,0 +1,194 @@
+# Landing page in Marker — design
+
+Issue: #16 (the landing-page half; the README rewrite stays open on #16 for later).
+Related: #18 (extension redesign) will reuse the shared design package this work creates.
+Mockups (approved 2026-12-16): `.superpowers/brainstorm/583362-1797416780/content/hero-directions.html`
+(direction A) and `full-page.html` (gitignored; the copy and layout are reproduced below).
+
+## Intent
+
+The marketing site (`apps/site`: landing, self-hosting docs, privacy policy) still wears the old
+warm-paper look: its own palette, Fredoka, paper grain, a slot-machine word reel. The app moved to
+Marker in #10. The site should look like the same product, and its copy should read like a person
+wrote it. Today it is full of filler ("A reader you'll actually use: Clean, intuitive and
+helpful", "For the privacy nerds out there").
+
+## Goals
+
+- The whole site (landing, `/docs`, `/privacy`) uses Marker: neutral grey surfaces, ink, one
+  accent (highlighter yellow), Ronzino, the marker-swipe motif, sentence case, light and dark.
+- Marker tokens and fonts come from one place shared with the web app, so the site cannot drift
+  again.
+- Landing copy is rewritten: concrete, plain, every claim true of the app today.
+- Mobile first: usable and uncluttered at 360px, no horizontal overflow, tap targets ≥ 44px.
+
+## Non-goals
+
+- The README rewrite and fresh README screenshots (#16, later, after the extension work).
+- The extension redesign (#18). It only benefits from the shared package.
+- New pages, pricing, sign-up flows, analytics, a blog.
+- Content changes to the privacy policy beyond headings and tidying (it is a legal text).
+
+## Anti-goals
+
+- Copy that claims anything the app doesn't do, or invents a first-person story for the owner.
+- The word "AI" anywhere in the landing copy (app-wide rule). Pro is described by what it does.
+  My call on scope: `/docs` keeps naming settings as they appear in `.env` (`AI_PROVIDER`), and
+  `/privacy` keeps its provider disclosure, since that is legal text and must stay accurate.
+- A second copy of the Marker palette inside the site.
+- Marketing filler: generic claims ("powerful", "everything you need"), stats blocks, Title Case
+  headings, triads for rhythm, em dashes.
+- Browser-default scrollbars (owner rule: never the default scrollbar).
+
+## Constraints
+
+- The site is a separate, prerendered SvelteKit app (`adapter-static`), served by nginx in its own
+  Docker image (`apps/site/Dockerfile`), deployed via `compose.site.yml`. `APP_URL` is baked as a
+  sentinel and rewritten at container start (`$lib/site.ts`); keep that mechanism.
+- `/docs` inlines `compose.yml` and `.env.example` at build time; keep that.
+- No Tailwind or shadcn in the site: plain component CSS on tokens, as today.
+- Repo rules apply: TDD (site has Vitest component tests that assert copy; update them first),
+  Conventional Commits, no hardcoded colors or font names in components (tokens only).
+- Demo content in screenshots must be text we own (no copyrighted articles).
+
+## Approaches considered
+
+1. **Shared design package (chosen).** Move Marker's `tokens.css`, the Ronzino `@font-face` rules
+   with the font files, and `marker.css` out of `apps/web` into a workspace package; web and site
+   import it, and the extension can later. One source of truth, as CLAUDE.md requires. Costs a
+   careful move in the web app (imports, tests reading files by path, Dockerfiles).
+2. **Site imports the web app's files by relative path.** Fastest, nothing moves, but one app
+   depends on another app's internals, and the site's Docker build must copy parts of `apps/web`.
+3. Dropped: a duplicated Marker palette in the site (that is how it drifted); Tailwind + shadcn in
+   the site (too heavy for a static page).
+
+The owner picked approach 1.
+
+## Design
+
+### 1. `packages/design` (shared Marker foundation)
+
+- New workspace package `@readmepls/design` (ships source like `core`/`types`, no build step).
+  Contents moved from `apps/web/src/lib/styles/`: `tokens.css`, `fonts.css`, `marker.css`, plus
+  the Ronzino `.woff2` files and `ronzino-OFL.txt` from `apps/web/static/fonts/`. IBM Plex Mono
+  moves too (tokens reference it).
+- Font URLs stay `/fonts/...` with the existing `<link rel="preload">` tags (my call): each app
+  serves the package's font folder at `/fonts` (copied into its static output at build), so the
+  web app's font tests and preloads keep working unchanged.
+- The tests that guard these files (`tokens.test.ts`, `fonts.test.ts`, `marker.test.ts`,
+  `motion.test.ts`, `theme-scope.test.ts`, `retired-tokens.test.ts`, the tokens parts of
+  `reading.test.ts` and `breakpoints.test.ts`) move with them or repoint their paths. They must
+  keep passing unchanged in substance.
+- What stays in `apps/web`: `reading.css` (reader only), `shadcn-bridge.css`, `app.css`.
+- The web app imports from the package. One branch for the whole job (my call): the package
+  commits come first, then a checkpoint (web tests, typecheck, lint, a browser check of fonts in
+  both themes, and both Docker images building) before any site work starts. Everything merges to
+  `develop` together at the end.
+
+### 2. Site theming
+
+- The site imports `@readmepls/design` tokens, fonts and marker styles; its own palette, Fredoka
+  (`@fontsource-variable/fredoka`), the paper grain and `hero.png` are removed.
+- Light and dark follow the visitor's system setting (no toggle on the marketing site; my call).
+  Because Marker's dark tokens are scoped to `[data-theme="dark"]`, a tiny inline script in
+  `app.html` sets `data-theme` from `prefers-color-scheme` before paint, mirroring the web app's
+  boot script, with a no-JS fallback to light.
+- Scrollbars: the site has no ScrollArea component. The page scrollbar and the docs code blocks
+  use the same themed, thin, token-colored scrollbar as the web app's page (`scrollbar-width:
+  thin; scrollbar-color` from tokens). Where the web app's `app.css` rule is reusable, move it
+  into the package so both apps share it (builder's call on the exact split).
+- The existing `reveal` scroll-in action stays (it already respects reduced motion), restyled.
+  The highlighted phrase in the hero headline draws in with the marker swipe on load, and renders
+  already drawn under reduced motion (marker.css already handles this).
+
+### 3. Landing page (approved layout, direction A)
+
+```
+nav      readmepls                        Self-hosting · GitHub · [Open the app]
+hero     Save it now. Read it properly later.      ("Read it properly" marker-highlighted)
+         sub line · [Open the app] [Host it yourself]
+         real reader screenshot (light or dark, matching the visitor)
+section  What it does: 6 cards
+section  Use it here, or run your own: 2 cards (hosted, ink; self-hosted, light)
+         Pro · coming soon strip
+footer   readmepls · actually read it. pls.        GitHub · Self-hosting · Privacy
+```
+
+Approved copy (verbatim; sentence case; no em dashes):
+
+- Hero headline: "Save it now. Read it properly later." ("Read it properly" marker-highlighted)
+- Hero sub: "Paste a link and readmepls turns it into a clean page you can read and highlight.
+  Articles, YouTube videos and X threads all work."
+- Hero buttons: "Open the app" → `APP_URL`; "Host it yourself" → `/docs`.
+- Nav: wordmark (links home), "Self-hosting" → `/docs`, "GitHub" → `GITHUB_URL`, "Open the app"
+  button → `APP_URL`.
+- "What it does" cards (heading: one line):
+  - "More than articles": "YouTube videos come in as transcripts and X threads as one page. When a
+    paywall gets in the way, it tries an archived copy."
+  - "Highlights and notes": "Select a passage to highlight it, and add a note if you want to
+    remember why."
+  - "Search by meaning": "Search finds the exact words, and also passages that say the same thing
+    differently."
+  - "Tags and collections": "Tag what you save and keep related reads together."
+  - "It remembers your place": "Long articles open where you stopped reading."
+  - "Save from Chrome": "The extension saves the page you're on without opening the app." (links to
+    `EXTENSION_URL`)
+- "Use it here, or run your own":
+  - "The hosted app" (ink card): "Make an account and start saving. It's free, with no ads. Your
+    library stays private, and you can export it as Markdown whenever you like." Button "Open the
+    app" (marker variant) → `APP_URL`.
+  - "Your own server": "Copy two files, `compose.yml` and `.env`, and run Docker Compose. Your
+    library never leaves your machine. The code is AGPL-3.0." Button "Read the setup guide" →
+    `/docs`.
+  - Strip: badge "Pro · coming soon", text "Automatic tags and short summaries for what you save.
+    Everything above stays free." Under it, a small muted line (owner's addition, so self-hosters
+    aren't told it's unavailable): "Self-hosting? Bring your own API key!" (hyphenated to match the
+    nav label; my call). It links to the API-key step in `/docs`. Provider choice beyond Anthropic
+    is parked as #66; the line stays provider-neutral so it is still true after #66.
+- Footer: wordmark, "actually read it. pls.", links "GitHub", "Self-hosting", "Privacy".
+- `<title>`: "readmepls · save it now, read it properly later"; meta description: "readmepls turns
+  links into clean pages you can read, highlight and search. Free to use, or host it yourself."
+
+Removed: the word reel, the `TAGLINE`/`REEL_WORDS`/`STEPS` constants, the "How it works" section,
+the old "Coming soon · Pro" band copy mentioning AI.
+
+Layout at 360px: everything stacks; the hero headline scales down with a clamp; cards go 1 column,
+2 from ~640px, 3 on desktop for "What it does"; the two "run it" cards stack on phones.
+
+### 4. Hero screenshot
+
+- Real captures of the web app's reader showing a demo article with two highlights (one with a
+  note), one light and one dark, committed under `apps/site/static/` as optimized images with
+  explicit width/height. The page shows the one matching the visitor's theme (`<picture>` with
+  `prefers-color-scheme` sources). Alt text describes what's shown.
+- The demo article is text we write ourselves (e.g. the "quiet death of the hyperlink" sample
+  used in the mockups). Captured from a throwaway local stack with seeded data; the capture steps
+  are recorded in the plan so they can be rerun when the reader changes.
+
+### 5. `/docs` and `/privacy`
+
+- Same Marker look, nav and footer as the landing page; sentence-case headings ("Self-hosting",
+  "Privacy policy", "Who this covers", …).
+- `/docs` wording is tidied with the humanizer rules (it's already plain; mostly casing and the
+  odd dash). Steps, commands and the inlined files are unchanged.
+- `/privacy` keeps its content; only headings are recased and dashes replaced. "Last updated"
+  changes only if the content changes (it shouldn't).
+
+## Left to the builder
+
+- Exact component split inside `apps/site` and the CSS for each section, using tokens only.
+- Image format, sizes and the capture script for the screenshots.
+- Where the themed-scrollbar rule lives (package vs per app), as long as both apps get it.
+- Site tests: update existing copy assertions first; adding a sentence-case guard like the web
+  app's is welcome.
+- OG/Twitter tags for the landing page (an OG image is nice-to-have, not required).
+
+## Done when
+
+- `packages/design` exists, the web app uses it, and every web test, typecheck, lint and a browser
+  check (fonts load, both themes) pass as before; both Docker images build.
+- The site has no Fredoka, no old palette, no reel; it renders the approved layout and copy in
+  light and dark, at 360px and desktop, with the real screenshots.
+- `/docs` and `/privacy` match.
+- Screenshots of the result (light/dark × phone/desktop) saved to
+  `~/Documents/readmepls/<date>-landing-marker/` for the owner's review.
