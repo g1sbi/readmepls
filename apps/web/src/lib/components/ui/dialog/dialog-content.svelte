@@ -26,7 +26,7 @@
   } = $props();
 
   const shell =
-    "bg-popover text-popover-foreground ring-hairline data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-open:duration-[var(--dur-base)] data-open:ease-out data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:ease-in fixed z-50 text-sm shadow-xl ring-1 outline-none";
+    "bg-popover text-popover-foreground ring-hairline data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:duration-[var(--dur-base)] data-[state=open]:ease-out data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:ease-in fixed z-50 text-sm shadow-xl ring-1 outline-none";
   const variants = {
     default:
       "top-1/2 left-1/2 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl p-6 sm:max-w-sm",
