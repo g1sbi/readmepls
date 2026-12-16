@@ -8,15 +8,26 @@ export const TAG_PROMPT =
 /** Article text sent to the model is truncated to this many characters. */
 export const MAX_INPUT_CHARS = 12000;
 
-const THINK = /^\s*<think>[\s\S]*?<\/think>\s*/i;
-const FENCE = /^\s*```(?:json)?\s*\n?([\s\S]*?)\n?\s*```\s*$/i;
+/** Replies longer than this are rejected unparsed. Real replies are a few
+ *  hundred characters; a custom server could send anything. */
+export const MAX_REPLY_CHARS = 20000;
 
 /** Parses a model's reply into tags and a summary. Tolerates a leading
  *  <think> block (local reasoning models) and a Markdown code fence (small
- *  models); anything else that isn't valid JSON of the right shape throws. */
+ *  models); anything else that isn't valid JSON of the right shape throws.
+ *  Plain string handling (no backtracking regex) keeps this linear. */
 export function parseTagReply(raw: string): AITagResult {
-  let text = raw.replace(THINK, "");
-  const fenced = text.match(FENCE);
-  if (fenced) text = fenced[1] ?? "";
+  if (raw.length > MAX_REPLY_CHARS)
+    throw new Error(`reply too long (${raw.length} characters)`);
+  let text = raw.trim();
+  if (text.toLowerCase().startsWith("<think>")) {
+    const end = text.toLowerCase().indexOf("</think>");
+    if (end === -1) throw new Error("reply has an unclosed <think> block");
+    text = text.slice(end + "</think>".length).trim();
+  }
+  if (text.startsWith("```") && text.endsWith("```") && text.length >= 6) {
+    text = text.slice(3, -3);
+    if (text.toLowerCase().startsWith("json")) text = text.slice(4);
+  }
   return AITagResult.parse(JSON.parse(text));
 }

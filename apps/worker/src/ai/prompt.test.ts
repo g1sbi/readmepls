@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseTagReply } from "./prompt.js";
+import { MAX_REPLY_CHARS, parseTagReply } from "./prompt.js";
 
 const json = '{"tags":["fluids"],"summary":"About flow."}';
 const expected = { tags: ["fluids"], summary: "About flow." };
@@ -32,5 +32,18 @@ describe("parseTagReply", () => {
 
   it("throws on JSON with the wrong shape", () => {
     expect(() => parseTagReply('{"tags":"x"}')).toThrow();
+  });
+
+  it("rejects an oversized reply before any parsing", () => {
+    expect(() => parseTagReply(" ".repeat(MAX_REPLY_CHARS + 1) + json)).toThrow(
+      /too long/,
+    );
+  });
+
+  it("stays fast on a long reply made of fence-like noise", () => {
+    const noisy = "```" + " \n".repeat(Math.floor(MAX_REPLY_CHARS / 3) - 4);
+    const start = performance.now();
+    expect(() => parseTagReply(noisy)).toThrow();
+    expect(performance.now() - start).toBeLessThan(100);
   });
 });
