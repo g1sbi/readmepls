@@ -189,6 +189,7 @@
     animation-timing-function: steps(31);
   }
   .demo-credit {
+    max-width: none;
     margin-top: 0.375rem;
     text-align: right;
     font-size: 0.6875rem;
@@ -198,6 +199,10 @@
     text-underline-offset: 2px;
   }
   @media (max-width: 40rem) {
+    /* Text wraps more on phones; keep the note above the bottom fade. */
+    .stage {
+      height: 420px;
+    }
     h4 {
       font-size: 1.3125rem;
     }
