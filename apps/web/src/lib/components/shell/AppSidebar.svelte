@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
+  import { ScrollArea } from "$lib/components/ui/scroll-area";
   import { CircleUser, Settings } from "@lucide/svelte";
   import { activeKey, activeCollectionSlug } from "$lib/shell/nav.js";
   import type { CollectionSummary } from "$lib/collections/types.js";
@@ -37,17 +38,19 @@
     >
   </div>
 
-  <div data-sidebar-scroll class="flex-1 overflow-y-auto px-3 pb-4">
-    <NavRows {pathname} />
+  <ScrollArea data-sidebar-scroll fill>
+    <div class="px-3 pb-4">
+      <NavRows {pathname} />
 
-    <NewCollection bind:headingId={collectionsHeadingId} {onCreated} />
+      <NewCollection bind:headingId={collectionsHeadingId} {onCreated} />
 
-    <SidebarCollections
-      {collections}
-      {activeSlug}
-      labelledby={collectionsHeadingId}
-    />
-  </div>
+      <SidebarCollections
+        {collections}
+        {activeSlug}
+        labelledby={collectionsHeadingId}
+      />
+    </div>
+  </ScrollArea>
 
   <div class="flex flex-col gap-2 border-t border-hairline px-3 py-3">
     <GetExtensionButton class="self-start" />

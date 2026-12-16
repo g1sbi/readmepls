@@ -2,6 +2,7 @@
   import type { Snippet } from "svelte";
   import * as Drawer from "$lib/components/ui/drawer";
   import { Button } from "$lib/components/ui/button";
+  import { ScrollArea } from "$lib/components/ui/scroll-area";
   import XIcon from "@lucide/svelte/icons/x";
   let {
     open,
@@ -57,8 +58,12 @@
         </Button>
       {/if}
     </header>
-    <div class="overflow-y-auto px-4 pb-4">
-      {#if children}{@render children()}{/if}
-    </div>
+    <!-- The drawer caps itself at 80vh; the viewport takes what the header
+         and grab handle leave, so long sheets scroll inside the rounded shape. -->
+    <ScrollArea viewportClass="max-h-[calc(80vh-5rem)]">
+      <div class="px-4 pb-4">
+        {#if children}{@render children()}{/if}
+      </div>
+    </ScrollArea>
   </Drawer.Content>
 </Drawer.Root>

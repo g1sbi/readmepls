@@ -98,3 +98,17 @@ if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
       dispatchEvent: () => false,
     }) as MediaQueryList;
 }
+
+// jsdom doesn't implement ResizeObserver. The shared ScrollArea (bits-ui)
+// observes its viewport to size the custom scrollbar, so every sheet and
+// dialog that scrolls needs it. Nothing resizes in jsdom: a no-op is exact.
+if (
+  typeof window !== "undefined" &&
+  typeof window.ResizeObserver !== "function"
+) {
+  window.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+}

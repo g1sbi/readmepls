@@ -101,7 +101,11 @@
       aria-label="Find or create a tag"
     />
     {#if error}<p class="error" role="alert">{error}</p>{/if}
-    <Command.List class="tag-list">
+    <!-- Popover: capped at 320px; the sheet scrolls as a whole instead. -->
+    <Command.List
+      class="tag-list"
+      viewportClass={variant === "sheet" ? "max-h-none" : "max-h-80"}
+    >
       {#if loading}
         <div class="loading">
           <Skeleton class="h-4 w-3/4" /><Skeleton class="h-4 w-1/2" />
@@ -151,12 +155,9 @@
     font-family: var(--font-ui);
   }
   :global(.tag-picker .tag-list) {
-    max-height: 320px;
-    overflow-y: auto;
     padding: 6px;
   }
   :global(.tag-picker[data-variant="sheet"] .tag-list) {
-    max-height: none;
     padding: var(--space-2) 0;
   }
   :global(.tag-picker [data-command-group-heading]) {

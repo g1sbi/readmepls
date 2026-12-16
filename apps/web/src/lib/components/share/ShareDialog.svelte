@@ -9,6 +9,7 @@
   import { Label } from "$lib/components/ui/label";
   import { Switch } from "$lib/components/ui/switch";
   import { Spinner } from "$lib/components/ui/spinner";
+  import { ScrollArea } from "$lib/components/ui/scroll-area";
   import { createShare, updateShare, stopShare } from "$lib/share/client.js";
   import type { Share } from "$lib/share/client.js";
   import ShareCard from "./ShareCard.svelte";
@@ -228,11 +229,17 @@
 
 {#if wide.current}
   <Dialog.Root {open} {onOpenChange}>
-    <Dialog.Content class="max-h-[90dvh] overflow-y-auto sm:max-w-md">
-      <Dialog.Header>
+    <!-- The panel never scrolls itself: the custom scrollbar runs inside the
+         body, below the header, and the rounded corners stay intact. -->
+    <Dialog.Content class="gap-0 overflow-hidden p-0 sm:max-w-md">
+      <Dialog.Header class="px-6 pt-6 pb-4">
         <Dialog.Title>Share this article</Dialog.Title>
       </Dialog.Header>
-      {@render body()}
+      <ScrollArea viewportClass="max-h-[calc(90dvh-4.5rem)]">
+        <div class="px-6 pb-6">
+          {@render body()}
+        </div>
+      </ScrollArea>
     </Dialog.Content>
   </Dialog.Root>
 {:else}

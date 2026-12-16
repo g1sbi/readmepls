@@ -1,5 +1,6 @@
 <script lang="ts">
   import * as Sheet from "$lib/components/ui/sheet";
+  import { ScrollArea } from "$lib/components/ui/scroll-area";
   import type { Highlight } from "@readmepls/types";
   import HighlightList from "./HighlightList.svelte";
 
@@ -43,8 +44,10 @@
         >
       </Sheet.Title>
     </Sheet.Header>
-    <div class="overflow-y-auto px-4 pb-6">
-      <HighlightList {highlights} {orphans} {onjump} {ondelete} />
-    </div>
+    <ScrollArea fill>
+      <div class="px-4 pb-6">
+        <HighlightList {highlights} {orphans} {onjump} {ondelete} />
+      </div>
+    </ScrollArea>
   </Sheet.Content>
 </Sheet.Root>

@@ -1,5 +1,6 @@
 <!-- apps/web/src/lib/components/FilterDrawer.svelte -->
 <script lang="ts">
+  import { ScrollArea } from "$lib/components/ui/scroll-area";
   import type {
     LibraryParams,
     ReadState,
@@ -93,199 +94,205 @@
     <Sheet.Header>
       <Sheet.Title>Filters</Sheet.Title>
     </Sheet.Header>
-    <div class="px-4 pb-4">
-      <fieldset class={group}>
-        <legend class={legend}>Read</legend>
-        {#each READ_STATES as v (v)}
-          <button
-            class={chipButton}
-            aria-label={`Read: ${sentence(v)}`}
-            aria-pressed={params.read.includes(v as ReadState)}
-            onclick={() => toggleList<ReadState>("read", v)}
-          >
-            <Badge
-              variant="chip"
-              selected={params.read.includes(v as ReadState)}
-              >{sentence(v)}</Badge
+    <!-- The sheet clips (overflow-hidden); long filter lists scroll here. -->
+    <ScrollArea fill>
+      <div class="px-4 pb-4">
+        <fieldset class={group}>
+          <legend class={legend}>Read</legend>
+          {#each READ_STATES as v (v)}
+            <button
+              class={chipButton}
+              aria-label={`Read: ${sentence(v)}`}
+              aria-pressed={params.read.includes(v as ReadState)}
+              onclick={() => toggleList<ReadState>("read", v)}
             >
-          </button>
-        {/each}
-      </fieldset>
+              <Badge
+                variant="chip"
+                selected={params.read.includes(v as ReadState)}
+                >{sentence(v)}</Badge
+              >
+            </button>
+          {/each}
+        </fieldset>
 
-      <fieldset class={group}>
-        <legend class={legend}>Reading time</legend>
-        {#each TIME_BUCKETS as v (v)}
-          <button
-            class={chipButton}
-            aria-label={`Reading time: ${TIME_LABELS[v as TimeBucket]}`}
-            aria-pressed={params.time.includes(v as TimeBucket)}
-            onclick={() => toggleList<TimeBucket>("time", v)}
-          >
-            <Badge
-              variant="chip"
-              selected={params.time.includes(v as TimeBucket)}
-              >{TIME_LABELS[v as TimeBucket]}</Badge
+        <fieldset class={group}>
+          <legend class={legend}>Reading time</legend>
+          {#each TIME_BUCKETS as v (v)}
+            <button
+              class={chipButton}
+              aria-label={`Reading time: ${TIME_LABELS[v as TimeBucket]}`}
+              aria-pressed={params.time.includes(v as TimeBucket)}
+              onclick={() => toggleList<TimeBucket>("time", v)}
             >
-          </button>
-        {/each}
-      </fieldset>
+              <Badge
+                variant="chip"
+                selected={params.time.includes(v as TimeBucket)}
+                >{TIME_LABELS[v as TimeBucket]}</Badge
+              >
+            </button>
+          {/each}
+        </fieldset>
 
-      <fieldset class={group}>
-        <legend class={legend}>Tags</legend>
-        {#each tags as t (t.id)}
-          <button
-            class={chipButton}
-            aria-label={t.name}
-            aria-pressed={params.tag.includes(t.id)}
-            onclick={() => toggleList("tag", t.id)}
-          >
-            <Badge variant="chip" selected={params.tag.includes(t.id)}
-              >{t.name}</Badge
+        <fieldset class={group}>
+          <legend class={legend}>Tags</legend>
+          {#each tags as t (t.id)}
+            <button
+              class={chipButton}
+              aria-label={t.name}
+              aria-pressed={params.tag.includes(t.id)}
+              onclick={() => toggleList("tag", t.id)}
             >
-          </button>
-        {/each}
-      </fieldset>
+              <Badge variant="chip" selected={params.tag.includes(t.id)}
+                >{t.name}</Badge
+              >
+            </button>
+          {/each}
+        </fieldset>
 
-      <fieldset class={group}>
-        <legend class={legend}>Collections</legend>
-        {#each collections as c (c.id)}
-          <button
-            class={chipButton}
-            aria-label={c.name}
-            aria-pressed={params.collection.includes(c.id)}
-            onclick={() => toggleList("collection", c.id)}
-          >
-            <Badge variant="chip" selected={params.collection.includes(c.id)}
-              >{c.name}</Badge
+        <fieldset class={group}>
+          <legend class={legend}>Collections</legend>
+          {#each collections as c (c.id)}
+            <button
+              class={chipButton}
+              aria-label={c.name}
+              aria-pressed={params.collection.includes(c.id)}
+              onclick={() => toggleList("collection", c.id)}
             >
-          </button>
-        {/each}
-      </fieldset>
+              <Badge variant="chip" selected={params.collection.includes(c.id)}
+                >{c.name}</Badge
+              >
+            </button>
+          {/each}
+        </fieldset>
 
-      <CollectionsPanel
-        {collections}
-        error={collectionError}
-        oncreate={onCreateCollection}
-        onrename={onRenameCollection}
-        ondelete={onDeleteCollection}
-      />
-
-      <fieldset class={group}>
-        <legend class={legend}>Source</legend>
-        <button
-          class={chipButton}
-          aria-label="Favorite sources only"
-          aria-pressed={params.favsrc}
-          onclick={() => onChange({ favsrc: !params.favsrc })}
-        >
-          <Badge variant="chip" selected={params.favsrc}>Favorites only</Badge>
-        </button>
-        <SourceFilter
-          facets={options.sources}
-          selected={new Set(params.source)}
-          onToggle={(id) =>
-            id === "__all__"
-              ? onChange({ source: [] })
-              : toggleList("source", id)}
-          {onToggleFavorite}
+        <CollectionsPanel
+          {collections}
+          error={collectionError}
+          oncreate={onCreateCollection}
+          onrename={onRenameCollection}
+          ondelete={onDeleteCollection}
         />
-      </fieldset>
 
-      <fieldset class={group}>
-        <legend class={legend}>Saved</legend>
-        {#each DATE_PRESETS as v (v)}
+        <fieldset class={group}>
+          <legend class={legend}>Source</legend>
           <button
             class={chipButton}
-            aria-label={`Saved: ${DATE_LABELS[v as DatePreset]}`}
-            aria-pressed={params.saved === v}
-            onclick={() => pickPreset("saved", v as DatePreset)}
+            aria-label="Favorite sources only"
+            aria-pressed={params.favsrc}
+            onclick={() => onChange({ favsrc: !params.favsrc })}
           >
-            <Badge variant="chip" selected={params.saved === v}
-              >{DATE_LABELS[v as DatePreset]}</Badge
+            <Badge variant="chip" selected={params.favsrc}>Favorites only</Badge
             >
           </button>
-        {/each}
-      </fieldset>
+          <SourceFilter
+            facets={options.sources}
+            selected={new Set(params.source)}
+            onToggle={(id) =>
+              id === "__all__"
+                ? onChange({ source: [] })
+                : toggleList("source", id)}
+            {onToggleFavorite}
+          />
+        </fieldset>
 
-      <fieldset class={group}>
-        <legend class={legend}>Published</legend>
-        {#each DATE_PRESETS as v (v)}
-          <button
-            class={chipButton}
-            aria-label={`Published: ${DATE_LABELS[v as DatePreset]}`}
-            aria-pressed={params.published === v}
-            onclick={() => pickPreset("published", v as DatePreset)}
-          >
-            <Badge variant="chip" selected={params.published === v}
-              >{DATE_LABELS[v as DatePreset]}</Badge
+        <fieldset class={group}>
+          <legend class={legend}>Saved</legend>
+          {#each DATE_PRESETS as v (v)}
+            <button
+              class={chipButton}
+              aria-label={`Saved: ${DATE_LABELS[v as DatePreset]}`}
+              aria-pressed={params.saved === v}
+              onclick={() => pickPreset("saved", v as DatePreset)}
             >
-          </button>
-        {/each}
-      </fieldset>
+              <Badge variant="chip" selected={params.saved === v}
+                >{DATE_LABELS[v as DatePreset]}</Badge
+              >
+            </button>
+          {/each}
+        </fieldset>
 
-      <fieldset class={group}>
-        <legend class={legend}>Language</legend>
-        {#each options.languages as l (l)}
-          <button
-            class={chipButton}
-            aria-label={`Language: ${l}`}
-            aria-pressed={params.lang.includes(l)}
-            onclick={() => toggleList("lang", l)}
-          >
-            <Badge variant="chip" selected={params.lang.includes(l)}>{l}</Badge>
-          </button>
-        {/each}
-      </fieldset>
-
-      <fieldset class={group}>
-        <legend class={legend}>Author</legend>
-        {#each options.authors as a (a)}
-          <button
-            class={chipButton}
-            aria-label={`Author: ${a}`}
-            aria-pressed={params.author.includes(a)}
-            onclick={() => toggleList("author", a)}
-          >
-            <Badge variant="chip" selected={params.author.includes(a)}
-              >{a}</Badge
+        <fieldset class={group}>
+          <legend class={legend}>Published</legend>
+          {#each DATE_PRESETS as v (v)}
+            <button
+              class={chipButton}
+              aria-label={`Published: ${DATE_LABELS[v as DatePreset]}`}
+              aria-pressed={params.published === v}
+              onclick={() => pickPreset("published", v as DatePreset)}
             >
-          </button>
-        {/each}
-      </fieldset>
+              <Badge variant="chip" selected={params.published === v}
+                >{DATE_LABELS[v as DatePreset]}</Badge
+              >
+            </button>
+          {/each}
+        </fieldset>
 
-      <fieldset class={group}>
-        <legend class={legend}>Has</legend>
-        {#each HAS_FLAGS as v (v)}
-          <button
-            class={chipButton}
-            aria-label={`Has: ${sentence(v)}`}
-            aria-pressed={params.has.includes(v as HasFlag)}
-            onclick={() => toggleList<HasFlag>("has", v)}
-          >
-            <Badge variant="chip" selected={params.has.includes(v as HasFlag)}
-              >{sentence(v)}</Badge
+        <fieldset class={group}>
+          <legend class={legend}>Language</legend>
+          {#each options.languages as l (l)}
+            <button
+              class={chipButton}
+              aria-label={`Language: ${l}`}
+              aria-pressed={params.lang.includes(l)}
+              onclick={() => toggleList("lang", l)}
             >
-          </button>
-        {/each}
-      </fieldset>
+              <Badge variant="chip" selected={params.lang.includes(l)}
+                >{l}</Badge
+              >
+            </button>
+          {/each}
+        </fieldset>
 
-      <fieldset class={group}>
-        <legend class={legend}>Needs attention</legend>
-        {#each ATTENTION as v (v)}
-          <button
-            class={chipButton}
-            aria-label={`Needs attention: ${sentence(v)}`}
-            aria-pressed={params.attention.includes(v as Attention)}
-            onclick={() => toggleList<Attention>("attention", v)}
-          >
-            <Badge
-              variant="chip"
-              selected={params.attention.includes(v as Attention)}
-              >{sentence(v)}</Badge
+        <fieldset class={group}>
+          <legend class={legend}>Author</legend>
+          {#each options.authors as a (a)}
+            <button
+              class={chipButton}
+              aria-label={`Author: ${a}`}
+              aria-pressed={params.author.includes(a)}
+              onclick={() => toggleList("author", a)}
             >
-          </button>
-        {/each}
-      </fieldset>
-    </div>
+              <Badge variant="chip" selected={params.author.includes(a)}
+                >{a}</Badge
+              >
+            </button>
+          {/each}
+        </fieldset>
+
+        <fieldset class={group}>
+          <legend class={legend}>Has</legend>
+          {#each HAS_FLAGS as v (v)}
+            <button
+              class={chipButton}
+              aria-label={`Has: ${sentence(v)}`}
+              aria-pressed={params.has.includes(v as HasFlag)}
+              onclick={() => toggleList<HasFlag>("has", v)}
+            >
+              <Badge variant="chip" selected={params.has.includes(v as HasFlag)}
+                >{sentence(v)}</Badge
+              >
+            </button>
+          {/each}
+        </fieldset>
+
+        <fieldset class={group}>
+          <legend class={legend}>Needs attention</legend>
+          {#each ATTENTION as v (v)}
+            <button
+              class={chipButton}
+              aria-label={`Needs attention: ${sentence(v)}`}
+              aria-pressed={params.attention.includes(v as Attention)}
+              onclick={() => toggleList<Attention>("attention", v)}
+            >
+              <Badge
+                variant="chip"
+                selected={params.attention.includes(v as Attention)}
+                >{sentence(v)}</Badge
+              >
+            </button>
+          {/each}
+        </fieldset>
+      </div>
+    </ScrollArea>
   </Sheet.Content>
 </Sheet.Root>

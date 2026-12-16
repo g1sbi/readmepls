@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
+  import { ScrollArea } from "$lib/components/ui/scroll-area";
   import { CircleUser, Settings } from "@lucide/svelte";
   import BottomSheet from "$lib/components/ui/BottomSheet.svelte";
   import { activeKey, activeCollectionSlug } from "$lib/shell/nav.js";
@@ -63,12 +64,12 @@
 
     <NewCollection bind:headingId={collectionsHeadingId} {onCreated} />
 
-    <div data-more-scroll class="max-h-[50dvh] overflow-y-auto">
+    <ScrollArea data-more-scroll viewportClass="max-h-[50dvh]">
       <SidebarCollections
         {collections}
         {activeSlug}
         labelledby={collectionsHeadingId}
       />
-    </div>
+    </ScrollArea>
   </div>
 </BottomSheet>
