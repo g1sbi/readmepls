@@ -1,9 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { AITagResult } from "@readmepls/types";
+import type { AITagResult } from "@readmepls/types";
 import type { AIProvider } from "./provider.js";
-
-const PROMPT =
-  'Return ONLY JSON: {"tags": string[] (max 8, lowercase), "summary": string (<=2 sentences)} for the article below.\n\n';
+import { MAX_INPUT_CHARS, TAG_PROMPT, parseTagReply } from "./prompt.js";
 
 export class ClaudeProvider implements AIProvider {
   constructor(
@@ -15,10 +13,12 @@ export class ClaudeProvider implements AIProvider {
     const msg = await this.client.messages.create({
       model: this.model,
       max_tokens: 512,
-      messages: [{ role: "user", content: PROMPT + text.slice(0, 12000) }],
+      messages: [
+        { role: "user", content: TAG_PROMPT + text.slice(0, MAX_INPUT_CHARS) },
+      ],
     });
     const block = msg.content.find((b) => b.type === "text");
     const raw = block && "text" in block ? (block.text as string) : "";
-    return AITagResult.parse(JSON.parse(raw));
+    return parseTagReply(raw);
   }
 }
