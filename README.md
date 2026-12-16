@@ -39,7 +39,7 @@ cd pocketbase && ./pocketbase superuser upsert worker@local password12345
 pnpm --filter @readmepls/worker build
 PB_URL=http://127.0.0.1:8090 \
 PB_WORKER_EMAIL=worker@local PB_WORKER_PASSWORD=password12345 \
-ANTHROPIC_API_KEY=sk-... \
+AI_PROVIDER=anthropic AI_API_KEY=sk-... \
 pnpm --filter @readmepls/worker start
 
 # 3. Web (new terminal, from repo root) — service client uses PB_ADMIN_*
@@ -52,13 +52,14 @@ pnpm --filter @readmepls/web dev
 
 Wanna build your own, personal library? Got you covered there too — the app
 is easily self-hostable, with an optional bring-your-own-key approach to the
-AI features. Full walkthrough: [readmepls.com/docs](https://readmepls.com/docs).
+AI features: Anthropic, OpenAI, Google, Mistral, DeepSeek, Groq, OpenRouter,
+or a model you run yourself (Ollama, LM Studio, vLLM, …). Full walkthrough: [readmepls.com/docs](https://readmepls.com/docs).
 
 1. Grab [`compose.yml`](compose.yml) and [`.env.example`](.env.example) from
    this repo — no need to clone it.
 2. Rename `.env.example` to `.env` and fill in the PocketBase admin/worker
-   passwords (and, optionally, `ANTHROPIC_API_KEY` to turn AI features on for
-   everyone using your instance).
+   passwords (and, optionally, `AI_PROVIDER` plus its key to turn AI features
+   on for everyone using your instance; see the comments in `.env.example`).
 3. `docker compose pull && docker compose up -d`
 
 Data persists in the `pb_data` volume.

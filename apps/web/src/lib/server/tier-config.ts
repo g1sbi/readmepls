@@ -1,11 +1,14 @@
-import type { TierConfig } from "@readmepls/core";
+import {
+  aiConfigured,
+  resolveAiConfig,
+  type TierConfig,
+} from "@readmepls/core";
 
-/** The deployment's tier inputs, read from env once per request. */
+/** The deployment's tier inputs, read from env once per request. Whether AI
+ *  is available uses the same rule the worker uses to pick its provider. */
 export function tierConfig(): TierConfig {
   return {
     selfHosted: process.env.SELF_HOSTED === "true",
-    aiProviderConfigured:
-      Boolean(process.env.ANTHROPIC_API_KEY) ||
-      process.env.AI_PROVIDER === "mock",
+    aiProviderConfigured: aiConfigured(resolveAiConfig(process.env)),
   };
 }

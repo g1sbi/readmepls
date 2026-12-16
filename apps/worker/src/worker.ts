@@ -48,9 +48,21 @@ export async function processJob(
     // — a failed extraction has empty contentText. Validated at the boundary: a
     // missing or malformed flag means no AI spend.
     const runAi = jobRunsAi(job) && result.status !== "failed";
-    const ai = runAi
-      ? await deps.ai.tagAndSummarize(result.contentText)
-      : { tags: [], summary: "" };
+    // A provider error, timeout or unusable reply doesn't fail the save: the
+    // article keeps its extracted excerpt and whatever tags an earlier run
+    // stored (keepAi below). Re-running AI is the normal retry.
+    let ai = { tags: [] as string[], summary: "" };
+    let aiSucceeded = false;
+    if (runAi) {
+      try {
+        ai = await deps.ai.tagAndSummarize(result.contentText);
+        aiSucceeded = true;
+      } catch (err) {
+        console.error(
+          `[worker] AI tagging failed for job ${jobId}: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
 
     // Upsert, not create: a retried job (via /api/retry, which resets a job
     // to queued without touching content) re-runs extraction against a
@@ -84,7 +96,7 @@ export async function processJob(
         extract_status: result.status,
         failure_reason: result.failureReason,
       },
-      { keepAi: !runAi },
+      { keepAi: !aiSucceeded },
     );
 
     // Embed the extracted text for semantic search. Best-effort and keyed to the

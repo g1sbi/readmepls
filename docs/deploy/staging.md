@@ -76,7 +76,8 @@ On the VPS, in a directory **separate from prod** (e.g. `/home/gisbi/data/readme
 mkdir -p /home/gisbi/data/readmepls-staging && cd /home/gisbi/data/readmepls-staging
 # Copy compose.yml and .env.staging.example from the repo into this dir.
 cp .env.staging.example .env
-# Fill in .env: SMTP_* (reuse prod's), ANTHROPIC_API_KEY, staging-only
+# Fill in .env: SMTP_* (reuse prod's), the AI provider (AI_PROVIDER + AI_API_KEY,
+# or the legacy ANTHROPIC_API_KEY), staging-only
 # PB_ADMIN_*/PB_WORKER_* passwords, and WORKER_SEARCH_SECRET (openssl rand -hex 32).
 ```
 

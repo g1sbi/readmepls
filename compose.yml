@@ -35,6 +35,10 @@ services:
     image: ghcr.io/g1sbi/readmepls-worker:${IMAGE_TAG:-latest}
     restart: unless-stopped
     env_file: .env
+    # Lets AI_BASE_URL reach a model server on the host (e.g. Ollama) as
+    # host.docker.internal; Docker Desktop provides it, Linux needs this line.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       PB_URL: http://pocketbase:8090
       # Empty by default (real provider). The smoke test exports AI_PROVIDER=mock
