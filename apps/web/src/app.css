@@ -16,6 +16,14 @@ body {
   padding: 0;
 }
 
+/* The page's own scrollbar can't go through ScrollArea, so it's themed to
+   match ScrollArea's thumb (foreground at 20%) instead of the UA default. */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-text) 20%, transparent)
+    transparent;
+}
+
 body {
   /* Match the app gradient so rubber-band/over-scroll shows paper, not canvas.
      The gradient itself is re-applied on .app for the in-flow fill. */
