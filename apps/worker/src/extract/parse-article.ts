@@ -4,6 +4,8 @@ import type { ExtractResult } from "@readmepls/types";
 import { sanitizeContentHtml } from "./sanitize.js";
 import { buildToc } from "./toc.js";
 import { preprocessHeadings } from "./preprocess-headings.js";
+import { preprocessMath } from "./preprocess-math.js";
+import { unwrapLayoutTables } from "./layout-tables.js";
 
 const WORDS_PER_MIN = 220;
 
@@ -32,6 +34,7 @@ export function parseArticleHtml(url: string, html: string): ExtractResult {
   // Lift headings out of MediaWiki-style wrappers before Readability, which
   // would otherwise discard them (leaving the article with no chapters).
   preprocessHeadings(doc);
+  preprocessMath(doc);
   const parsed = new Readability(doc).parse();
 
   if (!parsed || !parsed.textContent.trim()) {
@@ -57,7 +60,7 @@ export function parseArticleHtml(url: string, html: string): ExtractResult {
   const text = parsed.textContent.trim();
   const wordCount = text.split(/\s+/).filter(Boolean).length;
   const { html: contentHtml, toc } = buildToc(
-    sanitizeContentHtml(parsed.content ?? ""),
+    unwrapLayoutTables(sanitizeContentHtml(parsed.content ?? "")),
   );
   return {
     status: "ok",

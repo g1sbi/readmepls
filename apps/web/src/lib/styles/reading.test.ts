@@ -82,6 +82,60 @@ describe("reading.css", () => {
     );
   });
 
+  it("scrolls a long inline formula inside the column", () => {
+    const m = rulesFor(reading, ".prose-reader math");
+    expect(m).toMatch(/max-width:\s*100%/);
+    expect(m).toMatch(/overflow-x:\s*auto/);
+  });
+
+  it("aligns equation columns by the worker's columnalign attribute", () => {
+    for (const side of ["left", "right"]) {
+      expect(
+        rulesFor(reading, `.prose-reader mtd[columnalign="${side}"]`),
+      ).toMatch(new RegExp(`text-align:\\s*${side}`));
+    }
+  });
+
+  // Readability strips classes, so the worker's HTML never has ol.references:
+  // the list is recognised by its items' ids.
+  it("styles a reference list by its note ids", () => {
+    document.body.innerHTML =
+      '<div class="prose-reader"><ol><li id="cite_note-1">n <a href="#cite_ref-1">↑</a></li></ol><ol><li>plain</li></ol></div>';
+    const rules = [...strip(reading).matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    const styles = (el: Element, decl: RegExp) =>
+      rules.some(
+        ([, sel, body]) =>
+          decl.test(body ?? "") && el.matches((sel ?? "").trim()),
+      );
+    const [notes, plain] = document.querySelectorAll("ol");
+    expect(styles(notes!, /font-size:\s*0\.875em/)).toBe(true);
+    expect(styles(plain!, /font-size:\s*0\.875em/)).toBe(false);
+    expect(styles(notes!.querySelector("a")!, /background:\s*none/)).toBe(true);
+  });
+
+  it("keeps a jumped-to footnote clear of the fixed header", () => {
+    for (const end of ["li[id]", "sup[id]"]) {
+      expect(rulesFor(reading, `.prose-reader ${end}`)).toMatch(
+        /scroll-margin-top:\s*5rem/,
+      );
+    }
+  });
+
+  // overflow-x makes the formula clip vertically too, and stretched glyphs
+  // draw outside its box: pad it, and pull the line back by the same amount.
+  it("leaves an inline formula room above and below", () => {
+    const m = rulesFor(reading, ".prose-reader math");
+    const pad = /padding-block:\s*([\d.]+em)/.exec(m)?.[1];
+    expect(pad).toBeDefined();
+    expect(m).toContain(`margin-block: -${pad}`);
+  });
+
+  it("starts table captions at the column edge", () => {
+    expect(rulesFor(reading, ".prose-reader caption")).toMatch(
+      /text-align:\s*left/,
+    );
+  });
+
   it("caps images at the column", () => {
     expect(rulesFor(reading, ".prose-reader img")).toMatch(/max-width:\s*100%/);
   });

@@ -300,6 +300,11 @@
   scrollbar-width: thin;
   scrollbar-color: var(--color-border-strong) transparent;
 }
+.prose-reader caption {
+  text-align: left;
+  color: var(--color-text-muted);
+  padding-bottom: 0.4em;
+}
 .prose-reader th,
 .prose-reader td {
   text-align: left;
@@ -335,6 +340,12 @@
 }
 
 /* ---- footnotes -------------------------------------------------------- */
+/* Extraction strips classes, so a note list is recognised by its items' ids:
+   the worker's sanitizer keeps an li's id only when it is a footnote's. */
+.prose-reader li[id],
+.prose-reader sup[id] {
+  scroll-margin-top: 5rem; /* clear the fixed header, like the headings */
+}
 .prose-reader sup:has(> a[href^="#"]) {
   line-height: 0;
   font-size: 0.7em;
@@ -361,35 +372,34 @@
   background: var(--color-marker);
   color: var(--color-text-on-marker);
 }
-.prose-reader :is(.footnotes, ol.references, section[role="doc-endnotes"]) {
+.prose-reader section[role="doc-endnotes"],
+.prose-reader ol:has(> li[id]):not(section[role="doc-endnotes"] *) {
   font-size: 0.875em;
   line-height: 1.55;
   color: var(--color-text-muted);
 }
-.prose-reader
-  :is(.footnotes, ol.references, section[role="doc-endnotes"])
-  :is(h2, h3) {
+.prose-reader :is(ol:has(> li[id]), section[role="doc-endnotes"]) :is(h2, h3) {
   font-size: var(--reading-h4);
   font-weight: var(--weight-bold);
   letter-spacing: 0;
   margin-top: 0;
   color: var(--color-text);
 }
-.prose-reader :is(.footnotes, section[role="doc-endnotes"]) ol,
-.prose-reader ol.references {
+.prose-reader section[role="doc-endnotes"] ol,
+.prose-reader ol:has(> li[id]) {
   padding-left: 1.4em;
 }
-.prose-reader :is(.footnotes, ol.references, section[role="doc-endnotes"]) li {
+.prose-reader :is(ol:has(> li[id]), section[role="doc-endnotes"]) li {
   margin: 0.5em 0;
 }
 /* the ↩ backref: quiet, no marker stroke */
 .prose-reader
-  :is(.footnotes, ol.references, section[role="doc-endnotes"])
+  li[id]
   a:is(
     [role="doc-backlink"],
     [href^="#fnref"],
-    [data-footnote-backref],
-    .footnote-backref
+    [href^="#user-content-fnref"],
+    [href^="#cite_ref"]
   ) {
   background: none;
   color: var(--color-text-subtle);
@@ -403,6 +413,20 @@
   font-size: 1.08em;
   letter-spacing: 0;
   color: var(--reading-math);
+  /* a long inline formula can't wrap: scroll it, not the page */
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* scrolling clips vertically too, and tall glyphs draw outside the box */
+  padding-block: 0.35em;
+  margin-block: -0.35em;
+}
+/* MathML Core centres every cell; the worker carries the source's alignment */
+.prose-reader mtd[columnalign="left"] {
+  text-align: left;
+}
+.prose-reader mtd[columnalign="right"] {
+  text-align: right;
 }
 .prose-reader math[display="block"] {
   display: block math;
