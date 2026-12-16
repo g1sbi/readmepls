@@ -90,7 +90,9 @@ describe("OpenAICompatibleProvider", () => {
         { error: { message: "bad key k-secret" } },
         401,
       )) as unknown as typeof fetch);
-    const err = await p.tagAndSummarize("t").catch((e: unknown) => e as Error);
+    const err = (await p
+      .tagAndSummarize("t")
+      .catch((e: unknown) => e)) as Error;
     expect(err).toBeInstanceOf(Error);
     expect(err.message).toContain("openai");
     expect(err.message).toContain("401");
