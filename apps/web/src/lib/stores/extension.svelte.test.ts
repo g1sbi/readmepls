@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
   extensionStore,
   initExtensionDetection,
@@ -20,5 +20,12 @@ describe("extensionStore", () => {
     document.documentElement.dataset.readmeplsExtension = "0.2.1";
     initExtensionDetection();
     expect(extensionStore.installed).toBe(true);
+  });
+
+  it("notices a marker that arrives after init", async () => {
+    initExtensionDetection();
+    expect(extensionStore.installed).toBe(false);
+    document.documentElement.dataset.readmeplsExtension = "0.2.1";
+    await vi.waitFor(() => expect(extensionStore.installed).toBe(true));
   });
 });

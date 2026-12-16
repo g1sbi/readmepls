@@ -31,6 +31,13 @@
       <Button href={STORE_URL} target="_blank" rel="noopener" class="min-h-11">
         Get the Chrome extension
       </Button>
+      <!-- A tab opened before the install can't see the extension. -->
+      <p class="text-muted-foreground text-sm">
+        Just installed it?
+        <Button variant="link" size="inline" onclick={() => location.reload()}
+          >Reload this page</Button
+        >
+      </p>
     </div>
   </Dialog.Content>
 </Dialog.Root>

@@ -35,6 +35,16 @@ describe("GetExtensionDialog", () => {
     ).not.toBeInTheDocument();
   });
 
+  // A content script never reaches a tab that was already open, so this page
+  // can't see an extension installed since it loaded.
+  it("tells someone who just installed it to reload", () => {
+    render(GetExtensionDialog, { open: true });
+    expect(screen.getByText(/Just installed it\?/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Reload this page" }),
+    ).toBeInTheDocument();
+  });
+
   it("has no private <style> block", () => {
     const src = readFileSync(
       resolve(import.meta.dirname, "GetExtensionDialog.svelte"),
