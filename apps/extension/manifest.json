@@ -3,12 +3,32 @@
   "name": "readmepls — save to library",
   "version": "0.2.1",
   "description": "Save the page you're on to your readmepls library in one click.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "save to readmepls"
+    "default_title": "Save to readmepls",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
   },
   "options_page": "options.html",
   "permissions": ["activeTab", "storage"],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Save the current page"
+    }
+  },
   "content_scripts": [
     {
       "matches": ["https://app.readmepls.com/*"],

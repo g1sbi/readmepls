@@ -1,0 +1,1297 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Extension preview</title>
+    <style>
+      @font-face {
+        font-family: "Ronzino";
+        src: url("ronzino-regular.woff2") format("woff2");
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: "Ronzino";
+        src: url("ronzino-medium.woff2") format("woff2");
+        font-weight: 500;
+      }
+      @font-face {
+        font-family: "Ronzino";
+        src: url("ronzino-bold.woff2") format("woff2");
+        font-weight: 700;
+      }
+      /* ============================================================================
+ * readmepls — design tokens (single source of truth)
+ *
+ * Marker: a neutral, near-monochrome UI (cool light gray / near-black) with ONE
+ * accent hue, a highlighter yellow (--color-marker), used the way a marker is
+ * used on a page: sparingly, to point at what matters. Ronzino for UI and
+ * reading; IBM Plex Mono for code.
+ *
+ * Layers, in order:
+ *   1. Primitives  — the marker hue + scales. Never reference in components.
+ *   2. Semantic    — role-based vars (--color-bg, --color-accent, …). USE THESE.
+ *   3. Themes      — [data-theme="dark"] remaps semantics only. Components never change.
+ *   4. Reader      — long-form typography, stepped per breakpoint.
+ *
+ * Scoping: layers 1 and 4 (and the mode-invariant semantics) live on :root
+ * ONLY. The light semantic block is shared by :root and [data-theme="light"],
+ * and declares exactly the variables the dark block does — so a nested theme
+ * scope swaps colours and nothing else. Re-declaring a :root knob there would
+ * reset anything set on an ancestor (e.g. the reader's size/leading/measure
+ * on an element above <article data-theme>).
+ *
+ * RULE: components reference semantic / reader tokens only. A retone edits
+ * layers 1–3, touching no component.
+ * ========================================================================== */
+
+      :root {
+        /* ---- 1. PRIMITIVES — palette ----------------------------------------- */
+        /* the one accent hue: highlighter yellow. Same in light and dark. */
+        --marker-400: #ffce00;
+
+        /* ---- 1. PRIMITIVES — type -------------------------------------------- */
+        --font-reading: "Ronzino", ui-sans-serif, system-ui, sans-serif;
+        --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
+        --font-ui: "Ronzino", ui-sans-serif, system-ui, sans-serif;
+
+        /* UI type scale — Ronzino (--font-ui). */
+        --text-2xs: 0.6875rem; /* 11 — tracked eyebrow/meta */
+        --text-xs: 0.75rem; /* 12 */
+        --text-sm: 0.875rem; /* 14 */
+        --text-md: 1rem; /* 16 — UI base */
+        --text-lg: 1.25rem; /* 20 */
+        --text-xl: 1.5rem; /* 24 */
+        --text-2xl: 2rem; /* 32 */
+        --text-3xl: 2.75rem; /* 44 */
+        --text-4xl: 4rem; /* 64 — display */
+        --text-hero: clamp(3rem, 8vw, 8.75rem); /* banner-scale brand */
+
+        --weight-regular: 400;
+        --weight-medium: 500;
+        --weight-semibold: 600;
+        --weight-bold: 700;
+
+        --leading-tight: 0.9; /* banner title */
+        --leading-snug: 1.15; /* headings     */
+        --leading-ui: 1.4; /* UI text      */
+
+        /* Ronzino wants tight negative tracking at display sizes */
+        --tracking-display: -0.045em;
+        --tracking-tight: -0.015em;
+        --tracking-normal: 0;
+
+        /* iconography (Track 2 slice 2) */
+        --icon-sm: 1rem; /* 16 — inline with sm/md text */
+        --icon-md: 1.25rem; /* 20 — default action/control icon */
+        --icon-lg: 1.5rem; /* 24 — emphasis */
+        --icon-stroke: 1.75; /* line weight, pairs with Ronzino */
+
+        /* ---- 1. PRIMITIVES — space (4px base) -------------------------------- */
+        --space-1: 0.25rem;
+        --space-2: 0.5rem;
+        --space-3: 0.75rem;
+        --space-4: 1rem;
+        --space-5: 1.5rem;
+        --space-6: 2rem;
+        --space-7: 3rem;
+        --space-8: 4rem;
+        --space-9: 6rem;
+        --space-10: 8rem;
+
+        /* ---- 1. PRIMITIVES — container widths ------------------------------- */
+        --width-page: 1100px; /* card grids, library, home */
+        --width-prose: 900px; /* reading-adjacent lists, collections, search */
+        --width-narrow: 768px; /* forms, settings */
+        --width-reader: 1440px; /* reader 3-col shell (rail + article + highlights) on desktop */
+
+        /* ---- 1. PRIMITIVES — radii (generous) --- */
+        --radius-xs: 6px;
+        --radius-sm: 10px;
+        --radius-md: 14px;
+        --radius-lg: 16px;
+        --radius-xl: 26px; /* sheets */
+        --radius-2xl: 32px;
+        --radius-pill: 999px;
+
+        /* snappy expo-out: the default easing */
+        --ease-out: cubic-bezier(0.075, 0.82, 0.165, 1);
+        /* exits */
+        --ease-in: cubic-bezier(0.4, 0, 1, 1);
+        /* presses, primary buttons */
+        --motion-bounce: cubic-bezier(0.175, 0.885, 0.325, 1.275);
+        --ease-bounce: var(--motion-bounce);
+        --dur-fast: 150ms;
+        --dur-base: 250ms;
+        --dur-slow: 450ms;
+        --dur-marker: 600ms;
+        --dur-shimmer: 1.4s;
+
+        --dur-view: var(--dur-base); /* cross-route view-transition duration */
+
+        /* Height of the sticky TopBar. Republished at runtime by the bar itself
+     (actions/track-topbar-height.ts) because it is content-driven; this 0
+     default is what sticky columns fall back to where there is no bar at all
+     (login, the mobile reader, SSR's first paint). */
+        --topbar-h: 0px;
+
+        --z-base: 0;
+        --z-raised: 10;
+        --z-sticky: 100;
+        --z-overlay: 1000;
+        --z-modal: 1100;
+        --z-toast: 1200;
+
+        /* mode-invariant semantics: the marker and focus geometry never change */
+        --color-marker: var(--marker-400);
+        --color-text-on-marker: #020203;
+        --focus-ring-width: 2px;
+        --focus-ring-offset: 2px;
+
+        /* ========================================================================
+   * 4. READER — long-form type, read by reading.css (.prose-reader).
+   * Phone (<40rem) here; tablet and desktop step up in the media blocks
+   * below. Per-mode tuning (--reading-text/-bg/-math, -tracking,
+   * -leading-adjust) lives in the semantic blocks.
+   * ====================================================================== */
+        --reading-font: var(--font-reading);
+        --reading-size: 1.0625rem; /* 17px */
+        --reading-leading: 1.6;
+        --reading-measure: 100%; /* full width; ~40–44ch at 390px */
+        --reading-gutter: 1.25rem;
+        --reading-h1: 2.125rem;
+        --reading-h2: 1.4375rem;
+        --reading-h3: 1.1875rem;
+        --reading-h4: 1rem;
+
+        /* dark reading text: a touch softer than the UI's #ededec */
+        --reading-ink-dark: #dcdcda;
+      }
+
+      /* tablet 40–63.99rem */
+      @media (min-width: 40rem) {
+        :root {
+          --reading-size: 1.125rem; /* 18px */
+          --reading-leading: 1.62;
+          --reading-measure: 36rem; /* ~60ch */
+          --reading-gutter: 2.5rem;
+          --reading-h1: 2.5rem;
+          --reading-h2: 1.625rem;
+          --reading-h3: 1.25rem;
+          --reading-h4: 1.0625rem;
+        }
+      }
+
+      /* desktop ≥64rem */
+      @media (min-width: 64rem) {
+        :root {
+          --reading-size: 1.1875rem; /* 19px */
+          --reading-leading: 1.64;
+          --reading-measure: 38rem; /* ~65ch */
+          --reading-gutter: 3rem;
+          --reading-h1: 2.875rem;
+          --reading-h2: 1.75rem;
+          --reading-h3: 1.3125rem;
+          --reading-h4: 1.0625rem;
+        }
+      }
+
+      /* ==========================================================================
+ * 2. SEMANTIC — light (default). Components reference ONLY these.
+ * Mirrors the dark block variable-for-variable (tokens.test enforces it).
+ * ========================================================================== */
+
+      :root,
+      [data-theme="light"] {
+        color-scheme: light;
+
+        /* surfaces */
+        --color-bg: #e4e4e2;
+        --color-surface: #f7f7f6;
+        --color-surface-sunken: #d6d6d4;
+        --color-surface-raised: #fbfbfa;
+
+        /* text */
+        --color-text: #020203;
+        --color-text-muted: #55585c;
+        --color-text-subtle: #6e7378;
+        --color-text-inverse: #f7f7f6;
+        --color-text-on-accent: #f7f7f6;
+
+        /* lines & inverse fills */
+        --color-hairline: rgb(2 2 3 / 0.12);
+        --color-inverse: #020203; /* active pill, ink tile */
+        --color-scrim: rgb(2 2 3 / 0.4); /* modal backdrop */
+
+        /* accent: ink is the primary action; the marker is the highlighter */
+        --color-accent: #020203;
+        --color-accent-hover: #2a2b2e;
+        --color-accent-wash: #dcdcda; /* neutral hover wash */
+        --color-marker-soft: rgb(255 206 0 / 0.55);
+
+        /* borders & focus */
+        --color-border: var(--color-hairline);
+        --color-border-strong: color-mix(in srgb, #020203 22%, transparent);
+        --color-ring: #020203;
+        --color-selection: var(--color-marker-soft);
+
+        /* status */
+        --color-success: #1f8a4c;
+        --color-warning: #9a6412;
+        --color-danger: #d92d20;
+        --color-info: #2f6fde;
+
+        /* highlight colors (keys match the stored highlights.color enum:
+     terracotta -> marker, amber -> rose, sage -> mint) */
+        --hl-terracotta: rgb(255 206 0 / 0.45);
+        --hl-amber: rgb(255 107 157 / 0.3);
+        --hl-sage: rgb(52 199 123 / 0.3);
+        /* opaque swatches: the bands are washes, but a 3px map tick or an 8px dot
+     needs the full-strength color to read at all */
+        --hl-terracotta-solid: var(--color-marker);
+        --hl-amber-solid: #ff8db4;
+        --hl-sage-solid: #6fd6a0;
+
+        /* shadow tint (neutral black; dark doubles the alpha) */
+        --shadow-color: 0 0 0;
+        --shadow-sm: 0 1px 2px rgb(var(--shadow-color) / 0.08);
+        --shadow-md: 0 4px 12px rgb(var(--shadow-color) / 0.1);
+        --shadow-lg: 0 12px 28px rgb(var(--shadow-color) / 0.14);
+        --shadow-xl: 0 26px 44px rgb(var(--shadow-color) / 0.22);
+
+        --reading-text: var(--color-text);
+        --reading-bg: var(--color-surface);
+        --reading-math: var(--color-text);
+        --reading-tracking: 0;
+        --reading-leading-adjust: 0;
+        /* prose selection: a neutral ink wash, so it never reads as a yellow highlight */
+        --color-prose-selection: rgb(2 2 3 / 0.16);
+      }
+
+      /* ==========================================================================
+ * 3. THEMES — remap semantics only. Marker dark: near-black, same marker hue.
+ * ========================================================================== */
+
+      [data-theme="dark"] {
+        color-scheme: dark;
+        --color-bg: #0e0f11;
+        --color-surface: #17181b;
+        --color-surface-sunken: #26282c;
+        --color-surface-raised: #1e1f23;
+
+        --color-text: #ededec;
+        --color-text-muted: #a3a6ab;
+        --color-text-subtle: #8a8e94;
+        --color-text-inverse: #0e0f11;
+        --color-text-on-accent: #0e0f11;
+
+        --color-hairline: rgb(237 237 236 / 0.1);
+        --color-inverse: #ededec;
+        --color-scrim: rgb(0 0 0 / 0.6); /* dims, never brightens */
+
+        --color-accent: #ededec;
+        --color-accent-hover: #ffffff;
+        --color-accent-wash: #222327;
+        --color-marker-soft: rgb(255 206 0 / 0.38);
+
+        --color-border: var(--color-hairline);
+        --color-border-strong: color-mix(in srgb, #ededec 22%, transparent);
+        --color-ring: #ededec;
+        --color-selection: var(--color-marker-soft);
+
+        --color-success: #3fbf73;
+        --color-warning: #e0a23a;
+        --color-danger: #ff6b5e;
+        --color-info: #6ea0ff;
+
+        --hl-terracotta: rgb(255 206 0 / 0.32);
+        --hl-amber: rgb(255 107 157 / 0.32);
+        --hl-sage: rgb(52 199 123 / 0.3);
+        --hl-terracotta-solid: var(--color-marker);
+        --hl-amber-solid: #e57aa1;
+        --hl-sage-solid: #5cc08c;
+
+        --shadow-color: 0 0 0;
+        --shadow-sm: 0 1px 2px rgb(var(--shadow-color) / 0.16);
+        --shadow-md: 0 4px 12px rgb(var(--shadow-color) / 0.2);
+        --shadow-lg: 0 12px 28px rgb(var(--shadow-color) / 0.28);
+        --shadow-xl: 0 26px 44px rgb(var(--shadow-color) / 0.44);
+
+        /* light-on-dark reads heavier and tighter: soften the text, open the
+     leading and tracking (Ronzino has no cut below 400) */
+        --reading-text: var(--reading-ink-dark);
+        --reading-bg: var(--color-surface);
+        --reading-math: #ecece9;
+        --reading-tracking: 0.006em;
+        --reading-leading-adjust: 0.05;
+        --color-prose-selection: rgb(255 255 255 / 0.16);
+      }
+
+      /* respect users who don't want motion */
+      @media (prefers-reduced-motion: reduce) {
+        :root {
+          --dur-fast: 0ms;
+          --dur-base: 0ms;
+          --dur-slow: 0ms;
+          --dur-marker: 0ms;
+        }
+      }
+
+      /* Highlighter-swipe motif. Colors come from tokens.css only. */
+      .marker {
+        background-image: linear-gradient(
+          var(--color-marker-soft),
+          var(--color-marker-soft)
+        );
+        background-repeat: no-repeat;
+        background-position: 0 100%;
+        background-size: 100% 42%;
+        padding-inline: 0.08em;
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+      }
+
+      .marker-swipe {
+        background-image: linear-gradient(
+          var(--color-marker-soft),
+          var(--color-marker-soft)
+        );
+        background-repeat: no-repeat;
+        background-position: 0 100%;
+        background-size: 0% 42%;
+        padding-inline: 0.08em;
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+        transition: background-size var(--dur-marker) var(--ease-out);
+      }
+
+      .marker-swipe.is-drawn {
+        background-size: 100% 42%;
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        .marker-swipe:hover {
+          background-size: 100% 42%;
+        }
+      }
+
+      /* For ink surfaces: full-height band, text flips to ink-on-marker once drawn. */
+      .marker-inverse {
+        background-image: linear-gradient(
+          var(--color-marker),
+          var(--color-marker)
+        );
+        background-repeat: no-repeat;
+        background-position: 0 100%;
+        background-size: 0% 100%;
+        padding-inline: 0.08em;
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+        transition:
+          background-size var(--dur-marker) var(--ease-out),
+          color var(--dur-marker) var(--ease-out);
+      }
+
+      .marker-inverse.is-drawn {
+        background-size: 100% 100%;
+        color: var(--color-text-on-marker);
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        .marker-inverse:hover {
+          background-size: 100% 100%;
+          color: var(--color-text-on-marker);
+        }
+      }
+
+      /* No motion: render already drawn, with or without JS or hover. */
+      @media (prefers-reduced-motion: reduce) {
+        .marker-swipe {
+          background-size: 100% 42%;
+        }
+
+        .marker-inverse {
+          background-size: 100% 100%;
+          color: var(--color-text-on-marker);
+        }
+      }
+
+      /* ---------- preview page chrome (not part of the extension) ---------- */
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        font-family: var(--font-ui);
+        background: var(--color-bg);
+        color: var(--color-text);
+        line-height: var(--leading-ui);
+        -webkit-font-smoothing: antialiased;
+      }
+      .page {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: var(--space-6) var(--space-4) var(--space-9);
+      }
+      .page > header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-4);
+        align-items: end;
+        justify-content: space-between;
+        margin-bottom: var(--space-6);
+      }
+      .page h1 {
+        font-size: var(--text-2xl);
+        letter-spacing: var(--tracking-tight);
+        line-height: var(--leading-snug);
+        margin: 0;
+      }
+      .page h2 {
+        font-size: var(--text-lg);
+        margin: var(--space-8) 0 var(--space-2);
+        letter-spacing: var(--tracking-tight);
+      }
+      .lede {
+        color: var(--color-text-muted);
+        margin: var(--space-2) 0 0;
+        max-width: 60ch;
+      }
+      .seg {
+        display: inline-flex;
+        padding: 3px;
+        gap: 2px;
+        border-radius: var(--radius-pill);
+        background: var(--color-surface-sunken);
+      }
+      .seg button {
+        font: inherit;
+        font-size: var(--text-sm);
+        border: 0;
+        background: none;
+        color: var(--color-text-muted);
+        padding: 6px 14px;
+        min-height: 32px;
+        border-radius: var(--radius-pill);
+        cursor: pointer;
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--color-inverse);
+        color: var(--color-text-inverse);
+      }
+      .note {
+        color: var(--color-text-muted);
+        font-size: var(--text-sm);
+        margin: 0 0 var(--space-4);
+        max-width: 70ch;
+      }
+
+      /* fake browser stage for the live popup */
+      .stage {
+        border-radius: var(--radius-xl);
+        background: var(--color-surface-sunken);
+        padding: var(--space-3);
+        box-shadow: 0 0 0 1px var(--color-hairline);
+      }
+      .chrome {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        padding: 4px 6px var(--space-3);
+      }
+      .dots {
+        display: flex;
+        gap: 6px;
+      }
+      .dots i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--color-hairline);
+        display: block;
+      }
+      .omni {
+        flex: 1;
+        min-width: 0;
+        padding: 7px 14px;
+        border-radius: var(--radius-pill);
+        background: var(--color-surface);
+        color: var(--color-text-muted);
+        font-size: var(--text-sm);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .tb-icon {
+        border: 0;
+        padding: 0;
+        background: none;
+        cursor: pointer;
+        border-radius: var(--radius-xs);
+      }
+      .tb-icon:focus-visible {
+        outline: var(--focus-ring-width) solid var(--color-ring);
+        outline-offset: 2px;
+      }
+      .viewport {
+        position: relative;
+        min-height: 460px;
+        border-radius: var(--radius-lg);
+        background: var(--color-surface);
+        padding: var(--space-6) var(--space-5);
+        overflow: hidden;
+      }
+      .article {
+        max-width: 34rem;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .article b {
+        font-size: var(--text-xl);
+        letter-spacing: var(--tracking-tight);
+        margin-bottom: 6px;
+      }
+      .article i {
+        display: block;
+        height: 10px;
+        border-radius: 5px;
+        background: var(--color-surface-sunken);
+        width: 94%;
+      }
+      .article i.s {
+        width: 62%;
+      }
+      .live-pop {
+        position: absolute;
+        top: 6px;
+        right: 10px;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3);
+        align-items: center;
+        margin: var(--space-3) 0 0;
+        font-size: var(--text-sm);
+        color: var(--color-text-muted);
+      }
+
+      /* state gallery */
+      .gallery {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: var(--space-6) var(--space-4);
+      }
+      .cell figcaption {
+        font-size: var(--text-sm);
+        color: var(--color-text-muted);
+        margin: 0 0 var(--space-2);
+      }
+      .cell figcaption b {
+        color: var(--color-text);
+        font-weight: var(--weight-medium);
+      }
+      figure {
+        margin: 0;
+      }
+      .pair {
+        display: grid;
+        gap: var(--space-4);
+      }
+      .themebox {
+        padding: var(--space-4);
+        border-radius: var(--radius-lg);
+        background: var(--color-bg);
+        box-shadow: 0 0 0 1px var(--color-hairline);
+      }
+
+      /* ======================================================================
+ * EXTENSION — this block is what the real popup.css would hold.
+ * ==================================================================== */
+      .popup {
+        width: 320px;
+        font-family: var(--font-ui);
+        font-size: var(--text-sm);
+        color: var(--color-text);
+        background: var(--color-surface);
+        border-radius: var(--radius-lg);
+        box-shadow:
+          0 0 0 1px var(--color-hairline),
+          var(--shadow-lg);
+        overflow: hidden;
+      }
+      .p-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: var(--space-3) var(--space-3) 0 var(--space-4);
+        min-height: 44px;
+      }
+      .wordmark {
+        font-weight: var(--weight-bold);
+        font-size: var(--text-md);
+        letter-spacing: var(--tracking-tight);
+      }
+      .wordmark b {
+        font-weight: inherit;
+      }
+      .icon-btn {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border: 0;
+        border-radius: var(--radius-pill);
+        background: none;
+        color: var(--color-text-muted);
+        cursor: pointer;
+      }
+      .icon-btn:hover {
+        background: var(--color-accent-wash);
+        color: var(--color-text);
+      }
+      .icon-btn svg {
+        width: var(--icon-md);
+        height: var(--icon-md);
+      }
+      .p-body {
+        padding: var(--space-3) var(--space-4) var(--space-4);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+      }
+
+      .page-card {
+        display: grid;
+        grid-template-columns: 20px 1fr;
+        gap: 2px var(--space-2);
+        align-items: start;
+        padding: var(--space-3);
+        border-radius: var(--radius-md);
+        background: var(--color-bg);
+      }
+      .fav {
+        width: 20px;
+        height: 20px;
+        border-radius: var(--radius-xs);
+        background: var(--color-surface-sunken);
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        font-weight: var(--weight-bold);
+        color: var(--color-text-muted);
+        margin-top: 1px;
+      }
+      .pc-title {
+        font-weight: var(--weight-medium);
+        font-size: var(--text-md);
+        line-height: var(--leading-snug);
+        letter-spacing: var(--tracking-tight);
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .pc-host {
+        grid-column: 2;
+        color: var(--color-text-subtle);
+        font-size: var(--text-xs);
+      }
+
+      .btn {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-2);
+        width: 100%;
+        min-height: 44px;
+        padding: 0 var(--space-4);
+        font: inherit;
+        font-weight: var(--weight-medium);
+        font-size: var(--text-sm);
+        border: 0;
+        border-radius: var(--radius-pill);
+        background-color: var(--color-inverse);
+        color: var(--color-text-inverse);
+        cursor: pointer;
+        transition: transform var(--dur-fast) var(--ease-out);
+      }
+      .btn:active {
+        transform: scale(0.98);
+      }
+      .btn:focus-visible,
+      .icon-btn:focus-visible,
+      .link:focus-visible,
+      .field input:focus-visible {
+        outline: var(--focus-ring-width) solid var(--color-ring);
+        outline-offset: var(--focus-ring-offset);
+      }
+      .btn[disabled] {
+        cursor: default;
+      }
+      .btn.is-busy {
+        opacity: 0.85;
+      }
+      .btn.is-off {
+        background: var(--color-surface-sunken);
+        color: var(--color-text-subtle);
+      }
+      /* saved: the marker swipe across the ink pill (marker.css .marker-inverse) */
+      .btn.marker-inverse {
+        padding-inline: var(--space-4);
+      }
+      .btn.marker-inverse:not(.is-drawn):hover {
+        background-size: 0% 100%;
+        color: var(--color-text-inverse);
+      }
+      .kbd {
+        font-size: var(--text-2xs);
+        padding: 1px 6px;
+        border-radius: var(--radius-xs);
+        background: rgb(255 255 255 / 0.16);
+        color: inherit;
+        opacity: 0.8;
+      }
+      [data-theme="dark"] .kbd {
+        background: rgb(0 0 0 / 0.12);
+      }
+      .spinner {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 2px solid currentColor;
+        border-right-color: transparent;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .msg {
+        margin: 0;
+        color: var(--color-text-muted);
+        font-size: var(--text-sm);
+        min-height: 0;
+      }
+      .msg.is-warn {
+        color: var(--color-text);
+      }
+      .msg .dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 6px;
+        vertical-align: 1px;
+        background: var(--color-warning);
+      }
+      .msg .dot.err {
+        background: var(--color-danger);
+      }
+      .after {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: var(--space-2);
+      }
+      .link {
+        white-space: nowrap;
+        color: var(--color-text);
+        font-weight: var(--weight-medium);
+        text-decoration: none;
+        border-radius: 4px;
+        padding: 10px 0;
+      }
+      .link:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .link.muted {
+        color: var(--color-text-muted);
+        font-weight: var(--weight-regular);
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .field label {
+        font-size: var(--text-xs);
+        color: var(--color-text-muted);
+      }
+      .field input {
+        font: inherit;
+        font-size: var(--text-md);
+        min-height: 44px;
+        padding: 0 var(--space-3);
+        border-radius: var(--radius-md);
+        border: 1px solid var(--color-border);
+        background: var(--color-bg);
+        color: var(--color-text);
+      }
+      .field input.is-bad {
+        border-color: var(--color-danger);
+      }
+      .hello {
+        margin: 0;
+        font-size: var(--text-md);
+        font-weight: var(--weight-medium);
+        letter-spacing: var(--tracking-tight);
+      }
+      .hello + p {
+        margin: 2px 0 0;
+        color: var(--color-text-muted);
+      }
+
+      .p-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--space-2);
+        padding: 0 var(--space-4);
+        min-height: 40px;
+        border-top: 1px solid var(--color-hairline);
+        font-size: var(--text-xs);
+        color: var(--color-text-subtle);
+      }
+      .p-foot .link {
+        font-size: var(--text-xs);
+        padding: 8px 0;
+        font-weight: var(--weight-regular);
+        color: var(--color-text-muted);
+      }
+
+      /* skeleton for booting */
+      .sk {
+        display: block;
+        border-radius: 6px;
+        background: var(--color-surface-sunken);
+        height: 12px;
+      }
+
+      /* options page */
+      .opt {
+        max-width: 560px;
+        margin: 0 auto;
+        padding: var(--space-6) var(--space-4);
+        font-family: var(--font-ui);
+        color: var(--color-text);
+      }
+      .opt-card {
+        background: var(--color-surface);
+        border-radius: var(--radius-xl);
+        padding: var(--space-5);
+        box-shadow: 0 0 0 1px var(--color-hairline);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+      }
+      .opt h3 {
+        margin: 0;
+        font-size: var(--text-xl);
+        letter-spacing: var(--tracking-tight);
+      }
+      .opt .sub {
+        color: var(--color-text-muted);
+        margin: 4px 0 0;
+        font-size: var(--text-sm);
+      }
+      .opt .row {
+        display: flex;
+        gap: var(--space-2);
+        align-items: end;
+      }
+      .opt .row .field {
+        flex: 1;
+      }
+      .opt .row .btn {
+        width: auto;
+      }
+      .opt .hr {
+        height: 1px;
+        background: var(--color-hairline);
+      }
+      .acct {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--space-3);
+      }
+      .acct .who {
+        font-weight: var(--weight-medium);
+      }
+      .acct .btn {
+        width: auto;
+        background: var(--color-surface-sunken);
+        color: var(--color-text);
+      }
+
+      /* icon */
+      .ico {
+        display: grid;
+        place-items: center;
+        background: var(--color-marker);
+        color: var(--color-text-on-marker);
+        font-weight: var(--weight-bold);
+        font-family: var(--font-ui);
+        letter-spacing: -0.05em;
+        line-height: 1;
+        padding-bottom: 0.08em;
+      }
+      .icons {
+        display: flex;
+        align-items: end;
+        gap: var(--space-5);
+        flex-wrap: wrap;
+      }
+      .icons figure {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-2);
+        font-size: var(--text-xs);
+        color: var(--color-text-muted);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .spinner {
+          animation: none;
+          border-right-color: currentColor;
+          opacity: 0.5;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header>
+        <div>
+          <h1>Extension preview</h1>
+          <p class="lede">
+            The popup and the settings page in Marker, built on
+            <code>@readmepls/design</code> tokens and fonts. The popup is 320px
+            wide, as Chrome shows it.
+          </p>
+        </div>
+        <div class="seg" role="group" aria-label="Preview theme">
+          <button data-mode="light">Light</button
+          ><button data-mode="dark">Dark</button
+          ><button data-mode="system">System</button>
+        </div>
+      </header>
+
+      <h2>Try it</h2>
+      <p class="note">
+        Click the yellow <b>pls</b> in the toolbar to open the popup. Press
+        Enter or click <b>Save page</b>. Pick an outcome below to see the other
+        paths.
+      </p>
+      <div class="stage">
+        <div class="chrome">
+          <span class="dots"><i></i><i></i><i></i></span>
+          <span class="omni"
+            >en.wikipedia.org/wiki/Navier–Stokes_equations</span
+          >
+          <button class="tb-icon" id="tb" aria-label="readmepls">
+            <span
+              class="ico"
+              style="
+                width: 26px;
+                height: 26px;
+                border-radius: 7px;
+                font-size: 12px;
+              "
+              >pls</span
+            >
+          </button>
+        </div>
+        <div class="viewport">
+          <div class="article">
+            <b>Navier–Stokes equations</b><i></i><i></i><i class="s"></i><i></i
+            ><i></i><i class="s"></i><i></i><i class="s"></i>
+          </div>
+          <div class="live-pop" id="live"></div>
+        </div>
+      </div>
+      <div class="controls">
+        Outcome:
+        <div class="seg" role="group" aria-label="Outcome" id="outcome">
+          <button data-o="saved" aria-pressed="true">Saved</button
+          ><button data-o="already">Already saved</button
+          ><button data-o="offline">Offline</button
+          ><button data-o="unverified">Unverified</button>
+        </div>
+        <button
+          class="seg"
+          style="
+            border: 0;
+            cursor: pointer;
+            padding: 6px 14px;
+            font: inherit;
+            font-size: var(--text-sm);
+            color: var(--color-text);
+          "
+          id="reset"
+        >
+          Reset
+        </button>
+      </div>
+
+      <h2>Every state</h2>
+      <p class="note">
+        Each state in light and dark. The footer (instance and sign out) appears
+        only when you're signed in.
+      </p>
+      <div class="gallery" id="gallery"></div>
+
+      <h2>Settings page</h2>
+      <p class="note">
+        Opened from the gear icon in the popup, or from Chrome's extension menu.
+      </p>
+      <div
+        class="split"
+        style="
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+          gap: var(--space-4);
+        "
+      >
+        <div class="themebox" data-theme="light" id="opt-light"></div>
+        <div class="themebox" data-theme="dark" id="opt-dark"></div>
+      </div>
+
+      <h2>Icon</h2>
+      <p class="note">
+        An ink "pls" on a marker-yellow tile, the marked half of the wordmark.
+        Chrome renders it at 16px in the toolbar and up to 128px in the store.
+      </p>
+      <div class="icons">
+        <figure>
+          <span
+            class="ico"
+            style="
+              width: 128px;
+              height: 128px;
+              border-radius: 28px;
+              font-size: 62px;
+            "
+            >pls</span
+          >128
+        </figure>
+        <figure>
+          <span
+            class="ico"
+            style="
+              width: 48px;
+              height: 48px;
+              border-radius: 11px;
+              font-size: 23px;
+            "
+            >pls</span
+          >48
+        </figure>
+        <figure>
+          <span
+            class="ico"
+            style="
+              width: 32px;
+              height: 32px;
+              border-radius: 8px;
+              font-size: 15px;
+            "
+            >pls</span
+          >32
+        </figure>
+        <figure>
+          <span
+            class="ico"
+            style="
+              width: 16px;
+              height: 16px;
+              border-radius: 4px;
+              font-size: 7.5px;
+            "
+            >pls</span
+          >16
+        </figure>
+      </div>
+    </div>
+
+    <script>
+      const GEAR =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
+      const PAGE = {
+        title: "Navier–Stokes equations",
+        host: "en.wikipedia.org",
+        fav: "W",
+      };
+      const INSTANCE = "app.readmepls.com";
+
+      function head() {
+        return `<div class="p-head"><span class="wordmark">readme<b class="marker">pls</b></span><button class="icon-btn" aria-label="Settings" title="Settings">${GEAR}</button></div>`;
+      }
+      function card(p = PAGE) {
+        return `<div class="page-card"><span class="fav" aria-hidden="true">${p.fav}</span><span class="pc-title">${p.title}</span><span class="pc-host">${p.host}</span></div>`;
+      }
+      function foot() {
+        return `<div class="p-foot"><span>${INSTANCE}</span><a class="link" href="#">Sign out</a></div>`;
+      }
+      function signin({ busy = false, error = "", note = "" } = {}) {
+        return `${head()}<form class="p-body" onsubmit="return false">
+    <div><p class="hello">Sign in to save pages</p><p>${note || "Use your readmepls account."}</p></div>
+    <div class="field"><label>Email</label><input type="email" value="ada@example.com" ${error ? 'class="is-bad"' : ""}></div>
+    <div class="field"><label>Password</label><input type="password" value="hunter22" ${error ? 'class="is-bad"' : ""}></div>
+    ${error ? `<p class="msg is-warn" role="alert"><span class="dot err"></span>${error}</p>` : ""}
+    <button class="btn ${busy ? "is-busy" : ""}" ${busy ? "disabled" : ""}>${busy ? '<span class="spinner"></span>Signing in…' : "Sign in"}</button>
+    <div class="after"><a class="link muted" href="#">No account? Create one</a></div>
+  </form>`;
+      }
+
+      /* Popup by state. The real build renders these from a pure view(state) module. */
+      const STATES = {
+        booting: () =>
+          `${head()}<div class="p-body"><div class="page-card"><span class="fav"></span><span style="display:flex;flex-direction:column;gap:8px"><span class="sk" style="width:90%"></span><span class="sk" style="width:40%;height:10px"></span></span></div><span class="sk" style="height:44px;border-radius:999px"></span></div>`,
+        "signed out": () => signin(),
+        "signing in": () => signin({ busy: true }),
+        "sign-in failed": () => signin({ error: "Wrong email or password." }),
+        "session expired": () =>
+          signin({
+            note: "You were signed out. Sign in again to save this page.",
+          }),
+        ready: () =>
+          `${head()}<div class="p-body">${card()}<button class="btn" autofocus>Save page <span class="kbd">↵</span></button></div>${foot()}`,
+        saving: () =>
+          `${head()}<div class="p-body">${card()}<button class="btn is-busy" disabled><span class="spinner"></span>Saving…</button></div>${foot()}`,
+        saved: () =>
+          `${head()}<div class="p-body">${card()}<button class="btn marker-inverse is-drawn" disabled>Saved to your library ✓</button><div class="after"><a class="link" href="#">Open in readmepls →</a></div></div>${foot()}`,
+        "already saved": () =>
+          `${head()}<div class="p-body">${card()}<button class="btn marker-inverse is-drawn" disabled>Already in your library ✓</button><div class="after"><a class="link" href="#">Open in readmepls →</a></div></div>${foot()}`,
+        "can't save": () =>
+          `${head()}<div class="p-body">${card({ title: "New Tab", host: "chrome://newtab", fav: "·" })}<button class="btn is-off" disabled>Can't save this page</button><p class="msg">Only web pages (http and https) can be saved.</p></div>${foot()}`,
+        offline: () =>
+          `${head()}<div class="p-body">${card()}<p class="msg is-warn" role="status"><span class="dot"></span>You're offline. Nothing was saved.</p><button class="btn">Try again</button></div>${foot()}`,
+        "save failed": () =>
+          `${head()}<div class="p-body">${card()}<p class="msg is-warn" role="status"><span class="dot err"></span>Couldn't save this page.</p><button class="btn">Try again</button></div>${foot()}`,
+        unverified: () =>
+          `${head()}<div class="p-body">${card()}<p class="msg is-warn"><span class="dot"></span>Verify your email to start saving. We sent you a link.</p><a class="btn" href="#" style="text-decoration:none">Open readmepls</a></div>${foot()}`,
+        "can't reach instance": () =>
+          `${head()}<div class="p-body"><div><p class="hello">Can't reach ${INSTANCE}</p><p>Check your connection, or point the extension at your own server.</p></div><a class="btn" href="#" style="text-decoration:none">Open settings</a><div class="after"><a class="link muted" href="#">Try again</a></div></div>`,
+      };
+
+      function gallery() {
+        const g = document.getElementById("gallery");
+        g.innerHTML = Object.entries(STATES)
+          .map(
+            ([name, fn]) => `
+    <figure class="cell"><figcaption><b>${name[0].toUpperCase() + name.slice(1)}</b></figcaption>
+      <div class="pair">
+        <div class="themebox" data-theme="light"><div class="popup">${fn()}</div></div>
+        <div class="themebox" data-theme="dark"><div class="popup">${fn()}</div></div>
+      </div></figure>`,
+          )
+          .join("");
+      }
+
+      function options(signedIn = true) {
+        return `<div class="opt"><div class="opt-card">
+    <div><span class="wordmark">readme<b class="marker">pls</b></span></div>
+    <div><h3>Extension settings</h3><p class="sub">Where your library lives. Leave the default unless you host your own.</p></div>
+    <div class="row"><div class="field"><label>Server</label><input type="url" value="https://app.readmepls.com"></div><button class="btn">Save</button></div>
+    <p class="msg">Connected ✓</p>
+    <div class="hr"></div>
+    <div class="acct"><div><div class="who">ada@example.com</div><div class="sub" style="margin:0">Signed in</div></div><button class="btn">Sign out</button></div>
+    <div class="hr"></div>
+    <p class="sub" style="margin:0">Shortcut: <span class="kbd" style="background:var(--color-surface-sunken);opacity:1">Alt</span> <span class="kbd" style="background:var(--color-surface-sunken);opacity:1">Shift</span> <span class="kbd" style="background:var(--color-surface-sunken);opacity:1">S</span> opens the popup. <a class="link" href="#" style="padding:0">Change shortcut</a></p>
+  </div></div>`;
+      }
+
+      /* live demo */
+      let outcome = "saved";
+      let open = false;
+      const live = document.getElementById("live");
+      function showLive(state) {
+        live.innerHTML = `<div class="popup">${STATES[state]()}</div>`;
+        const b = live.querySelector(".btn:not([disabled])");
+        if (state === "ready" && b) {
+          b.addEventListener("click", runSave);
+          b.focus();
+        }
+        if (b && /Try again/.test(b.textContent))
+          b.addEventListener("click", runSave);
+      }
+      function runSave() {
+        showLive("saving");
+        setTimeout(() => {
+          if (outcome === "saved" || outcome === "already") {
+            // render ink first, then draw the swipe so the transition runs
+            showLive(outcome === "saved" ? "saved" : "already saved");
+            const btn = live.querySelector(".marker-inverse");
+            btn.classList.remove("is-drawn");
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => btn.classList.add("is-drawn")),
+            );
+          } else showLive(outcome);
+        }, 900);
+      }
+      document.getElementById("tb").addEventListener("click", () => {
+        open = !open;
+        if (open) showLive("ready");
+        else live.innerHTML = "";
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && open) {
+          open = false;
+          live.innerHTML = "";
+        }
+      });
+      document.querySelectorAll("#outcome button").forEach((b) =>
+        b.addEventListener("click", () => {
+          outcome = b.dataset.o;
+          document
+            .querySelectorAll("#outcome button")
+            .forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+          if (open) showLive("ready");
+        }),
+      );
+      document.getElementById("reset").addEventListener("click", () => {
+        open = true;
+        showLive("ready");
+      });
+
+      /* theme toggle for the preview page itself */
+      const mq = matchMedia("(prefers-color-scheme: dark)");
+      let mode = "system";
+      function applyMode() {
+        document.documentElement.dataset.theme =
+          mode === "system" ? (mq.matches ? "dark" : "light") : mode;
+        document
+          .querySelectorAll("[data-mode]")
+          .forEach((x) =>
+            x.setAttribute("aria-pressed", String(x.dataset.mode === mode)),
+          );
+      }
+      document.querySelectorAll("[data-mode]").forEach((b) =>
+        b.addEventListener("click", () => {
+          mode = b.dataset.mode;
+          applyMode();
+        }),
+      );
+      mq.addEventListener("change", applyMode);
+
+      applyMode();
+      gallery();
+      document.getElementById("opt-light").innerHTML = options();
+      document.getElementById("opt-dark").innerHTML = options();
+      open = true;
+      showLive("ready");
+    </script>
+  </body>
+</html>

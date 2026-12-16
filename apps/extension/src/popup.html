@@ -1,98 +1,46 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
+    <title>Save to readmepls</title>
+    <script src="theme-boot.js"></script>
     <link rel="stylesheet" href="tokens.css" />
-    <style>
-      body {
-        width: 320px;
-        margin: 0;
-        padding: 16px;
-        font-family: var(--font-sans, system-ui);
-        background: var(--color-paper, #f5efe1);
-        color: var(--color-ink, #211e17);
-      }
-      h1 {
-        font-family: var(--font-display, inherit);
-        font-size: 1.1rem;
-        margin: 0 0 12px;
-      }
-      button,
-      input {
-        font: inherit;
-      }
-      button {
-        min-height: 44px;
-        width: 100%;
-        border: none;
-        border-radius: var(--radius-md, 8px);
-        background: var(--color-accent, #c24a38);
-        color: #fff;
-        cursor: pointer;
-      }
-      button:disabled {
-        opacity: 0.5;
-        cursor: default;
-      }
-      input {
-        min-height: 44px;
-        width: 100%;
-        box-sizing: border-box;
-        margin-bottom: 8px;
-        padding: 0 12px;
-        border: 1px solid var(--color-ink, #211e17);
-        border-radius: var(--radius-md, 8px);
-        background: #fff;
-        color: var(--color-ink, #211e17);
-      }
-      .hidden {
-        display: none;
-      }
-      .status {
-        margin-top: 12px;
-        font-size: 0.9rem;
-      }
-      .muted {
-        opacity: 0.7;
-        font-size: 0.8rem;
-        word-break: break-all;
-      }
-      a {
-        color: var(--color-accent, #c24a38);
-      }
-    </style>
+    <link rel="stylesheet" href="fonts.css" />
+    <link rel="stylesheet" href="marker.css" />
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <h1>save to readmepls</h1>
-
-    <form id="login" class="hidden">
-      <input
-        id="email"
-        type="email"
-        placeholder="email"
-        autocomplete="username"
-        required
-      />
-      <input
-        id="password"
-        type="password"
-        placeholder="password"
-        autocomplete="current-password"
-        required
-      />
-      <button type="submit">sign in</button>
-      <p id="login-error" class="status"></p>
-    </form>
-
-    <div id="capture" class="hidden">
-      <p id="page-title"></p>
-      <p id="page-url" class="muted"></p>
-      <button id="save">save this page</button>
-      <p id="capture-status" class="status"></p>
+    <div id="root" class="popup">
+      <header class="p-head">
+        <span class="wordmark">readme<b class="marker">pls</b></span>
+        <button
+          id="settings"
+          class="icon-btn"
+          type="button"
+          aria-label="Settings"
+          title="Settings"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"
+            />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
+      </header>
+      <main id="body" class="p-body"></main>
+      <p id="live" class="sr-only" aria-live="polite"></p>
+      <footer id="foot" class="p-foot" hidden></footer>
     </div>
-
-    <p id="boot-error" class="status hidden"></p>
-
     <script type="module" src="popup.js"></script>
   </body>
 </html>

@@ -4,6 +4,7 @@ export type CaptureResult =
   | { kind: "saved"; articleId: string }
   | { kind: "already"; articleId: string }
   | { kind: "unauthorized" }
+  | { kind: "unverified" }
   | { kind: "error"; message: string };
 
 const OkBody = z.object({ articleId: z.string(), cached: z.boolean() });
@@ -34,6 +35,8 @@ export async function capture(
   }
 
   if (res.status === 401) return { kind: "unauthorized" };
+  // Hosted accounts can't save until the email is confirmed.
+  if (res.status === 403) return { kind: "unverified" };
   if (!res.ok) return { kind: "error", message: `http ${res.status}` };
 
   const body = await res.json().catch(() => null);

@@ -2,6 +2,9 @@ import { describe, it, expect } from "vitest";
 import {
   getConfig,
   setConfig,
+  getSession,
+  setSession,
+  clearSession,
   DEFAULT_INSTANCE_URL,
   type StorageArea,
 } from "./config.js";
@@ -38,5 +41,22 @@ describe("config", () => {
   it("ignores blank stored instanceUrl and uses the default", async () => {
     const cfg = await getConfig(fakeStorage({ instanceUrl: "" }));
     expect(cfg.instanceUrl).toBe(DEFAULT_INSTANCE_URL);
+  });
+});
+
+describe("session", () => {
+  it("is empty when nothing is stored", async () => {
+    expect(await getSession(fakeStorage())).toEqual({ token: "", email: "" });
+  });
+
+  it("round-trips and clears token and email", async () => {
+    const storage = fakeStorage();
+    await setSession(storage, { token: "jwt", email: "ada@example.com" });
+    expect(await getSession(storage)).toEqual({
+      token: "jwt",
+      email: "ada@example.com",
+    });
+    await clearSession(storage);
+    expect(await getSession(storage)).toEqual({ token: "", email: "" });
   });
 });

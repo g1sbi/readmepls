@@ -2,13 +2,13 @@
   import DemoPlayer from "./DemoPlayer.svelte";
 </script>
 
-<!-- Draws the Marker popup #18 will build; the current popup's flow is the same. -->
+<!-- Draws the extension's popup (apps/extension) and its "pls" toolbar icon. -->
 <DemoPlayer
   label="On the Wikipedia page, the readmepls Chrome extension saves the page to the library in one click."
 >
   {#snippet bar()}
     <span class="url">en.wikipedia.org/wiki/Navier–Stokes_equations</span><span
-      class="icon">r</span
+      class="icon">pls</span
     >
   {/snippet}
   <div class="demo-stage">
@@ -52,7 +52,8 @@
     background: var(--color-marker);
     color: var(--color-text-on-marker);
     font-weight: var(--weight-bold);
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
+    letter-spacing: -0.05em;
     animation-name: press;
   }
   .page {

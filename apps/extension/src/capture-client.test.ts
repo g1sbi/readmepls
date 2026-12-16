@@ -107,4 +107,18 @@ describe("capture", () => {
       ),
     ).toEqual({ kind: "error", message: "bad response" });
   });
+
+  it("maps 403 (email not verified) to unverified", async () => {
+    const fetchFn = vi.fn(async () =>
+      jsonResponse(403, { message: "email not verified" }),
+    );
+    expect(
+      await capture(
+        fetchFn as unknown as typeof fetch,
+        "https://x.test",
+        "jwt",
+        "u",
+      ),
+    ).toEqual({ kind: "unverified" });
+  });
 });

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <title>store frame</title>
+    <link rel="stylesheet" href="/tokens.css" />
+    <link rel="stylesheet" href="/fonts.css" />
+    <link rel="stylesheet" href="/marker.css" />
+    <style>
+      /* 1280×800 Chrome Web Store screenshot: caption left, a browser window
+       * right with the real popup (or settings page) captured into it. */
+      html,
+      body {
+        margin: 0;
+        width: 1280px;
+        height: 800px;
+        overflow: hidden;
+      }
+      body {
+        display: grid;
+        grid-template-columns: 400px 1fr;
+        gap: 56px;
+        align-items: center;
+        padding: 0 64px;
+        box-sizing: border-box;
+        background: var(--color-bg);
+        color: var(--color-text);
+        font-family: var(--font-ui);
+        -webkit-font-smoothing: antialiased;
+      }
+      .wordmark {
+        font-weight: var(--weight-bold);
+        font-size: var(--text-lg);
+        letter-spacing: var(--tracking-tight);
+      }
+      .wordmark b {
+        font-weight: inherit;
+      }
+      h1 {
+        margin: 28px 0 16px;
+        font-size: 3.25rem;
+        line-height: 1.05;
+        letter-spacing: var(--tracking-display);
+        font-weight: var(--weight-bold);
+      }
+      .sub {
+        margin: 0;
+        font-size: var(--text-lg);
+        line-height: var(--leading-ui);
+        color: var(--color-text-muted);
+      }
+      .window {
+        border-radius: var(--radius-xl);
+        background: var(--color-surface-sunken);
+        padding: 12px;
+        box-shadow:
+          0 0 0 1px var(--color-hairline),
+          var(--shadow-xl);
+      }
+      .chrome {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 4px 6px 12px;
+      }
+      .dots {
+        display: flex;
+        gap: 6px;
+      }
+      .dots i {
+        display: block;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: var(--color-hairline);
+      }
+      .omni {
+        flex: 1;
+        min-width: 0;
+        padding: 8px 16px;
+        border-radius: var(--radius-pill);
+        background: var(--color-surface);
+        color: var(--color-text-muted);
+        font-size: var(--text-sm);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .tb {
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+        box-shadow: 0 0 0 3px var(--color-marker-soft);
+      }
+      .viewport {
+        position: relative;
+        height: 600px;
+        border-radius: var(--radius-lg);
+        background: var(--color-surface);
+        padding: 40px 36px;
+        box-sizing: border-box;
+        overflow: hidden;
+      }
+      .article {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        max-width: 420px;
+      }
+      .article b {
+        font-size: var(--text-2xl);
+        letter-spacing: var(--tracking-tight);
+        margin-bottom: 8px;
+      }
+      .article i {
+        display: block;
+        height: 11px;
+        border-radius: 6px;
+        background: var(--color-surface-sunken);
+        width: 94%;
+      }
+      .article i.s {
+        width: 60%;
+      }
+      .shot {
+        position: absolute;
+        top: 8px;
+        right: 12px;
+        width: 320px;
+        border-radius: var(--radius-lg);
+        box-shadow:
+          0 0 0 1px var(--color-hairline),
+          var(--shadow-lg);
+      }
+      .page .viewport {
+        padding: 0;
+        background: var(--color-bg);
+      }
+      .page .shot {
+        position: static;
+        width: 100%;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .page .article,
+      .page .tb {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <section>
+      <span class="wordmark">readme<b class="marker">pls</b></span>
+      <h1 id="caption"></h1>
+      <p id="sub" class="sub"></p>
+    </section>
+    <div class="window">
+      <div class="chrome">
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span id="omni" class="omni"></span>
+        <img class="tb" src="/icons/icon-32.png" alt="" />
+      </div>
+      <div class="viewport">
+        <div class="article">
+          <b id="article-title"></b><i></i><i></i><i class="s"></i><i></i><i></i
+          ><i class="s"></i><i></i><i class="s"></i><i></i>
+        </div>
+        <img id="shot" class="shot" alt="" />
+      </div>
+    </div>
+    <script>
+      // The store script calls this with the frame's content. *word* gets
+      // the marker swipe.
+      window.fill = ({ theme, caption, sub, omni, title, shot, mode }) => {
+        document.documentElement.dataset.theme = theme;
+        document.body.classList.toggle("page", mode === "page");
+        const h = document.getElementById("caption");
+        h.replaceChildren(
+          ...caption.split(/(\*[^*]+\*)/).map((part) => {
+            if (!part.startsWith("*")) return document.createTextNode(part);
+            const m = document.createElement("span");
+            m.className = "marker";
+            m.textContent = part.slice(1, -1);
+            return m;
+          }),
+        );
+        document.getElementById("sub").textContent = sub;
+        document.getElementById("omni").textContent = omni;
+        document.getElementById("article-title").textContent = title;
+        const img = document.getElementById("shot");
+        img.src = shot;
+        return img.decode();
+      };
+    </script>
+  </body>
+</html>

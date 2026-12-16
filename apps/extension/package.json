@@ -6,15 +6,20 @@
   "scripts": {
     "build": "node build.mjs",
     "package": "node package.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "icons": "node scripts/render-icons.mjs",
+    "store-assets": "node scripts/store-assets.mjs"
   },
   "dependencies": {
+    "@readmepls/design": "workspace:*",
     "pocketbase": "^0.21.0",
     "zod": "^3.23.0"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.270",
     "esbuild": "^0.24.0",
+    "jsdom": "^25.0.0",
+    "playwright": "^1.66.0",
     "vitest": "^2.1.0"
   }
 }
