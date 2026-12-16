@@ -8,9 +8,6 @@
     "./marker.css": "./src/marker.css",
     "./scrollbar.css": "./src/scrollbar.css"
   },
-  "bin": {
-    "readmepls-design-fonts": "./bin/copy-fonts.mjs"
-  },
   "devDependencies": {
     "jsdom": "^25.0.0"
   }

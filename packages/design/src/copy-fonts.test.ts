@@ -17,7 +17,7 @@ test("copyFonts copies every font into the destination", async () => {
     expect(existsSync(join(dest, "static/fonts", n))).toBe(true);
 });
 
-test("the CLI copies fonts when run through a symlink (as pnpm's bin shim does)", () => {
+test("the CLI copies fonts when run through a symlink (as node_modules does)", () => {
   const dir = mkdtempSync(join(tmpdir(), "fonts-cli-"));
   const real = fileURLToPath(new URL("../bin/copy-fonts.mjs", import.meta.url));
   const link = join(dir, "copy-fonts.mjs");

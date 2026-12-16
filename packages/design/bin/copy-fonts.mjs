@@ -18,7 +18,7 @@ export async function copyFonts(dest) {
   return names;
 }
 
-// pnpm's bin shim runs this file through a node_modules symlink, so compare
+// Apps run this file through their node_modules symlink, so compare
 // real paths when deciding whether we're the entrypoint.
 const isMain =
   Boolean(process.argv[1]) &&
@@ -28,7 +28,7 @@ const isMain =
 if (isMain) {
   const dest = process.argv[2];
   if (!dest) {
-    console.error("usage: readmepls-design-fonts <dest-dir>");
+    console.error("usage: node copy-fonts.mjs <dest-dir>");
     process.exit(1);
   }
   await copyFonts(dest);

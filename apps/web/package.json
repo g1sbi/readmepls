@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "prepare": "svelte-kit sync",
-    "dev": "readmepls-design-fonts static/fonts && vite dev",
-    "build": "readmepls-design-fonts static/fonts && vite build",
+    "dev": "node node_modules/@readmepls/design/bin/copy-fonts.mjs static/fonts && vite dev",
+    "build": "node node_modules/@readmepls/design/bin/copy-fonts.mjs static/fonts && vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
