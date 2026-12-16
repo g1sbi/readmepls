@@ -80,8 +80,8 @@
   export function aiConfigured(config: AiConfig): boolean; // true for mock, anthropic, openai-compatible
   ```
 
-- [ ] **Step 1: Verify presets.** Check each provider's current docs (WebFetch/WebSearch) for its OpenAI-compatible base URL and pick a small, cheap, current default model; for `google` pick a default that doesn't spend output on hidden reasoning (spec §OpenAICompatibleProvider). Start from the spec's URL table. Record URLs and models in the ledger with the doc link for each.
-- [ ] **Step 2: Write failing tests** in `config.test.ts`:
+- [x] **Step 1: Verify presets.** Check each provider's current docs (WebFetch/WebSearch) for its OpenAI-compatible base URL and pick a small, cheap, current default model; for `google` pick a default that doesn't spend output on hidden reasoning (spec §OpenAICompatibleProvider). Start from the spec's URL table. Record URLs and models in the ledger with the doc link for each.
+- [x] **Step 2: Write failing tests** in `config.test.ts`:
   - `{}` → `{ kind: "off" }`; `{ AI_PROVIDER: "  " }` → off.
   - `{ AI_PROVIDER: "mock", ANTHROPIC_API_KEY: "k", AI_API_KEY: "k" }` → `{ kind: "mock" }`.
   - legacy: `{ ANTHROPIC_API_KEY: "sk-a" }` → `{ kind: "anthropic", apiKey: "sk-a", model: "claude-haiku-4-5" }`; with `AI_MODEL: "claude-haiku-4-5"` the same.
@@ -95,10 +95,10 @@
   - `{ AI_PROVIDER: "cohere" }` → invalid, reason contains `cohere`.
   - `aiConfigured`: true for mock/anthropic/openai-compatible, false for off/invalid.
   - no reason string contains the key value (assert over every invalid case above).
-- [ ] **Step 3: Run** `pnpm exec vitest run packages/core/src/ai` → FAIL (module missing).
-- [ ] **Step 4: Implement** `config.ts`: trim every value, lowercase `AI_PROVIDER`; Zod not needed (plain string checks). Keep it one pure function.
-- [ ] **Step 5: Run** the same command → PASS; `pnpm exec vitest run packages/core` → PASS (boundary test included).
-- [ ] **Step 6: Commit** `feat(core): resolve the AI provider settings from env`.
+- [x] **Step 3: Run** `pnpm exec vitest run packages/core/src/ai` → FAIL (module missing).
+- [x] **Step 4: Implement** `config.ts`: trim every value, lowercase `AI_PROVIDER`; Zod not needed (plain string checks). Keep it one pure function.
+- [x] **Step 5: Run** the same command → PASS; `pnpm exec vitest run packages/core` → PASS (boundary test included).
+- [x] **Step 6: Commit** `feat(core): resolve the AI provider settings from env`.
 
 ### Task 2: `OpenAICompatibleProvider` and shared reply parsing
 
@@ -112,7 +112,7 @@
 - Produces in `prompt.ts`: `export const TAG_PROMPT: string` (the existing `PROMPT`, moved), `export const MAX_INPUT_CHARS = 12000`, `export function parseTagReply(raw: string): AITagResult` (strips one leading `<think>…</think>` block, then a surrounding Markdown code fence with optional `json` tag, then `AITagResult.parse(JSON.parse(…))`; throws on anything else).
 - Produces: `class OpenAICompatibleProvider implements AIProvider`, constructor `(opts: { provider: string; baseUrl: string; apiKey?: string; model: string; fetchFn?: typeof fetch; timeoutMs?: number })`, default `timeoutMs` 60000, default `fetchFn` global `fetch`.
 
-- [ ] **Step 1: Write failing tests.**
+- [x] **Step 1: Write failing tests.**
   - `prompt.test.ts`: plain JSON parses; `"```json\n{…}\n```"` parses; `"<think>reasoning</think>\n{…}"` parses; think + fence parses; `"not json"` throws; valid JSON failing `AITagResult` throws.
   - `openai-compatible-provider.test.ts` with a `vi.fn()` fetch returning `new Response(JSON.stringify({ choices: [{ message: { content: '{"tags":["a"],"summary":"s"}' } }] }))`:
     - `posts the prompt to {baseUrl}/chat/completions` → URL `http://h/v1/chat/completions` for baseUrl `http://h/v1/` (trailing slash), method POST, body has `model`, `max_tokens: 1024`, one user message starting with `TAG_PROMPT` and containing at most `MAX_INPUT_CHARS` of the input.
@@ -121,10 +121,10 @@
     - `throws on non-2xx without leaking the key` → status 401, error message contains `openai` and `401`, does not contain `"k-secret"`.
     - `throws on a reply with no content` → `{ choices: [] }` and `{ choices: [{ message: { content: "" } }] }` both reject.
     - `aborts after the timeout` → fetch that never resolves until its `signal` aborts, `timeoutMs: 10`, rejects.
-- [ ] **Step 2: Run** `pnpm exec vitest run apps/worker/src/ai/prompt apps/worker/src/ai/openai-compatible` → FAIL.
-- [ ] **Step 3: Implement** both files; `ClaudeProvider` switches to `TAG_PROMPT`, `MAX_INPUT_CHARS`, `parseTagReply` (its existing tests must stay green unchanged). Timeout via `AbortSignal.timeout(timeoutMs)`.
-- [ ] **Step 4: Run** `pnpm exec vitest run apps/worker/src/ai` → PASS.
-- [ ] **Step 5: Commit** `feat(worker): OpenAI-compatible AI provider`.
+- [x] **Step 2: Run** `pnpm exec vitest run apps/worker/src/ai/prompt apps/worker/src/ai/openai-compatible` → FAIL.
+- [x] **Step 3: Implement** both files; `ClaudeProvider` switches to `TAG_PROMPT`, `MAX_INPUT_CHARS`, `parseTagReply` (its existing tests must stay green unchanged). Timeout via `AbortSignal.timeout(timeoutMs)`.
+- [x] **Step 4: Run** `pnpm exec vitest run apps/worker/src/ai` → PASS.
+- [x] **Step 5: Commit** `feat(worker): OpenAI-compatible AI provider`.
 
 ### Task 3: Worker picks the provider from `resolveAiConfig`
 
@@ -151,11 +151,11 @@
   ): AIProvider;
   ```
 
-- [ ] **Step 1: Rewrite tests (failing):** mock → `MockAIProvider`, no factory called; `{ ANTHROPIC_API_KEY: "sk" }` → `makeClaude({ apiKey: "sk", model: "claude-haiku-4-5" })` once; `{ AI_PROVIDER: "groq", AI_API_KEY: "k" }` → `makeOpenAICompatible` called with `provider: "groq"`; `{}` → `NullAIProvider`, `log` not called; `{ AI_PROVIDER: "custom" }` → `NullAIProvider` and `log` called once with a message containing `AI_BASE_URL`.
-- [ ] **Step 2: Run** `pnpm exec vitest run apps/worker/src/ai/select-provider` → FAIL.
-- [ ] **Step 3: Implement.** `main.ts`: drop the module-level `model` and `requireEnv("ANTHROPIC_API_KEY")`; `makeClaude` builds `new Anthropic({ apiKey, timeout: 60_000, maxRetries: 1 })`; `makeOpenAICompatible` builds `OpenAICompatibleProvider`; `log` is `console.error` prefixed `[worker ${workerId}]`. Log the chosen provider kind (not the key) once at startup.
-- [ ] **Step 4: Run** `pnpm exec vitest run apps/worker` → PASS; `pnpm typecheck` → clean.
-- [ ] **Step 5: Commit** `feat(worker): choose the AI provider from env settings`.
+- [x] **Step 1: Rewrite tests (failing):** mock → `MockAIProvider`, no factory called; `{ ANTHROPIC_API_KEY: "sk" }` → `makeClaude({ apiKey: "sk", model: "claude-haiku-4-5" })` once; `{ AI_PROVIDER: "groq", AI_API_KEY: "k" }` → `makeOpenAICompatible` called with `provider: "groq"`; `{}` → `NullAIProvider`, `log` not called; `{ AI_PROVIDER: "custom" }` → `NullAIProvider` and `log` called once with a message containing `AI_BASE_URL`.
+- [x] **Step 2: Run** `pnpm exec vitest run apps/worker/src/ai/select-provider` → FAIL.
+- [x] **Step 3: Implement.** `main.ts`: drop the module-level `model` and `requireEnv("ANTHROPIC_API_KEY")`; `makeClaude` builds `new Anthropic({ apiKey, timeout: 60_000, maxRetries: 1 })`; `makeOpenAICompatible` builds `OpenAICompatibleProvider`; `log` is `console.error` prefixed `[worker ${workerId}]`. Log the chosen provider kind (not the key) once at startup.
+- [x] **Step 4: Run** `pnpm exec vitest run apps/worker` → PASS; `pnpm typecheck` → clean.
+- [x] **Step 5: Commit** `feat(worker): choose the AI provider from env settings`.
 
 ### Task 4: A failing provider doesn't fail the save
 
@@ -163,13 +163,13 @@
 
 - Modify: `apps/worker/src/worker.ts:50-53,87`, `apps/worker/src/worker.integration.test.ts`
 
-- [ ] **Step 1: Write failing integration tests** in the existing `describe("processJob")`, using a provider `{ tagAndSummarize: () => Promise.reject(new Error("boom")) }`:
+- [x] **Step 1: Write failing integration tests** in the existing `describe("processJob")`, using a provider `{ tagAndSummarize: () => Promise.reject(new Error("boom")) }`:
   - `a provider error still finishes the job with the extracted excerpt` → job status `done`, content row exists, `excerpt` equals the extractor's excerpt, tags empty.
   - `a provider error keeps tags stored by an earlier run` → process once with `MockAIProvider({ tags: ["kept"], summary: "Earlier." })`, retry the same job (reset to queued as `/api/retry` does) with the failing provider, content row still has tags `["kept"]` and summary-derived excerpt `"Earlier."`.
-- [ ] **Step 2: Run** `pnpm exec vitest run apps/worker/src/worker.integration` → FAIL (job fails with "boom").
-- [ ] **Step 3: Implement:** wrap the `tagAndSummarize` call in try/catch; on error `console.error` a line with the error message only (no article text), keep `{ tags: [], summary: "" }`, and pass `keepAi: true` to `upsertContent` when AI didn't succeed (`keepAi: !aiSucceeded`).
-- [ ] **Step 4: Run** `pnpm exec vitest run apps/worker` → PASS.
-- [ ] **Step 5: Commit** `fix(worker): keep saving when the AI provider fails`.
+- [x] **Step 2: Run** `pnpm exec vitest run apps/worker/src/worker.integration` → FAIL (job fails with "boom").
+- [x] **Step 3: Implement:** wrap the `tagAndSummarize` call in try/catch; on error `console.error` a line with the error message only (no article text), keep `{ tags: [], summary: "" }`, and pass `keepAi: true` to `upsertContent` when AI didn't succeed (`keepAi: !aiSucceeded`).
+- [x] **Step 4: Run** `pnpm exec vitest run apps/worker` → PASS.
+- [x] **Step 5: Commit** `fix(worker): keep saving when the AI provider fails`.
 
 ### Task 5: Web uses the shared rule
 
@@ -181,11 +181,11 @@
 
 - Consumes: `resolveAiConfig`, `aiConfigured` (Task 1). `tierConfig()` keeps its signature.
 
-- [ ] **Step 1: Add failing tests** to `tier-config.test.ts` (stub every AI env var to `""` in each test first): `AI_PROVIDER=openai` + `AI_API_KEY=k` → configured; `AI_PROVIDER=custom` + `AI_BASE_URL` + `AI_MODEL` (no key) → configured; `AI_PROVIDER=custom` without base URL → not configured; existing three tests unchanged.
-- [ ] **Step 2: Run** `pnpm exec vitest run apps/web/src/lib/server/tier-config` → FAIL.
-- [ ] **Step 3: Implement:** `aiProviderConfigured: aiConfigured(resolveAiConfig(process.env))`; the export route replaces its inline `config` with `tierConfig()`.
-- [ ] **Step 4: Run** `pnpm exec vitest run apps/web` → PASS; `grep -rn "ANTHROPIC_API_KEY" apps packages --include=*.ts | grep -v test` → only `packages/core/src/ai/config.ts`.
-- [ ] **Step 5: Commit** `feat(web): decide AI availability with the shared provider rule`.
+- [x] **Step 1: Add failing tests** to `tier-config.test.ts` (stub every AI env var to `""` in each test first): `AI_PROVIDER=openai` + `AI_API_KEY=k` → configured; `AI_PROVIDER=custom` + `AI_BASE_URL` + `AI_MODEL` (no key) → configured; `AI_PROVIDER=custom` without base URL → not configured; existing three tests unchanged.
+- [x] **Step 2: Run** `pnpm exec vitest run apps/web/src/lib/server/tier-config` → FAIL.
+- [x] **Step 3: Implement:** `aiProviderConfigured: aiConfigured(resolveAiConfig(process.env))`; the export route replaces its inline `config` with `tierConfig()`.
+- [x] **Step 4: Run** `pnpm exec vitest run apps/web` → PASS; `grep -rn "ANTHROPIC_API_KEY" apps packages --include=*.ts | grep -v test` → only `packages/core/src/ai/config.ts`.
+- [x] **Step 5: Commit** `feat(web): decide AI availability with the shared provider rule`.
 
 ### Task 6: Config, compose and docs
 
@@ -193,17 +193,17 @@
 
 - Modify: `.env.example:1-11`, `compose.yml` (worker service), `README.md` (self-host section near lines 42, 60), `docs/deploy/staging.md:79`, `apps/site/src/routes/docs/+page.svelte` (step 7), `apps/site/src/routes/docs/page.test.ts`
 
-- [ ] **Step 1: Write failing tests** in `docs/page.test.ts`: step 7 mentions `AI_PROVIDER`, lists every provider value (`anthropic`, `openai`, `google`, `mistral`, `deepseek`, `groq`, `openrouter`, `custom`), shows `host.docker.internal:11434/v1`, and contains "OpenAI-compatible"; it no longer tells readers to set only `ANTHROPIC_API_KEY`. Keep the existing "no tiers, no plans, no subscriptions" test.
-- [ ] **Step 2: Run** `pnpm exec vitest run apps/site/src/routes/docs` → FAIL.
-- [ ] **Step 3: Edit step 7** (keep the page's current lowercase style on develop; the landing branch restyles it on rebase): pick a provider, the list, a named-provider example (`AI_PROVIDER=openai`, `AI_API_KEY=…`), the Ollama example for both host (`http://host.docker.internal:11434/v1`) and compose-service (`http://ollama:11434/v1`) cases, "supported through their OpenAI-compatible API", and that existing `ANTHROPIC_API_KEY` installs keep working.
-- [ ] **Step 4: Edit config/docs:** `.env.example` AI block with the four variables, the provider list, `AI_MODEL` empty, the two examples, the legacy note, `AI_PROVIDER=mock` smoke-test note; `SELF_HOSTED` comment says "if an AI provider is configured". `compose.yml` worker gets `extra_hosts: ["host.docker.internal:host-gateway"]`; confirm web and worker load `.env` via `env_file` and that `AI_PROVIDER: ${AI_PROVIDER:-}` passes the `.env` value through (`docker compose config | grep AI_PROVIDER` with a test `.env` → shows the value). README and staging doc: replace Anthropic-only wording with "set `AI_PROVIDER` and its key (see `.env.example`)".
-- [ ] **Step 5: Run** `pnpm exec vitest run apps/site` → PASS; `pnpm lint` → clean (except the known untracked `.claude/settings.local.json`).
-- [ ] **Step 6: Commit** `docs: provider choice in .env.example, compose, README and the self-hosting guide`.
+- [x] **Step 1: Write failing tests** in `docs/page.test.ts`: step 7 mentions `AI_PROVIDER`, lists every provider value (`anthropic`, `openai`, `google`, `mistral`, `deepseek`, `groq`, `openrouter`, `custom`), shows `host.docker.internal:11434/v1`, and contains "OpenAI-compatible"; it no longer tells readers to set only `ANTHROPIC_API_KEY`. Keep the existing "no tiers, no plans, no subscriptions" test.
+- [x] **Step 2: Run** `pnpm exec vitest run apps/site/src/routes/docs` → FAIL.
+- [x] **Step 3: Edit step 7** (keep the page's current lowercase style on develop; the landing branch restyles it on rebase): pick a provider, the list, a named-provider example (`AI_PROVIDER=openai`, `AI_API_KEY=…`), the Ollama example for both host (`http://host.docker.internal:11434/v1`) and compose-service (`http://ollama:11434/v1`) cases, "supported through their OpenAI-compatible API", and that existing `ANTHROPIC_API_KEY` installs keep working.
+- [x] **Step 4: Edit config/docs:** `.env.example` AI block with the four variables, the provider list, `AI_MODEL` empty, the two examples, the legacy note, `AI_PROVIDER=mock` smoke-test note; `SELF_HOSTED` comment says "if an AI provider is configured". `compose.yml` worker gets `extra_hosts: ["host.docker.internal:host-gateway"]`; confirm web and worker load `.env` via `env_file` and that `AI_PROVIDER: ${AI_PROVIDER:-}` passes the `.env` value through (`docker compose config | grep AI_PROVIDER` with a test `.env` → shows the value). README and staging doc: replace Anthropic-only wording with "set `AI_PROVIDER` and its key (see `.env.example`)".
+- [x] **Step 5: Run** `pnpm exec vitest run apps/site` → PASS; `pnpm lint` → clean (except the known untracked `.claude/settings.local.json`).
+- [x] **Step 6: Commit** `docs: provider choice in .env.example, compose, README and the self-hosting guide`.
 
 ### Task 7: Verify and ship-ready
 
-- [ ] **Step 1:** `pnpm test`, `pnpm typecheck`, `pnpm lint` → all clean.
-- [ ] **Step 2:** `docker build -f apps/worker/Dockerfile .` and `docker build -f apps/web/Dockerfile .` → succeed.
-- [ ] **Step 3:** `scripts/smoke-test.sh` → passes (worker runs with `AI_PROVIDER=mock`).
-- [ ] **Step 4:** Whole-branch review (`superpowers:requesting-code-review`); fix Critical/Important with a failing test first.
-- [ ] **Step 5:** Final commit message for the squash carries `Closes #66`. Report to the owner; merging to `develop`, then rebasing `feat/landing-marker` and resolving its `/docs` step 7 against this text, waits for the owner's go.
+- [x] **Step 1:** `pnpm test`, `pnpm typecheck`, `pnpm lint` → all clean.
+- [x] **Step 2:** `docker build -f apps/worker/Dockerfile .` and `docker build -f apps/web/Dockerfile .` → succeed.
+- [x] **Step 3:** `scripts/smoke-test.sh` → passes (worker runs with `AI_PROVIDER=mock`).
+- [x] **Step 4:** Whole-branch review (`superpowers:requesting-code-review`); fix Critical/Important with a failing test first.
+- [x] **Step 5:** Final commit message for the squash carries `Closes #66`. Report to the owner; merging to `develop`, then rebasing `feat/landing-marker` and resolving its `/docs` step 7 against this text, waits for the owner's go.
