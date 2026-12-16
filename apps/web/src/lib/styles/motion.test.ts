@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const tokens = readFileSync(join(__dirname, "tokens.css"), "utf8");
+const DESIGN = join(__dirname, "../../../../../packages/design");
+
+const tokens = readFileSync(join(DESIGN, "src/tokens.css"), "utf8");
 const bridge = readFileSync(join(__dirname, "shadcn-bridge.css"), "utf8");
 const pkg = JSON.parse(
   readFileSync(join(__dirname, "../../../package.json"), "utf8"),

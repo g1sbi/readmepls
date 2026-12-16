@@ -7,10 +7,7 @@ import { resolve } from "node:path";
 // prefers-reduced-motion) have no width and are ignored.
 
 const srcRoot = resolve(import.meta.dirname, "..");
-const ALLOWED_FILES = new Set([
-  "lib/styles/tokens.css",
-  "lib/styles/shadcn-bridge.css",
-]);
+const ALLOWED_FILES = new Set(["lib/styles/shadcn-bridge.css"]);
 const ALLOWED_REM = new Set([40, 48, 64]);
 
 describe("shared breakpoints", () => {

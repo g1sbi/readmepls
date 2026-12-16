@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const css = readFileSync(join(__dirname, "tokens.css"), "utf8");
+const DESIGN = join(__dirname, "../../../../../packages/design");
+
+const css = readFileSync(join(DESIGN, "src/tokens.css"), "utf8");
 
 /** Custom properties declared in the first `selector { … }` block. */
 function block(source: string, selector: string): Map<string, string> {

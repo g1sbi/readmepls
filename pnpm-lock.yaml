@@ -103,6 +103,9 @@ importers:
       '@readmepls/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@readmepls/design':
+        specifier: workspace:*
+        version: link:../../packages/design
       '@readmepls/types':
         specifier: workspace:*
         version: link:../../packages/types
@@ -241,6 +244,12 @@ importers:
       '@types/turndown':
         specifier: ^5.0.6
         version: 5.0.6
+
+  packages/design:
+    devDependencies:
+      jsdom:
+        specifier: ^25.0.0
+        version: 25.0.1
 
   packages/types:
     dependencies:

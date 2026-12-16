@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const tokens = readFileSync(join(__dirname, "tokens.css"), "utf8");
+const DESIGN = join(__dirname, "../../../../../packages/design");
+
+const tokens = readFileSync(join(DESIGN, "src/tokens.css"), "utf8");
 const reading = readFileSync(join(__dirname, "reading.css"), "utf8");
 const app = readFileSync(join(__dirname, "..", "..", "app.css"), "utf8");
 

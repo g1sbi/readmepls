@@ -1,7 +1,8 @@
 <script lang="ts">
-  import "$lib/styles/fonts.css";
-  import "$lib/styles/tokens.css";
-  import "$lib/styles/marker.css";
+  import "@readmepls/design/fonts.css";
+  import "@readmepls/design/tokens.css";
+  import "@readmepls/design/marker.css";
+  import "@readmepls/design/scrollbar.css";
   import "../app.css";
   import "$lib/styles/shadcn-bridge.css";
   import { onMount, setContext, type Snippet } from "svelte";

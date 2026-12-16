@@ -20,3 +20,6 @@ pocketbase/LICENSE.md
 # brainstorming companion scratch
 .superpowers/
 .playwright-mcp/
+
+# fonts copied from @readmepls/design at dev/build time
+apps/*/static/fonts/

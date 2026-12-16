@@ -4,13 +4,14 @@
   "type": "module",
   "scripts": {
     "prepare": "svelte-kit sync",
-    "dev": "vite dev",
-    "build": "vite build",
+    "dev": "readmepls-design-fonts static/fonts && vite dev",
+    "build": "readmepls-design-fonts static/fonts && vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
     "@lucide/svelte": "^1.70.0",
     "@readmepls/core": "workspace:*",
+    "@readmepls/design": "workspace:*",
     "@readmepls/types": "workspace:*",
     "bits-ui": "^2.20.6",
     "clsx": "^2.1.1",
