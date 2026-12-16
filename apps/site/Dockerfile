@@ -9,12 +9,14 @@ ENV PATH=$PNPM_HOME:$PATH
 RUN corepack enable
 WORKDIR /repo
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json tsconfig.json ./
+COPY packages/design/package.json packages/design/
 COPY apps/site/package.json apps/site/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile
 
 # ---- build: bake the sentinel into the prerendered output ----
 FROM base AS build
+COPY packages/design ./packages/design
 COPY apps/site ./apps/site
 # The docs page inlines these from the repo root via ?raw at build time, so the
 # published instructions never drift from the files self-hosters actually copy.

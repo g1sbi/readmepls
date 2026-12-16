@@ -15,60 +15,80 @@ export const GITHUB_URL = "https://github.com/g1sbi/readmepls";
 export const EXTENSION_URL =
   "https://chromewebstore.google.com/detail/cjnlkadkjleamnkjehbnblnblcappaje";
 
-// Hero line 2. The reel (Hero.svelte) renders line 1: "save any <reel>".
-export const TAGLINE = "actually read it. pls.";
+// Landing copy (spec: docs/superpowers/specs/2026-12-16-landing-marker-design.md §3).
+// Never mention "AI" here; Pro is described by what it does.
+export const FOOTER_LINE = "actually read it. pls.";
 
-// Slot-machine reel words shown after "save any", in display order.
-// NOTE: the `reel` keyframes in Hero.svelte are hand-tuned to this exact count
-// (5 words). If you add or remove a word, update those keyframes too.
-export const REEL_WORDS: readonly string[] = [
-  "link",
-  "article",
-  "video",
-  "thread",
-  "newsletter",
-];
+export const HERO = {
+  before: "Save it now. ",
+  highlight: "Actually read it",
+  after: " later, pls.",
+  sub: "Save your favorite articles, YouTube videos, X threads, and more in a beautiful and easy to use reader.",
+} as const;
 
-export type Step = { n: string; title: string; body: string };
-export type Feature = { title: string; body: string };
-export type ProStrip = { badge: string; body: string };
-
-export const STEPS: readonly Step[] = [
-  { n: "1", title: "Paste a link", body: "Any article, video, or thread." },
-  {
-    n: "2",
-    title: "We extract the content and store it in readable form",
-    body: "Blog post, article, YouTube video — you name it.",
-  },
-  {
-    n: "3",
-    title: "Read, highlight, organize",
-    body: "Everything you need to read, highlight, annotate, search, and collect.",
-  },
-];
-
-export const FEATURES: readonly Feature[] = [
-  {
-    title: "A reader you'll actually use",
-    body: "Clean, intuitive and helpful.",
-  },
-  {
-    title: "Highlights & notes",
-    body: "Everything important at a glance",
-  },
-  {
-    title: "Search & collections",
-    body: "Find, group and organize your collections.",
-  },
-  {
-    title: "Yours to host",
-    body: "For the privacy nerds out there.",
-  },
-];
-
-// The "coming soon" band below the free core. AI is a Pro extension — never
-// part of the free experience.
-export const PRO_STRIP: ProStrip = {
-  badge: "Coming soon · Pro",
-  body: "AI auto-tags, summaries, reading recommendations and more. Built on top of the reader you already have — no gatekeeping core features.",
+export type ExampleId = "tags" | "search" | "extension";
+export type Example = {
+  id: ExampleId;
+  title: string;
+  body: string;
+  link?: { label: string; href: string };
 };
+
+export const EXAMPLES: readonly Example[] = [
+  {
+    id: "tags",
+    title: "Tags and collections",
+    body: "Tag what you save and keep related reads together.",
+  },
+  {
+    id: "search",
+    title: "Search by meaning",
+    body: "Search finds the exact words, and also passages that say the same thing differently.",
+  },
+  {
+    id: "extension",
+    title: "Save from Chrome",
+    body: "The extension saves the page you're on without opening the app.",
+    link: { label: "Get the extension →", href: EXTENSION_URL },
+  },
+];
+
+// `href` for internal routes is unresolved; components pass it through resolve().
+export type LinkCard = {
+  title: string;
+  cta: string;
+  href: string;
+  tone: "ink" | "marker";
+};
+
+export const LINK_CARDS: readonly LinkCard[] = [
+  { title: "readmepls.com", cta: "Open the app →", href: APP_URL, tone: "ink" },
+  {
+    title: "Self-hosting guide",
+    cta: "Host it yourself →",
+    href: "/docs",
+    tone: "marker",
+  },
+];
+
+export type ProStrip = {
+  badge: string;
+  body: string;
+  byok: string;
+  byokHref: string;
+  providers: string;
+};
+
+// "providers" is only true once #66 (provider choice) ships; merge after it.
+export const PRO_STRIP: ProStrip = {
+  badge: "Pro · coming soon",
+  body: "Reading recommendations, auto tags, short summaries, and more!",
+  byok: "Self-hosting? Bring your own API key!",
+  byokHref: "/docs#api-key",
+  providers: "Works with most providers, or a model you run yourself.",
+};
+
+// The demos quote Wikipedia's "Navier–Stokes equations" (CC BY-SA 4.0).
+export const WIKI_ARTICLE_URL =
+  "https://en.wikipedia.org/wiki/Navier%E2%80%93Stokes_equations";
+export const CC_BY_SA_URL = "https://creativecommons.org/licenses/by-sa/4.0/";

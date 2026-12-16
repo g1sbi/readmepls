@@ -1,53 +1,35 @@
 import { render, screen } from "@testing-library/svelte";
 import { expect, test } from "vitest";
 import Hero from "./Hero.svelte";
-import { APP_URL, GITHUB_URL, TAGLINE, REEL_WORDS } from "$lib/site";
+import { APP_URL, HERO } from "$lib/site";
 
-test("hero renders the second tagline line", () => {
+test("headline is the owner's wording with the phrase marker-swiped", () => {
+  const { container } = render(Hero);
+  const h1 = screen.getByRole("heading", { level: 1 });
+  expect(h1.textContent).toBe(HERO.before + HERO.highlight + HERO.after);
+  const swipe = h1.querySelector(".marker-swipe");
+  expect(swipe?.textContent).toBe(HERO.highlight);
+  expect(container.querySelector(".reel")).toBeNull();
+});
+
+test("sub line is the approved copy", () => {
   render(Hero);
-  expect(screen.getByText(TAGLINE)).toBeTruthy();
+  expect(screen.getByText(HERO.sub)).toBeTruthy();
 });
 
-test("hero shows the 'save any' lead", () => {
-  const { container } = render(Hero);
-  expect(container.querySelector(".reel-lead")?.textContent).toMatch(
-    /save any/i,
-  );
-});
-
-test("reel column carries every reel word", () => {
-  const { container } = render(Hero);
-  const col = container.querySelector(".reel-col");
-  expect(col).not.toBeNull();
-  for (const w of REEL_WORDS) {
-    expect(col?.textContent).toContain(w);
-  }
-});
-
-test("reel is hidden from assistive tech", () => {
-  const { container } = render(Hero);
-  expect(container.querySelector(".reel")?.getAttribute("aria-hidden")).toBe(
-    "true",
-  );
-});
-
-test("hero exposes the full phrase to screen readers", () => {
-  const { container } = render(Hero);
-  const sr = container.querySelector(".sr-only");
-  expect(sr?.textContent).toContain("save any");
-  for (const w of REEL_WORDS) {
-    expect(sr?.textContent).toContain(w);
-  }
-});
-
-test("Open app CTA links to the app subdomain", () => {
+test("buttons open the app and the self-hosting guide", () => {
   render(Hero);
-  const cta = screen.getByRole("link", { name: "Open app" });
-  expect(cta.getAttribute("href")).toBe(APP_URL);
+  expect(
+    screen.getByRole("link", { name: "Open the app" }).getAttribute("href"),
+  ).toBe(APP_URL);
+  expect(
+    screen
+      .getByRole("link", { name: "Self-hosting guide" })
+      .getAttribute("href"),
+  ).toBe("/docs");
 });
 
-test("GitHub link is present", () => {
+test("hero includes the reader demo", () => {
   render(Hero);
-  const gh = screen.getByRole("link", { name: "GitHub" });
-  expect(gh.getAttribute("href")).toBe(GITHUB_URL);
+  expect(screen.getByRole("img", { name: /highlight/i })).toBeTruthy();
 });

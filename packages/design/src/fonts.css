@@ -2,7 +2,8 @@
  * readmepls — @font-face declarations
  *
  * The font family stacks themselves live in tokens.css (--font-ui etc.).
- * This file only loads the files. woff2 served from /static/fonts.
+ * This file only loads the files. The woff2 files live in ../fonts and each
+ * app copies them into its static/fonts at dev/build, so they serve at /fonts.
  * latin subset only for now (add latin-ext when we localize).
  *
  *   Ronzino       — UI chrome + long-form reading (400/500/700, roman + oblique)

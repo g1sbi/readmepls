@@ -1,38 +1,60 @@
 <script lang="ts">
+  import { resolve } from "$app/paths";
   import { PRO_STRIP } from "$lib/site";
-  import { reveal } from "$lib/actions/reveal";
 </script>
 
-<section class="pro" use:reveal>
-  <span class="badge">{PRO_STRIP.badge}</span>
-  <p class="body">{PRO_STRIP.body}</p>
+<section class="pro-wrap">
+  <div class="pro">
+    <span class="badge">{PRO_STRIP.badge}</span>
+    <div>
+      <p>{PRO_STRIP.body}</p>
+      <p class="byo">
+        <a href={resolve("/docs") + "#api-key"}>{PRO_STRIP.byok}</a>
+        {PRO_STRIP.providers}
+      </p>
+    </div>
+  </div>
 </section>
 
 <style>
-  /* Lighter, dashed band so it clearly reads as "not yet / extra", not core. */
-  .pro {
-    position: relative;
-    z-index: 1;
-    max-width: 720px;
+  .pro-wrap {
+    max-width: 980px;
     margin: 0 auto;
-    padding: 2.5rem 1.75rem;
-    text-align: center;
-    border: 1.5px dashed var(--fold);
-    border-radius: 20px;
-    background: color-mix(in srgb, var(--surface-1) 55%, transparent);
+    padding: 0.75rem 1rem 0;
+  }
+  .pro {
+    display: flex;
+    gap: 0.875rem;
+    align-items: baseline;
+    flex-wrap: wrap;
+    padding: 1.125rem 1.375rem;
+    border-radius: var(--radius-lg);
+    box-shadow: inset 0 0 0 1px var(--color-hairline);
   }
   .badge {
-    display: inline-block;
-    font-weight: 600;
-    font-size: 0.8rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--accent);
-    margin-bottom: 0.75rem;
+    background: var(--color-marker);
+    color: var(--color-text-on-marker);
+    font-weight: var(--weight-medium);
+    font-size: 0.8125rem;
+    padding: 2px 10px;
+    border-radius: var(--radius-pill);
+    white-space: nowrap;
   }
-  .body {
-    color: var(--muted);
-    font-size: 1.05rem;
-    line-height: 1.5;
+  p {
+    color: var(--color-text-muted);
+  }
+  .byo {
+    font-size: 0.8125rem;
+    color: var(--color-text-subtle);
+    margin-top: 4px;
+  }
+  .byo a {
+    color: inherit;
+    text-underline-offset: 3px;
+  }
+  @media (min-width: 48rem) {
+    .pro-wrap {
+      padding: 0.75rem 1.75rem 0;
+    }
   }
 </style>

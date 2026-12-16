@@ -63,9 +63,9 @@ importers:
 
   apps/site:
     dependencies:
-      '@fontsource-variable/fredoka':
-        specifier: ^5.0.0
-        version: 5.2.10
+      '@readmepls/design':
+        specifier: workspace:*
+        version: link:../../packages/design
     devDependencies:
       '@sveltejs/adapter-static':
         specifier: ^3.0.0
@@ -103,6 +103,9 @@ importers:
       '@readmepls/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@readmepls/design':
+        specifier: workspace:*
+        version: link:../../packages/design
       '@readmepls/types':
         specifier: workspace:*
         version: link:../../packages/types
@@ -241,6 +244,12 @@ importers:
       '@types/turndown':
         specifier: ^5.0.6
         version: 5.0.6
+
+  packages/design:
+    devDependencies:
+      jsdom:
+        specifier: ^25.0.0
+        version: 25.0.1
 
   packages/types:
     dependencies:
@@ -652,9 +661,6 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
-
-  '@fontsource-variable/fredoka@5.2.10':
-    resolution: {integrity: sha512-W25a41EivYh8111C9x34ShRg+2kKGXnefg1Z9Zax5E0jOgOtGXn7UhoqVBvNLrJnWGv3hy8New0UiKDc/cYzPg==}
 
   '@huggingface/jinja@0.5.9':
     resolution: {integrity: sha512-uWTG+l3VJRsl7EXxYizuL3P+cCPoc3cRqbWWRcQN0FhejRfbdq0RNhCmbY/YDtnTcz9icdLYuLDjsnz4d8JMuw==}
@@ -3071,8 +3077,6 @@ snapshots:
       '@floating-ui/utils': 0.2.12
 
   '@floating-ui/utils@0.2.12': {}
-
-  '@fontsource-variable/fredoka@5.2.10': {}
 
   '@huggingface/jinja@0.5.9': {}
 

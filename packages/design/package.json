@@ -1,0 +1,14 @@
+{
+  "name": "@readmepls/design",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./src/tokens.css",
+    "./fonts.css": "./src/fonts.css",
+    "./marker.css": "./src/marker.css",
+    "./scrollbar.css": "./src/scrollbar.css"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.0"
+  }
+}

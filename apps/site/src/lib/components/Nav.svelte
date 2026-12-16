@@ -1,49 +1,68 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
-  import { GITHUB_URL } from "$lib/site";
+  import { APP_URL, GITHUB_URL } from "$lib/site";
+  import Wordmark from "./Wordmark.svelte";
+  import ThemeToggle from "./ThemeToggle.svelte";
 </script>
 
 <header class="nav">
-  <a class="wordmark" href={resolve("/")}>readme<span class="pls">pls</span></a>
+  <a class="home" href={resolve("/")} aria-label="readmepls"><Wordmark /></a>
   <nav class="links">
+    <ThemeToggle />
+    <a href={resolve("/docs")}>Self-hosting</a>
     <a href={GITHUB_URL} rel="external">GitHub</a>
-    <a href={resolve("/docs")}>Docs</a>
+    <a class="btn" href={APP_URL}>Open the app</a>
   </nav>
 </header>
 
 <style>
   .nav {
-    position: relative;
-    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 0.5rem 1rem;
     flex-wrap: wrap;
-    padding: 1.25rem 1.5rem;
     max-width: 1100px;
     margin: 0 auto;
+    padding: 0.75rem 1rem;
   }
-  .wordmark {
+  .home {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     text-decoration: none;
-    font-weight: 600;
-    font-size: 1.25rem;
-    color: var(--ink);
-  }
-  .pls {
-    color: var(--accent);
   }
   .links {
     display: flex;
-    gap: 1.25rem;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    flex-wrap: wrap;
+    font-size: var(--text-sm);
   }
   .links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--color-text-muted);
     text-decoration: none;
-    font-weight: 600;
-    color: var(--ink);
-    padding: 0.5rem 0;
   }
   .links a:hover {
-    color: var(--accent);
+    color: var(--color-text);
+  }
+  .links .btn {
+    min-height: 44px;
+    padding: 0 0.875rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-inverse);
+    color: var(--color-text-inverse);
+    font-weight: var(--weight-medium);
+  }
+  .links .btn:hover {
+    color: var(--color-text-inverse);
+  }
+  @media (min-width: 48rem) {
+    .nav {
+      padding: 1.125rem 1.75rem;
+    }
   }
 </style>

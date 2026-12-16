@@ -89,13 +89,15 @@ The owner picked approach 1.
 
 - The site imports `@readmepls/design` tokens, fonts and marker styles; its own palette, Fredoka
   (`@fontsource-variable/fredoka`), the paper grain and `hero.png` are removed.
-- Light and dark follow the visitor's system setting (no toggle on the marketing site; my call).
+- Light and dark follow the visitor's system setting, with a light/dark toggle in the header
+  left of "Self-hosting" (owner's request, 2026-12-16). The choice is remembered in
+  `localStorage` and wins over the system setting.
   Because Marker's dark tokens are scoped to `[data-theme="dark"]`, a tiny inline script in
   `app.html` sets `data-theme` from `prefers-color-scheme` before paint, mirroring the web app's
   boot script, with a no-JS fallback to light.
 - Scrollbars: the site has no ScrollArea component. The page scrollbar and the docs code blocks
   use the same themed, thin, token-colored scrollbar as the web app's page (`scrollbar-width:
-  thin; scrollbar-color` from tokens). Where the web app's `app.css` rule is reusable, move it
+thin; scrollbar-color` from tokens). Where the web app's `app.css` rule is reusable, move it
   into the package so both apps share it (builder's call on the exact split).
 - The existing `reveal` scroll-in action stays (it already respects reduced motion), restyled.
   The highlighted phrase in the hero headline draws in with the marker swipe on load, and renders

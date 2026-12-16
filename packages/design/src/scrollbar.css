@@ -1,0 +1,7 @@
+/* The page's own scrollbar can't go through a ScrollArea component, so it's
+   themed to match ScrollArea's thumb (text at 20%) instead of the UA default. */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-text) 20%, transparent)
+    transparent;
+}

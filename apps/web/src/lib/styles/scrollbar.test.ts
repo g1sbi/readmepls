@@ -2,9 +2,11 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// The document's own scrollbar can't be wrapped in ScrollArea, so app.css
-// themes it to match ScrollArea's thumb: thin, and colored from tokens.
-const app = readFileSync(join(__dirname, "../../app.css"), "utf8");
+const DESIGN = join(__dirname, "../../../../../packages/design");
+
+// The document's own scrollbar can't be wrapped in ScrollArea, so the shared
+// scrollbar.css themes it to match ScrollArea's thumb: thin, token-colored.
+const app = readFileSync(join(DESIGN, "src/scrollbar.css"), "utf8");
 
 function htmlRule(css: string): string {
   const m = css.match(/(^|\n)html\s*\{([^}]*)\}/);

@@ -2,7 +2,9 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const css = () => readFileSync(resolve(__dirname, "fonts.css"), "utf8");
+const DESIGN = resolve(__dirname, "../../../../../packages/design");
+
+const css = () => readFileSync(resolve(DESIGN, "src/fonts.css"), "utf8");
 const html = () => readFileSync(resolve(__dirname, "../../app.html"), "utf8");
 
 describe("fonts.css", () => {
@@ -39,10 +41,7 @@ describe("fonts.css", () => {
     );
     expect(urls.length).toBeGreaterThan(0);
     for (const u of urls) {
-      expect(
-        existsSync(resolve(__dirname, "../../../static", "." + u)),
-        u,
-      ).toBe(true);
+      expect(existsSync(resolve(DESIGN, "." + u)), u).toBe(true);
     }
   });
 });
