@@ -109,7 +109,7 @@ hero     Save it now. Actually read it later, pls.  ("Actually read it" marker-h
          sub line · [Open the app] [Self-hosting guide]
          real reader screenshot (light or dark, matching the visitor)
 section  What it does: 6 cards
-section  [Open the app] [Self-hosting guide] (centered, no heading)
+section  two big clickable cards: [readmepls.com · Open the app →] [Self-hosting guide · Host it yourself →]
          Pro · coming soon strip
 footer   readmepls · actually read it. pls.        GitHub · Self-hosting · Privacy
 ```
@@ -134,9 +134,14 @@ Approved copy (verbatim; sentence case; no em dashes):
   - "It remembers your place": "Long articles open where you stopped reading."
   - "Save from Chrome": "The extension saves the page you're on without opening the app." (links to
     `EXTENSION_URL`)
-- After "What it does": the same two buttons again, centered, no heading or cards ("Open the
-  app" → `APP_URL`, "Self-hosting guide" → `/docs`). The owner dropped the hosted and self-hosted
-  cards; their copy is gone.
+- After "What it does" (owner's request: "more character"): two big clickable cards side by side
+  (stacked on phones), no section heading. The whole card is the link.
+  - Card 1: title "readmepls.com", button "Open the app →" → `APP_URL`. Ink background, marker
+    button.
+  - Card 2: title "Self-hosting guide", button "Host it yourself →" → `/docs`. Marker (yellow)
+    background, ink button.
+  - Colours, the hover lift (none under reduced motion) and the arrow are my calls. Text on yellow
+    always uses `--color-text-on-marker`, so it stays dark in both themes.
 - Pro strip: badge "Pro · coming soon", text "Reading recommendations, auto tags, short summaries,
   and more!" Under it, a small muted line: "Self-hosting? Bring your own API key!" (link to the
   API-key step in `/docs`) followed by "Works with most providers, or a model you run yourself."
