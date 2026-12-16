@@ -31,3 +31,5 @@ export * from "./toc/nest.js";
 export * from "./ai/config.js";
 export * from "./share/card.js";
 export * from "./share/token.js";
+export * from "./stats/reading-stats.js";
+export * from "./stats/fetch.js";

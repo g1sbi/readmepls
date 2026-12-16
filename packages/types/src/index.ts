@@ -14,3 +14,4 @@ export * from "./live-search.js";
 export * from "./tier.js";
 export * from "./library.js";
 export * from "./toc.js";
+export * from "./stats.js";

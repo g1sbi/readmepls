@@ -38,11 +38,11 @@ Non-goals: goals and streaks (#15), charts, history beyond last week, backfillin
 
 ## Plan
 
-- [ ] **1. Finish date.** Migration `1721000000_articles_finished_at.js` (date field; create and
+- [x] **1. Finish date.** Migration `1721000000_articles_finished_at.js` (date field; create and
       update rules refuse `finished_at`), hook `article_finished.pb.js`. Test against a real
       PocketBase: set at the threshold and not below, survives a reread, client can't write it.
-- [ ] **2. Numbers.** `ReadingStats` schema in `types`; `computeReadingStats(input, now, timeZone)`
+- [x] **2. Numbers.** `ReadingStats` schema in `types`; `computeReadingStats(input, now, timeZone)`
       and `fetchReadingStats(pb, now, timeZone)` in `core/src/stats`. Tests: week edges in a
       non-UTC zone, missing content, ties, empty library, tenant isolation.
-- [ ] **3. Route.** `GET /api/stats`: 401 signed out, 400 on an unknown zone.
-- [ ] **4. Profile.** `ReadingStats.svelte`: loading, empty, failed with retry, loaded. Check at 360px.
+- [x] **3. Route.** `GET /api/stats`: 401 signed out, 400 on an unknown zone.
+- [x] **4. Profile.** `ReadingStats.svelte`: loading, empty, failed with retry, loaded. Check at 360px.

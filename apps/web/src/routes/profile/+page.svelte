@@ -4,6 +4,7 @@
   import { resolve } from "$app/paths";
   import { browserPb } from "$lib/pb.js";
   import { signOut } from "$lib/auth/sign-out.js";
+  import ReadingStats from "$lib/components/profile/ReadingStats.svelte";
   import PageHeader from "$lib/components/shell/PageHeader.svelte";
   import ConfirmAction from "$lib/components/ConfirmAction.svelte";
   import { Button } from "$lib/components/ui/button";
@@ -62,6 +63,8 @@
       </p>
     {/if}
   </section>
+
+  <ReadingStats />
 
   <section class="flex flex-col gap-3" aria-labelledby="profile-plan">
     <h2 id="profile-plan" class="text-lg font-semibold">Plan</h2>

@@ -46,10 +46,20 @@ function show(data: Record<string, unknown>) {
   render(ProfilePage);
 }
 
+/** Answers the account call. The stats load on their own
+ *  (ReadingStats.test.ts), so here they never land. */
+function stubFetch(account: () => Promise<Response>) {
+  const fetchMock = vi.fn((url: string, _init?: RequestInit) =>
+    url.startsWith("/api/stats") ? new Promise<Response>(() => {}) : account(),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
 beforeEach(() => {
   clear.mockClear();
   goto.mockClear();
-  vi.unstubAllGlobals();
+  stubFetch(async () => new Response(null, { status: 204 }));
 });
 
 describe("/profile", () => {
@@ -61,6 +71,13 @@ describe("/profile", () => {
     expect(
       screen.getByText("Pro adds automatic tags and summaries."),
     ).toBeInTheDocument();
+  });
+
+  it("puts reading first, above the plan and account", () => {
+    show(hosted());
+    expect(
+      screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
+    ).toEqual(["Your reading", "Plan", "Account"]);
   });
 
   it("shows no usage, limit or reset", () => {
@@ -147,8 +164,9 @@ describe("/profile", () => {
   });
 
   it("deletes, clears the session and goes to /login on 204", async () => {
-    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
-    vi.stubGlobal("fetch", fetchMock);
+    const fetchMock = stubFetch(
+      async () => new Response(null, { status: 204 }),
+    );
     await openDelete();
     await fireEvent.input(screen.getByLabelText("Type DELETE to confirm"), {
       target: { value: "DELETE" },
@@ -164,19 +182,16 @@ describe("/profile", () => {
   });
 
   it("shows the server's error on failure", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(
-        async () =>
-          new Response(
-            JSON.stringify({
-              error: "Couldn't delete your account. Try again.",
-            }),
-            {
-              status: 500,
-            },
-          ),
-      ),
+    stubFetch(
+      async () =>
+        new Response(
+          JSON.stringify({
+            error: "Couldn't delete your account. Try again.",
+          }),
+          {
+            status: 500,
+          },
+        ),
     );
     await openDelete();
     await fireEvent.input(screen.getByLabelText("Type DELETE to confirm"), {
