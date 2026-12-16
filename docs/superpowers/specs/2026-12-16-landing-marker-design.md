@@ -105,7 +105,7 @@ The owner picked approach 1.
 
 ```
 nav      readmepls                        Self-hosting · GitHub · [Open the app]
-hero     Save it now. Read it properly later.      ("Read it properly" marker-highlighted)
+hero     Save it now. Actually read it later, pls.  ("Actually read it" marker-highlighted)
          sub line · [Open the app] [Self-hosting guide]
          real reader screenshot (light or dark, matching the visitor)
 section  What it does: 6 cards
@@ -116,9 +116,10 @@ footer   readmepls · actually read it. pls.        GitHub · Self-hosting · Pr
 
 Approved copy (verbatim; sentence case; no em dashes):
 
-- Hero headline: "Save it now. Read it properly later." ("Read it properly" marker-highlighted)
-- Hero sub: "Paste a link and readmepls turns it into a clean page you can read and highlight.
-  Articles, YouTube videos and X threads all work."
+- Hero headline (owner's wording): "Save it now. Actually read it later, pls." ("Actually read it"
+  marker-highlighted; my call, matching the earlier pattern)
+- Hero sub (owner's wording, verbatim): "Save your favorite articles, YouTube videos, X threads,
+  and more in a beautiful and easy to use reader."
 - Hero buttons: "Open the app" → `APP_URL`; "Self-hosting guide" → `/docs`.
 - Nav: wordmark (links home), "Self-hosting" → `/docs`, "GitHub" → `GITHUB_URL`, "Open the app"
   button → `APP_URL`.
@@ -142,7 +143,7 @@ Approved copy (verbatim; sentence case; no em dashes):
   That second sentence is the owner's provider selling point (placement and wording my call,
   since its card went away). It is only true once #66 ships (see Ordering).
 - Footer: wordmark, "actually read it. pls.", links "GitHub", "Self-hosting", "Privacy".
-- `<title>`: "readmepls · save it now, read it properly later"; meta description: "readmepls turns
+- `<title>`: "readmepls · save it now, actually read it later"; meta description: "readmepls turns
   links into clean pages you can read, highlight and search. Free to use, or host it yourself."
 
 Removed: the word reel, the `TAGLINE`/`REEL_WORDS`/`STEPS` constants, the "How it works" section,
