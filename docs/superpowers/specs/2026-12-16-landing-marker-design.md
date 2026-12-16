@@ -49,7 +49,7 @@ helpful", "For the privacy nerds out there").
 - No Tailwind or shadcn in the site: plain component CSS on tokens, as today.
 - Repo rules apply: TDD (site has Vitest component tests that assert copy; update them first),
   Conventional Commits, no hardcoded colors or font names in components (tokens only).
-- Demo content in screenshots must be text we own (no copyrighted articles).
+- Demo content must be text we own (no copyrighted articles).
 
 ## Approaches considered
 
@@ -107,7 +107,7 @@ The owner picked approach 1.
 nav      readmepls                        Self-hosting · GitHub · [Open the app]
 hero     Save it now. Actually read it later, pls.  ("Actually read it" marker-highlighted)
          sub line · [Open the app] [Self-hosting guide]
-         real reader screenshot (light or dark, matching the visitor)
+         animated reader demo (see 4)
 section  What it does: 6 cards
 section  two big clickable cards: [readmepls.com · Open the app →] [Self-hosting guide · Host it yourself →]
          Pro · coming soon strip
@@ -157,15 +157,25 @@ the old "Coming soon · Pro" band copy mentioning AI.
 Layout at 360px: everything stacks; the hero headline scales down with a clamp; cards go 1 column,
 2 from ~640px, 3 on desktop for "What it does"; button pairs wrap on narrow screens.
 
-### 4. Hero screenshot
+### 4. Hero demo (animated, replaces the screenshot)
 
-- Real captures of the web app's reader showing a demo article with two highlights (one with a
-  note), one light and one dark, committed under `apps/site/static/` as optimized images with
-  explicit width/height. The page shows the one matching the visitor's theme (`<picture>` with
-  `prefers-color-scheme` sources). Alt text describes what's shown.
-- The demo article is text we write ourselves (e.g. the "quiet death of the hyperlink" sample
-  used in the mockups). Captured from a throwaway local stack with seeded data; the capture steps
-  are recorded in the plan so they can be rerun when the reader changes.
+Owner's request: instead of a static article, an animated preview where an article opens,
+scrolls a little, and a highlight and a note get created. Approved mockup: `full-page.html`.
+
+- Built in HTML and CSS inside the site (one component), not a video or GIF, so it follows the
+  visitor's theme through tokens and stays sharp. It is a drawing of the reader, not the live app.
+- One loop of about 14s: a small library list (three made-up items: an article, a YouTube video,
+  an X thread) → the first row is pressed → the reader slides in → the text scrolls a little →
+  a sentence gets the marker swipe → a small "Highlight · Note" toolbar appears and "Note" is
+  pressed → a note opens under the paragraph and types itself → hold → fade and restart.
+- Demo text is ours ("The quiet death of the hyperlink", as in the mockup). The note reads "Use
+  this in the essay intro." (my call).
+- `prefers-reduced-motion`: no animation; it shows the final frame (reader, highlight, note).
+- Accessible as one image: `role="img"` with an `aria-label` describing the sequence; the inner
+  text is hidden from screen readers.
+- Mobile: same sequence, smaller type and padding; no horizontal overflow at 360px.
+- Pause when off screen (IntersectionObserver) so it doesn't burn CPU (my call).
+- This removes the screenshot capture work: no images to commit and no capture script.
 
 ### 5. `/docs` and `/privacy`
 
@@ -187,7 +197,7 @@ Layout at 360px: everything stacks; the hero headline scales down with a clamp; 
 ## Left to the builder
 
 - Exact component split inside `apps/site` and the CSS for each section, using tokens only.
-- Image format, sizes and the capture script for the screenshots.
+- Exact keyframe timings and easing for the demo.
 - Where the themed-scrollbar rule lives (package vs per app), as long as both apps get it.
 - Site tests: update existing copy assertions first; adding a sentence-case guard like the web
   app's is welcome.
@@ -198,7 +208,7 @@ Layout at 360px: everything stacks; the hero headline scales down with a clamp; 
 - `packages/design` exists, the web app uses it, and every web test, typecheck, lint and a browser
   check (fonts load, both themes) pass as before; both Docker images build.
 - The site has no Fredoka, no old palette, no reel; it renders the approved layout and copy in
-  light and dark, at 360px and desktop, with the real screenshots.
+  light and dark, at 360px and desktop, with the animated demo (and its reduced-motion frame).
 - `/docs` and `/privacy` match.
 - Screenshots of the result (light/dark × phone/desktop) saved to
   `~/Documents/readmepls/<date>-landing-marker/` for the owner's review.
