@@ -4,14 +4,14 @@
   "type": "module",
   "scripts": {
     "prepare": "svelte-kit sync",
-    "dev": "vite dev",
-    "build": "vite build",
+    "dev": "node node_modules/@readmepls/design/bin/copy-fonts.mjs static/fonts && vite dev",
+    "build": "node node_modules/@readmepls/design/bin/copy-fonts.mjs static/fonts && vite build",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource-variable/fredoka": "^5.0.0"
+    "@readmepls/design": "workspace:*"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^3.0.0",

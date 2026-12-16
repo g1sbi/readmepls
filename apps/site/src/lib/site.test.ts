@@ -25,55 +25,88 @@ test("GITHUB_URL points at the g1sbi repo", async () => {
   expect(GITHUB_URL).toBe("https://github.com/g1sbi/readmepls");
 });
 
-test("tagline is the hero's second line", async () => {
-  const { TAGLINE } = await import("$lib/site");
-  expect(TAGLINE).toBe("actually read it. pls.");
+test("examples are tags, search and the extension, with the approved copy", async () => {
+  const { EXAMPLES, EXTENSION_URL } = await import("$lib/site");
+  expect(EXAMPLES.map((e) => e.id)).toEqual(["tags", "search", "extension"]);
+  expect(EXAMPLES.map((e) => [e.title, e.body])).toEqual([
+    [
+      "Tags and collections",
+      "Tag what you save and keep related reads together.",
+    ],
+    [
+      "Search by meaning",
+      "Search finds the exact words, and also passages that say the same thing differently.",
+    ],
+    [
+      "Save from Chrome",
+      "The extension saves the page you're on without opening the app.",
+    ],
+  ]);
+  expect(EXAMPLES[2]?.link).toEqual({
+    label: "Get the extension →",
+    href: EXTENSION_URL,
+  });
+  expect(EXAMPLES[0]?.link).toBeUndefined();
 });
 
-test("there are exactly three how-it-works steps", async () => {
-  const { STEPS } = await import("$lib/site");
-  expect(STEPS).toHaveLength(3);
-  expect(STEPS[0]?.title.length).toBeGreaterThan(0);
-});
-
-test("there is at least one feature, each with title and body", async () => {
-  const { FEATURES } = await import("$lib/site");
-  expect(FEATURES.length).toBeGreaterThan(0);
-  for (const f of FEATURES) {
-    expect(f.title.length).toBeGreaterThan(0);
-    expect(f.body.length).toBeGreaterThan(0);
-  }
-});
-
-test("reel has the five ordered content-type words", async () => {
-  const { REEL_WORDS } = await import("$lib/site");
-  expect([...REEL_WORDS]).toEqual([
-    "link",
-    "article",
-    "video",
-    "thread",
-    "newsletter",
+test("link cards point at the app and the self-hosting guide", async () => {
+  const { LINK_CARDS, APP_URL } = await import("$lib/site");
+  expect(LINK_CARDS).toEqual([
+    {
+      title: "readmepls.com",
+      cta: "Open the app →",
+      href: APP_URL,
+      tone: "ink",
+    },
+    {
+      title: "Self-hosting guide",
+      cta: "Host it yourself →",
+      href: "/docs",
+      tone: "marker",
+    },
   ]);
 });
 
-test("there are four features and none is the AI card", async () => {
-  const { FEATURES } = await import("$lib/site");
-  expect(FEATURES).toHaveLength(4);
-  const titles = FEATURES.map((f) => f.title.toLowerCase());
-  expect(titles.some((t) => t.includes("ai"))).toBe(false);
-});
-
-test("pro strip has a badge and AI body copy", async () => {
+test("pro strip has the approved copy", async () => {
   const { PRO_STRIP } = await import("$lib/site");
-  expect(PRO_STRIP.badge).toBe("Coming soon · Pro");
-  expect(PRO_STRIP.body).toContain("AI auto-tags");
+  expect(PRO_STRIP).toEqual({
+    badge: "Pro · coming soon",
+    body: "Reading recommendations, auto tags, short summaries, and more!",
+    byok: "Self-hosting? Bring your own API key!",
+    byokHref: "/docs#api-key",
+    providers: "Works with most providers, or a model you run yourself.",
+  });
 });
 
-test("no step presents AI (AI is a Pro extension, not the core flow)", async () => {
-  const { STEPS } = await import("$lib/site");
-  for (const s of STEPS) {
-    const text = `${s.title} ${s.body}`;
-    expect(text).not.toMatch(/\bai\b/i);
-    expect(text.toLowerCase()).not.toContain("auto-tag");
-  }
+test("hero copy is the owner's wording", async () => {
+  const { HERO } = await import("$lib/site");
+  expect(HERO.before + HERO.highlight + HERO.after).toBe(
+    "Save it now. Actually read it later, pls.",
+  );
+  expect(HERO.highlight).toBe("Actually read it");
+  expect(HERO.sub).toBe(
+    "Save your favorite articles, YouTube videos, X threads, and more in a beautiful and easy to use reader.",
+  );
+});
+
+test("wikipedia credit links the article and the license", async () => {
+  const { WIKI_ARTICLE_URL, CC_BY_SA_URL } = await import("$lib/site");
+  expect(WIKI_ARTICLE_URL).toBe(
+    "https://en.wikipedia.org/wiki/Navier%E2%80%93Stokes_equations",
+  );
+  expect(CC_BY_SA_URL).toBe("https://creativecommons.org/licenses/by-sa/4.0/");
+});
+
+test("landing copy never says AI and has no em or en dashes", async () => {
+  const m = await import("$lib/site");
+  const strings = JSON.stringify([
+    m.HERO,
+    m.EXAMPLES,
+    m.LINK_CARDS,
+    m.PRO_STRIP,
+    m.FOOTER_LINE,
+  ]);
+  expect(strings).not.toMatch(/\bAI\b/);
+  expect(strings).not.toMatch(/[—–]/);
+  expect(m.FOOTER_LINE).toBe("actually read it. pls.");
 });
