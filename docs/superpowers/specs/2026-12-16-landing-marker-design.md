@@ -108,7 +108,8 @@ nav      readmepls                        Self-hosting · GitHub · [Open the ap
 hero     Save it now. Actually read it later, pls.  ("Actually read it" marker-highlighted)
          sub line · [Open the app] [Self-hosting guide]
          animated reader demo (see 4)
-section  What it does: 6 cards
+examples three rows, text beside an animated demo (alternating sides):
+         Tags and collections · Search by meaning · Save from Chrome
 section  two big clickable cards: [readmepls.com · Open the app →] [Self-hosting guide · Host it yourself →]
          Pro · coming soon strip
 footer   readmepls · actually read it. pls.        GitHub · Self-hosting · Privacy
@@ -123,18 +124,17 @@ Approved copy (verbatim; sentence case; no em dashes):
 - Hero buttons: "Open the app" → `APP_URL`; "Self-hosting guide" → `/docs`.
 - Nav: wordmark (links home), "Self-hosting" → `/docs`, "GitHub" → `GITHUB_URL`, "Open the app"
   button → `APP_URL`.
-- "What it does" cards (heading: one line):
-  - "More than articles": "YouTube videos come in as transcripts and X threads as one page. When a
-    paywall gets in the way, it tries an archived copy."
-  - "Highlights and notes": "Select a passage to highlight it, and add a note if you want to
-    remember why."
+- "What it does" is gone (owner): no section heading and no cards. In its place come three
+  example rows, each a short title and line of text beside an animated demo (see 4). The text
+  sits left, right, left; on phones it stacks above the demo.
+  - "Tags and collections": "Tag what you save and keep related reads together."
   - "Search by meaning": "Search finds the exact words, and also passages that say the same thing
     differently."
-  - "Tags and collections": "Tag what you save and keep related reads together."
-  - "It remembers your place": "Long articles open where you stopped reading."
-  - "Save from Chrome": "The extension saves the page you're on without opening the app." (links to
-    `EXTENSION_URL`)
-- After "What it does" (owner's request: "more character"): two big clickable cards side by side
+  - "Save from Chrome": "The extension saves the page you're on without opening the app." plus a
+    "Get the extension →" link to `EXTENSION_URL`.
+  - Dropped with the cards: "More than articles" (transcripts, threads, paywall fallback) and "It
+    remembers your place". The hero sub still names YouTube videos and X threads.
+- After the examples (owner's request: "more character"): two big clickable cards side by side
   (stacked on phones), no section heading. The whole card is the link.
   - Card 1: title "readmepls.com", button "Open the app →" → `APP_URL`. Ink background, marker
     button.
@@ -154,8 +154,8 @@ Approved copy (verbatim; sentence case; no em dashes):
 Removed: the word reel, the `TAGLINE`/`REEL_WORDS`/`STEPS` constants, the "How it works" section,
 the old "Coming soon · Pro" band copy mentioning AI.
 
-Layout at 360px: everything stacks; the hero headline scales down with a clamp; cards go 1 column,
-2 from ~640px, 3 on desktop for "What it does"; button pairs wrap on narrow screens.
+Layout at 360px: everything stacks; the hero headline scales down with a clamp; example rows stack (text
+above demo) below ~760px; the two link cards stack on phones.
 
 ### 4. Hero demo (animated, replaces the screenshot)
 
@@ -187,6 +187,29 @@ scrolls a little, and a highlight and a note get created. Approved mockup: `full
 - It starts when it first scrolls into view (IntersectionObserver), so visitors who land lower
   down don't miss it (my call).
 - This removes the screenshot capture work: no images to commit and no capture script.
+
+### 4b. Example demos (same rules as the hero demo)
+
+Each plays once, about 6s, when it first scrolls into view, then stops on its last frame with a
+"↻ Replay" button. Same reduced-motion rule (show the last frame, no Replay), same `role="img"`
+plus `aria-label`, no card around the demo itself, tokens only. Built so the three demos and the
+hero demo share one small player (start on view, Replay, reduced motion); each demo only adds
+its own markup and keyframes. Sequences (from the approved mockup):
+
+- **Tags and collections:** a small library list (the Wikipedia article and one made-up YouTube
+  item tagged "cooking"). The first row is pressed, a tag field types "physics" and turns into a
+  yellow chip, an "Add to collection" menu opens with "Fluid dynamics" and "Weekend reads",
+  "Fluid dynamics" is picked, and a "Fluid dynamics" collection chip appears on the row.
+- **Search by meaning:** the search box types "how do liquids flow". One result appears, the
+  Wikipedia article, with "describe the motion of viscous fluids." swiped in marker, then a small
+  "similar meaning" label. The query shares no words with the passage, which is the point.
+- **Save from Chrome:** a minimal browser bar showing the Wikipedia URL, a page skeleton with the
+  title, and the readmepls toolbar icon. The icon is pressed, the extension popup drops down
+  ("Save to readmepls", page title and domain, a "Save page" button), the button is pressed,
+  reads "Saving…", then turns yellow with "Saved to your library ✓". This shows the Marker
+  version of the popup that #18 will build; the current popup's flow is the same.
+- The "similar meaning" label and the popup wording are drawings of the product, chosen by me;
+  if the real UI differs when this ships, the demo follows the real UI.
 
 ### 5. `/docs` and `/privacy`
 
