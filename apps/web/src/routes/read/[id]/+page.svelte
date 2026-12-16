@@ -2,6 +2,9 @@
   import { deleteArticleMessage } from "$lib/article/delete-copy.js";
   import { loadMembership } from "$lib/collections/membership.js";
   import { onMount, onDestroy, getContext, tick } from "svelte";
+  import { X } from "@lucide/svelte";
+  import { Button } from "$lib/components/ui/button/index.js";
+  import { parseHighlight } from "$lib/highlight/record.js";
   import type { ReaderWidthContext } from "$lib/reader/width.js";
   import { page } from "$app/stores";
   import { browserPb } from "$lib/pb.js";
@@ -12,7 +15,11 @@
     STARTED_THRESHOLD,
     FINISHED_THRESHOLD,
   } from "@readmepls/core";
-  import { Highlight, TocEntry, type HighlightColor } from "@readmepls/types";
+  import {
+    type Highlight,
+    TocEntry,
+    type HighlightColor,
+  } from "@readmepls/types";
   import type { Mode, ThemePref } from "$lib/theme/theme.js";
   import type { ArticleRecord } from "$lib/article/record.js";
   import type { RecordModel } from "pocketbase";
@@ -178,21 +185,7 @@
       filter: pb.filter("article = {:id}", { id: articleId }),
       sort: "created",
     });
-    highlights = raw.map((r) =>
-      Highlight.parse({
-        id: r.id,
-        user: r.user,
-        article: r.article,
-        text: r.text,
-        prefix: r.prefix ?? "",
-        suffix: r.suffix ?? "",
-        startOffset: r.start_offset ?? 0,
-        endOffset: r.end_offset ?? 0,
-        color: r.color,
-        note: r.note ?? "",
-        created: r.created,
-      }),
-    );
+    highlights = raw.map(parseHighlight);
     await renderMarks();
   }
 
@@ -303,13 +296,50 @@
   // tick's 400ms lag behind it.
   const DRAW_MS = 1200;
 
-  function jumpTo(id: string) {
-    const mark = bodyEl.querySelector<HTMLElement>(`mark[data-hl-id="${id}"]`);
-    if (!mark) return;
-    mark.scrollIntoView({ behavior: "smooth", block: "center" });
+  function jumpTo(
+    id: string,
+    behavior: "smooth" | "instant" = "smooth",
+  ): boolean {
+    const mark = bodyEl?.querySelector<HTMLElement>(
+      `mark[data-hl-id="${CSS.escape(id)}"]`,
+    );
+    if (!mark) return false;
+    mark.scrollIntoView({ behavior, block: "center" });
     // reading.css redraws the band while the attribute is set.
     mark.dataset.hlFlash = "";
     setTimeout(() => delete mark.dataset.hlFlash, FLASH_MS);
+    return true;
+  }
+
+  // Arriving at a highlight (/read/x?highlight=y) is a look, not reading: the
+  // saved place stays until the reader scrolls. Scroll events don't say who
+  // caused them (the jump, a late image), so the input that scrolls does.
+  const SCROLL_INPUT = ["wheel", "touchmove", "keydown", "mousedown"] as const;
+  let placeHeld = false;
+
+  function holdPlace() {
+    placeHeld = true;
+    for (const type of SCROLL_INPUT)
+      window.addEventListener(type, releasePlace, { passive: true });
+  }
+
+  function releasePlace() {
+    placeHeld = false;
+    for (const type of SCROLL_INPUT)
+      window.removeEventListener(type, releasePlace);
+  }
+
+  let highlightMissing = $state(false);
+  function openAtHighlight(id: string) {
+    holdPlace();
+    if (jumpTo(id, "instant")) {
+      // Not a scroll-down: keep the header in view.
+      prevScrollY = window.scrollY;
+      return;
+    }
+    releasePlace();
+    highlightMissing = true;
+    resumePlace();
   }
 
   async function deleteHighlight(id: string) {
@@ -361,6 +391,7 @@
     const curY = window.scrollY;
     controlsVisible = nextNavVisible(prevScrollY, curY, controlsVisible);
     prevScrollY = curY;
+    if (placeHeld) return;
 
     // Measure now, while this page's DOM is definitely still the live one —
     // not inside the debounced callback, which may run (or be pre-empted by
@@ -396,13 +427,18 @@
   // for an in-progress article, or — if the content fits the viewport with
   // no scrollbar — marks it finished immediately (no scroll event will ever
   // fire to do this later).
-  function resolveInitialScroll() {
-    const max = document.body.scrollHeight - window.innerHeight;
-    if (max <= 0) {
+  function resolveInitialScroll(linked: boolean) {
+    if (document.body.scrollHeight <= window.innerHeight) {
       pendingProgress = 1;
       flushSave();
       return;
     }
+    // A linked highlight decides where to open, once the marks are drawn.
+    if (!linked) resumePlace();
+  }
+
+  function resumePlace() {
+    const max = document.body.scrollHeight - window.innerHeight;
     if (progress > STARTED_THRESHOLD && progress < FINISHED_THRESHOLD) {
       window.scrollTo(0, progress * max);
     }
@@ -450,6 +486,7 @@
   onMount(async () => {
     const id = $page.params.id;
     if (!id) return;
+    const linked = $page.url.searchParams.get("highlight");
     article = await pb
       .collection("articles")
       .getOne(id, { expand: "content.source" });
@@ -465,7 +502,7 @@
     }
     // Load highlights and manual tags after article HTML is in the DOM (next tick).
     await tick();
-    resolveInitialScroll();
+    resolveInitialScroll(Boolean(linked));
     resolveToc();
     updateActiveHeading();
     // Attach before the remaining loads (not after) so a scroll during those
@@ -477,6 +514,7 @@
     document.addEventListener("visibilitychange", onVisibilityChange);
     void loadMembership(pb, id).then((m) => (memberOf = m));
     await loadHighlights(id);
+    if (linked) openAtHighlight(linked);
     await tagsCtl.load(id);
   });
 
@@ -487,6 +525,7 @@
     if (spyFrame !== null) cancelAnimationFrame(spyFrame);
     if (typeof window === "undefined") return;
     window.removeEventListener("scroll", onScroll);
+    releasePlace();
     window.removeEventListener("resize", measureMap);
     document.removeEventListener("selectionchange", onSelectionChange);
     clearTimeout(selectionTimer);
@@ -571,6 +610,24 @@
 <div class="reader-shell">
   {#if actionError}
     <p class="delete-error" role="alert">{actionError}</p>
+  {/if}
+  {#if highlightMissing}
+    <div
+      role="status"
+      class="bg-popover text-popover-foreground ring-hairline fixed inset-x-4 top-16 z-[var(--z-sticky)] mx-auto flex w-fit items-center gap-2 rounded-lg py-1 pr-1 pl-4 text-sm shadow-lg ring-1"
+    >
+      <p class="m-0">
+        Couldn't find that highlight. The article may have changed.
+      </p>
+      <Button
+        variant="ghost"
+        size="icon"
+        class="shrink-0"
+        aria-label="Dismiss"
+        onclick={() => (highlightMissing = false)}
+        ><X aria-hidden="true" /></Button
+      >
+    </div>
   {/if}
 
   {#if !content}

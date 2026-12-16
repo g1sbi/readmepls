@@ -66,6 +66,10 @@
 
   <ReadingStats />
 
+  <Button variant="outline" class="self-start" href={resolve("/highlights")}
+    >Your highlights</Button
+  >
+
   <section class="flex flex-col gap-3" aria-labelledby="profile-plan">
     <h2 id="profile-plan" class="text-lg font-semibold">Plan</h2>
     <p class="m-0">{tier === "pro" ? "Pro" : "Standard"}</p>

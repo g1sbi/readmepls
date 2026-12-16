@@ -44,7 +44,7 @@ describe("HighlightList", () => {
   it("bands each excerpt in its own color", () => {
     mount();
     const quote = screen.getByText("Turbulence remains unsolved");
-    expect(quote.closest("li")).toHaveAttribute("data-color", "terracotta");
+    expect(quote).toHaveAttribute("data-color", "terracotta");
   });
 
   it("bands each excerpt line by line, not as a block", () => {

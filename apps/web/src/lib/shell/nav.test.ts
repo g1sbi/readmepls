@@ -27,6 +27,8 @@ describe("activeKey", () => {
     ["/profile", "profile"],
     ["/profile/x", "profile"],
     ["/profilex", null],
+    // Reached from the profile, and part of it.
+    ["/highlights", "profile"],
     ["/settings", "settings"],
     ["/settings/billing", "settings"],
     ["/nope", null],

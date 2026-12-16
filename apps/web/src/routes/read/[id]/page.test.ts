@@ -126,12 +126,13 @@ vi.mock("$lib/pb.js", () => ({
 // Provide the page store that the component reads for $page.params.id.
 // The reader page imports from $app/stores (Svelte 4 store API), which the
 // vitest config does not alias; vi.mock intercepts it here.
+const location = vi.hoisted(() => ({ search: "" }));
 vi.mock("$app/stores", () => ({
   page: {
     subscribe: (fn: (v: unknown) => void) => {
       fn({
         params: { id: "art1" },
-        url: new URL("http://localhost/read/art1"),
+        url: new URL(`http://localhost/read/art1${location.search}`),
         // The reader's collections come from the root layout load, not its
         // own PocketBase query.
         data: {
@@ -1408,5 +1409,99 @@ describe("reader page — highlight map follows the article", () => {
     vi.stubGlobal("ResizeObserver", undefined);
     render(ReaderPage);
     expect(await screen.findByText("hello world")).toBeInTheDocument();
+  });
+});
+
+describe("opening at a highlight", () => {
+  const scrollIntoView = vi.fn();
+  const size = (scrollHeight: number) => {
+    Object.defineProperty(document.body, "scrollHeight", {
+      value: scrollHeight,
+      configurable: true,
+    });
+    Object.defineProperty(window, "innerHeight", {
+      value: 800,
+      configurable: true,
+    });
+  };
+  const scrollTo = (y: number) => {
+    Object.defineProperty(window, "scrollY", { value: y, configurable: true });
+    window.dispatchEvent(new Event("scroll"));
+  };
+  const progressWrites = () =>
+    articleUpdate.mock.calls.filter(([, body]) => "progress" in body);
+
+  beforeEach(() => {
+    location.search = "?highlight=h1";
+    size(2000);
+    scrollIntoView.mockReset();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    window.scrollTo = vi.fn();
+    articleUpdate.mockClear();
+    // markRange is stubbed here, so the body arrives with its mark in place.
+    const base = defaultArticle();
+    base.expand.content.content_html =
+      '<p>hello <mark data-hl-id="h1">world</mark></p>';
+    articleGetOne.mockResolvedValueOnce({ ...base, progress: 0.5 });
+    highlightsList.mockResolvedValue([]);
+  });
+  afterEach(() => {
+    location.search = "";
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    vi.useRealTimers();
+  });
+
+  it("goes to the highlight instead of the saved place", async () => {
+    render(ReaderPage);
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+    expect(scrollIntoView.mock.contexts[0]).toHaveAttribute("data-hl-id", "h1");
+    expect(scrollIntoView).toHaveBeenCalledWith({
+      behavior: "instant",
+      block: "center",
+    });
+    expect(window.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("keeps the saved place until the reader scrolls on their own", async () => {
+    const { unmount } = render(ReaderPage);
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+    vi.useFakeTimers();
+    scrollTo(120); // the jump itself
+    vi.advanceTimersByTime(1000);
+    expect(progressWrites()).toEqual([]);
+
+    window.dispatchEvent(new Event("wheel"));
+    scrollTo(300);
+    vi.advanceTimersByTime(1000);
+    expect(progressWrites()).toEqual([["art1", { progress: 0.25 }]]);
+    unmount();
+  });
+
+  it("leaves the saved place as it was when the reader just looks and leaves", async () => {
+    const { unmount } = render(ReaderPage);
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+    scrollTo(120);
+    unmount();
+    for (const [, body] of progressWrites()) expect(body.progress).toBe(0.5);
+  });
+
+  it("says so and resumes as usual when the highlight isn't in the text", async () => {
+    location.search = "?highlight=gone";
+    render(ReaderPage);
+    expect(
+      await screen.findByText(
+        "Couldn't find that highlight. The article may have changed.",
+      ),
+    ).toBeInTheDocument();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(window.scrollTo).toHaveBeenCalledWith(0, 600);
+    // Resuming leaves the top of the page far behind, so the message is pinned
+    // to the screen, and can be put away.
+    const notice = screen.getByRole("status");
+    expect(notice).toHaveClass("fixed");
+    await fireEvent.click(
+      within(notice).getByRole("button", { name: "Dismiss" }),
+    );
+    expect(screen.queryByText(/Couldn't find that highlight/)).toBeNull();
   });
 });

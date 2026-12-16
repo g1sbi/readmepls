@@ -35,7 +35,8 @@ export function activeKey(
   // The reader is not "in" any section -- it's reached from all of them.
   if (under(pathname, "/library")) return "library";
   if (under(pathname, "/collections")) return "collections";
-  if (under(pathname, "/profile")) return "profile";
+  if (under(pathname, "/profile") || under(pathname, "/highlights"))
+    return "profile";
   if (under(pathname, "/settings")) return "settings";
   return null;
 }

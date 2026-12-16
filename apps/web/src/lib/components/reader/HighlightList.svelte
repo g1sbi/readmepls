@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Trash2, StickyNote, TriangleAlert } from "@lucide/svelte";
   import type { Highlight } from "@readmepls/types";
+  import HighlightBand from "$lib/components/HighlightBand.svelte";
   import { Button } from "$lib/components/ui/button";
   import { markerInView } from "$lib/actions/marker-in-view.js";
 
@@ -26,7 +27,7 @@
 {/if}
 <ul class="hls">
   {#each highlights as h (h.id)}
-    <li data-color={h.color} data-orphan={orphans.includes(h.id)}>
+    <li data-orphan={orphans.includes(h.id)}>
       <!-- The excerpt is the jump target; the whole row would swallow the
            delete button's tap. -->
       <q
@@ -38,7 +39,12 @@
             e.preventDefault();
             onjump(h.id);
           }
-        }}><span>{h.text}</span></q
+        }}
+        ><HighlightBand
+          text={h.text}
+          color={h.color}
+          plain={orphans.includes(h.id)}
+        /></q
       >
       {#if h.note}
         <p class="note">
@@ -90,15 +96,6 @@
   li + li {
     margin-top: 2px;
   }
-  li[data-color="terracotta"] {
-    --hlc: var(--hl-terracotta);
-  }
-  li[data-color="amber"] {
-    --hlc: var(--hl-amber);
-  }
-  li[data-color="sage"] {
-    --hlc: var(--hl-sage);
-  }
   q {
     quotes: none;
     display: -webkit-box;
@@ -113,14 +110,6 @@
     padding-right: 32px;
     cursor: pointer;
   }
-  /* The band rides the text's own lines, so it has to sit on an inline box. */
-  q span {
-    background-image: linear-gradient(transparent 30%, var(--hlc) 30%);
-    background-repeat: no-repeat;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
-    padding-inline: 1px;
-  }
   q:focus-visible {
     outline: var(--focus-ring-width) solid var(--color-ring);
     outline-offset: var(--focus-ring-offset);
@@ -128,9 +117,6 @@
   }
   li[data-orphan="true"] q {
     color: var(--color-text-muted);
-  }
-  li[data-orphan="true"] q span {
-    background-image: none;
   }
   .note {
     display: flex;

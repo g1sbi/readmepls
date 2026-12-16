@@ -80,6 +80,13 @@ describe("/profile", () => {
     ).toEqual(["Your reading", "Plan", "Account"]);
   });
 
+  it("links to all your highlights", () => {
+    show(hosted());
+    expect(
+      screen.getByRole("link", { name: "Your highlights" }),
+    ).toHaveAttribute("href", "/highlights");
+  });
+
   it("shows no usage, limit or reset", () => {
     show(hosted());
     expect(screen.queryByRole("progressbar")).toBeNull();

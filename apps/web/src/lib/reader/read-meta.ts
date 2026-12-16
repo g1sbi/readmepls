@@ -20,14 +20,20 @@ export function readTimeLabel(
 }
 
 /**
- * `"Saved Nov 2"` within the current year, `"Saved Nov 2, 2025"` before it.
+ * `"Nov 2"` within the current year, `"Nov 2, 2025"` before it, "" if unparsable.
  * PocketBase stores timestamps as `YYYY-MM-DD HH:mm:ss.SSSZ`; the space has to
  * become a `T` for Date to parse it portably.
  */
-export function savedLabel(created: string, now: Date = new Date()): string {
+export function dateLabel(created: string, now: Date = new Date()): string {
   const d = new Date(created.replace(" ", "T"));
   if (Number.isNaN(d.getTime())) return "";
   const fmt =
     d.getFullYear() === now.getFullYear() ? MONTH_DAY : MONTH_DAY_YEAR;
-  return `Saved ${fmt.format(d)}`;
+  return fmt.format(d);
+}
+
+/** `"Saved Nov 2"`, or "" when the date doesn't parse. */
+export function savedLabel(created: string, now: Date = new Date()): string {
+  const date = dateLabel(created, now);
+  return date && `Saved ${date}`;
 }
