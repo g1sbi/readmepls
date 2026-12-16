@@ -106,10 +106,10 @@ The owner picked approach 1.
 ```
 nav      readmepls                        Self-hosting · GitHub · [Open the app]
 hero     Save it now. Read it properly later.      ("Read it properly" marker-highlighted)
-         sub line · [Open the app] [Host it yourself]
+         sub line · [Open the app] [Self-hosting guide]
          real reader screenshot (light or dark, matching the visitor)
 section  What it does: 6 cards
-section  Use it here, or run your own: 2 cards (hosted, ink; self-hosted, light)
+section  [Open the app] [Self-hosting guide] (centered, no heading)
          Pro · coming soon strip
 footer   readmepls · actually read it. pls.        GitHub · Self-hosting · Privacy
 ```
@@ -119,7 +119,7 @@ Approved copy (verbatim; sentence case; no em dashes):
 - Hero headline: "Save it now. Read it properly later." ("Read it properly" marker-highlighted)
 - Hero sub: "Paste a link and readmepls turns it into a clean page you can read and highlight.
   Articles, YouTube videos and X threads all work."
-- Hero buttons: "Open the app" → `APP_URL`; "Host it yourself" → `/docs`.
+- Hero buttons: "Open the app" → `APP_URL`; "Self-hosting guide" → `/docs`.
 - Nav: wordmark (links home), "Self-hosting" → `/docs`, "GitHub" → `GITHUB_URL`, "Open the app"
   button → `APP_URL`.
 - "What it does" cards (heading: one line):
@@ -133,20 +133,14 @@ Approved copy (verbatim; sentence case; no em dashes):
   - "It remembers your place": "Long articles open where you stopped reading."
   - "Save from Chrome": "The extension saves the page you're on without opening the app." (links to
     `EXTENSION_URL`)
-- "Use it here, or run your own":
-  - "The hosted app" (ink card): "Make an account and start saving. It's free, with no ads. Your
-    library stays private, and you can export it as Markdown whenever you like." Button "Open the
-    app" (marker variant) → `APP_URL`.
-  - "Your own server": "Copy two files, `compose.yml` and `.env`, and run Docker Compose. Your
-    library never leaves your machine. The code is AGPL-3.0. Tags and summaries work with most
-    model providers, or a model you run yourself." Button "Read the setup guide" → `/docs`.
-    The last sentence is the owner's selling point (wording my call, kept short on request). It
-    is only true once #66 ships, so this page must not merge before #66 does (see Ordering).
-  - Strip: badge "Pro · coming soon", text "Automatic tags and short summaries for what you save.
-    Everything above stays free." Under it, a small muted line (owner's addition, so self-hosters
-    aren't told it's unavailable): "Self-hosting? Bring your own API key!" (hyphenated to match the
-    nav label; my call). It links to the API-key step in `/docs`. Provider choice beyond Anthropic
-    is parked as #66; the line stays provider-neutral so it is still true after #66.
+- After "What it does": the same two buttons again, centered, no heading or cards ("Open the
+  app" → `APP_URL`, "Self-hosting guide" → `/docs`). The owner dropped the hosted and self-hosted
+  cards; their copy is gone.
+- Pro strip: badge "Pro · coming soon", text "Reading recommendations, auto tags, short summaries,
+  and more!" Under it, a small muted line: "Self-hosting? Bring your own API key!" (link to the
+  API-key step in `/docs`) followed by "Works with most providers, or a model you run yourself."
+  That second sentence is the owner's provider selling point (placement and wording my call,
+  since its card went away). It is only true once #66 ships (see Ordering).
 - Footer: wordmark, "actually read it. pls.", links "GitHub", "Self-hosting", "Privacy".
 - `<title>`: "readmepls · save it now, read it properly later"; meta description: "readmepls turns
   links into clean pages you can read, highlight and search. Free to use, or host it yourself."
@@ -155,7 +149,7 @@ Removed: the word reel, the `TAGLINE`/`REEL_WORDS`/`STEPS` constants, the "How i
 the old "Coming soon · Pro" band copy mentioning AI.
 
 Layout at 360px: everything stacks; the hero headline scales down with a clamp; cards go 1 column,
-2 from ~640px, 3 on desktop for "What it does"; the two "run it" cards stack on phones.
+2 from ~640px, 3 on desktop for "What it does"; button pairs wrap on narrow screens.
 
 ### 4. Hero screenshot
 
@@ -179,7 +173,7 @@ Layout at 360px: everything stacks; the hero headline scales down with a clamp; 
 ## Ordering
 
 - The landing branch can be built and previewed now, but it merges to `develop` only after #66
-  (provider choice and self-hosted models) has merged, so the self-host card's provider claim is
+  (provider choice and self-hosted models) has merged, so the Pro strip's provider claim is
   true on the day it ships. #66 gets its own design and plan.
 - If #66 ships with a narrower set of providers than "most", the sentence is adjusted to match
   before merge.
