@@ -11,7 +11,7 @@
 
 <div class="code-block">
   <button class="copy" type="button" onclick={copy}
-    >{copied ? "copied!" : "copy"}</button
+    >{copied ? "Copied" : "Copy"}</button
   >
   <pre><code>{code}</code></pre>
 </div>
@@ -20,35 +20,41 @@
   .code-block {
     position: relative;
     text-align: left;
-    background: var(--surface-1);
-    border: 1px solid var(--fold);
-    border-radius: 16px;
+    background: var(--color-surface-sunken);
+    border-radius: var(--radius-lg);
     padding: 1.25rem;
+    padding-right: 5.5rem;
     overflow-x: auto;
+    /* Same thin, token-coloured bar as the page (scrollbar.css). */
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--color-text) 20%, transparent)
+      transparent;
   }
   pre {
     margin: 0;
-    font-family: "Fira Code", "SFMono-Regular", Consolas, monospace;
-    font-size: 0.85rem;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
     line-height: 1.5;
     white-space: pre;
+    color: var(--color-text);
   }
   .copy {
     position: absolute;
-    top: 0.75rem;
-    right: 0.75rem;
-    font-family: var(--font);
-    font-weight: 600;
-    font-size: 0.75rem;
-    border: 1px solid var(--fold);
-    border-radius: 999px;
-    background: var(--surface-0);
-    color: var(--ink);
-    padding: 0.35rem 0.9rem;
+    top: 0.5rem;
+    right: 0.5rem;
+    min-height: 36px;
+    font: inherit;
+    font-weight: var(--weight-medium);
+    font-size: var(--text-xs);
+    border: 0;
+    box-shadow: inset 0 0 0 1px var(--color-hairline);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-text);
+    padding: 0 0.9rem;
     cursor: pointer;
   }
   .copy:hover {
-    color: var(--accent);
-    border-color: var(--accent);
+    background: var(--color-accent-wash);
   }
 </style>

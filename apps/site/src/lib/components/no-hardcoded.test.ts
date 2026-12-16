@@ -24,6 +24,8 @@ test("site styles use tokens, not colour literals or font names", () => {
     if (/\b(?:rgba?|hsla?)\(\s*\d/.test(text))
       offenders.push(`${f}: rgb/hsl literal`);
     if (/Ronzino|Fredoka|Plex/.test(text)) offenders.push(`${f}: font name`);
+    if (/font-family:(?!\s*var\()/.test(styles(f, text)))
+      offenders.push(`${f}: font-family without a token`);
   }
   expect(offenders).toEqual([]);
 });

@@ -3,7 +3,6 @@
   import Examples from "$lib/components/Examples.svelte";
   import LinkCards from "$lib/components/LinkCards.svelte";
   import ComingSoon from "$lib/components/ComingSoon.svelte";
-  import Footer from "$lib/components/Footer.svelte";
 </script>
 
 <main>
@@ -12,4 +11,3 @@
   <LinkCards />
   <ComingSoon />
 </main>
-<Footer />

@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/svelte";
 import { expect, test } from "vitest";
 import Page from "./+page.svelte";
-import { EXAMPLES, FOOTER_LINE, LINK_CARDS, PRO_STRIP } from "$lib/site";
+import { EXAMPLES, LINK_CARDS, PRO_STRIP } from "$lib/site";
 
 test("landing page mounts every section in order", () => {
   const { container } = render(Page);
@@ -12,8 +12,7 @@ test("landing page mounts every section in order", () => {
   );
   expect(cardTitles).toEqual(LINK_CARDS.map((c) => c.title));
   expect(screen.getByText(PRO_STRIP.badge)).toBeTruthy();
-  expect(screen.getByText(FOOTER_LINE, { exact: false })).toBeTruthy();
-  const order = [".hero", ".examples", ".cards", ".pro", "footer"].map((s) =>
+  const order = [".hero", ".examples", ".cards", ".pro"].map((s) =>
     container.querySelector(s),
   );
   for (let i = 1; i < order.length; i++)

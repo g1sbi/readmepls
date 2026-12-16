@@ -12,8 +12,8 @@ test("copies the code to the clipboard on click", async () => {
   Object.assign(navigator, { clipboard: { writeText } });
 
   render(CodeBlock, { props: { code: "docker compose up -d" } });
-  await fireEvent.click(screen.getByRole("button", { name: "copy" }));
+  await fireEvent.click(screen.getByRole("button", { name: "Copy" }));
 
   expect(writeText).toHaveBeenCalledWith("docker compose up -d");
-  expect(await screen.findByText("copied!")).toBeTruthy();
+  expect(await screen.findByText("Copied")).toBeTruthy();
 });
