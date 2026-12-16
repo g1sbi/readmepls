@@ -49,7 +49,7 @@ helpful", "For the privacy nerds out there").
 - No Tailwind or shadcn in the site: plain component CSS on tokens, as today.
 - Repo rules apply: TDD (site has Vitest component tests that assert copy; update them first),
   Conventional Commits, no hardcoded colors or font names in components (tokens only).
-- Demo content must be text we own (no copyrighted articles).
+- Demo content must be text we may reuse (the Wikipedia excerpt, credited under CC BY-SA 4.0).
 
 ## Approaches considered
 
@@ -168,8 +168,13 @@ scrolls a little, and a highlight and a note get created. Approved mockup: `full
   an X thread) → the first row is pressed → the reader slides in → the text scrolls a little →
   a sentence gets the marker swipe → a small "Highlight · Note" toolbar appears and "Note" is
   pressed → a note opens under the paragraph and types itself → hold → fade and restart.
-- Demo text is ours ("The quiet death of the hyperlink", as in the mockup). The note reads "Use
-  this in the essay intro." (my call).
+- Demo text (owner's pick): the opening paragraphs of Wikipedia's "Navier–Stokes equations",
+  verbatim, pronunciation guide dropped. Highlighted sentence: "The Navier–Stokes equations
+  mathematically express momentum balance for Newtonian fluids and make use of the conservation
+  of mass." Note: "Revisit before the fluids exam." (my call). The library row shows the title
+  and "en.wikipedia.org"; the other two rows are made-up titles.
+- Wikipedia text is CC BY-SA 4.0, so the demo carries a small visible credit, "Text from
+  Wikipedia, CC BY-SA 4.0", linking to the article and the license.
 - `prefers-reduced-motion`: no animation; it shows the final frame (reader, highlight, note).
 - Accessible as one image: `role="img"` with an `aria-label` describing the sequence; the inner
   text is hidden from screen readers.
