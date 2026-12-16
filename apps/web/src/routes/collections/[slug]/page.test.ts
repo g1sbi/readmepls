@@ -3,14 +3,23 @@ import { render, screen, waitFor, fireEvent } from "@testing-library/svelte";
 import { page as pageStore } from "$app/stores";
 import type { Writable } from "svelte/store";
 
-const { getFullList, getCollection, deleteArticle, archiveArticle, loadTags } =
-  vi.hoisted(() => ({
-    getFullList: vi.fn(),
-    getCollection: vi.fn(),
-    deleteArticle: vi.fn(),
-    archiveArticle: vi.fn(),
-    loadTags: vi.fn(),
-  }));
+const {
+  renameCollection,
+  deleteCollection,
+  getFullList,
+  getCollection,
+  deleteArticle,
+  archiveArticle,
+  loadTags,
+} = vi.hoisted(() => ({
+  renameCollection: vi.fn(),
+  deleteCollection: vi.fn(),
+  getFullList: vi.fn(),
+  getCollection: vi.fn(),
+  deleteArticle: vi.fn(),
+  archiveArticle: vi.fn(),
+  loadTags: vi.fn(),
+}));
 vi.mock("$lib/pb.js", () => ({
   browserPb: () => ({
     filter: (q: string, p?: { slug?: string }) => p?.slug ?? q,
@@ -30,6 +39,12 @@ vi.mock("$lib/article/card-actions.js", () => ({
 }));
 vi.mock("$lib/tags/actions.js", () => ({ loadManualTagsByArticle: loadTags }));
 
+vi.mock("$lib/collections/actions.js", () => ({
+  renameCollection,
+  deleteCollection,
+}));
+
+import { goto } from "$app/navigation";
 import { ClientResponseError } from "pocketbase";
 import Page from "./+page.svelte";
 
@@ -294,5 +309,76 @@ describe("collection page", () => {
     expect(screen.getByText("Kept")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
     error.mockRestore();
+  });
+
+  const openActions = async (item: RegExp) => {
+    await screen.findByRole("heading", { level: 1, name: "Rust reads" });
+    await fireEvent.click(
+      await screen.findByRole("button", { name: "Collection actions" }),
+    );
+    await fireEvent.click(await screen.findByRole("menuitem", { name: item }));
+  };
+
+  it("renames the collection and moves to its new address", async () => {
+    vi.mocked(goto).mockClear();
+    renameCollection.mockResolvedValue({ ok: true, slug: "rust-notes" });
+    render(Page);
+    await openActions(/Rename/);
+    await fireEvent.input(await screen.findByLabelText("Name"), {
+      target: { value: "Rust notes" },
+    });
+    await fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+    expect(renameCollection).toHaveBeenCalledWith(
+      expect.anything(),
+      "c1",
+      "Rust notes",
+    );
+    await waitFor(() =>
+      expect(goto).toHaveBeenCalledWith("/collections/rust-notes", {
+        replaceState: true,
+        invalidateAll: true,
+      }),
+    );
+  });
+
+  it("deletes the collection only after confirming, then leaves the page", async () => {
+    vi.mocked(goto).mockClear();
+    deleteCollection.mockReset().mockResolvedValue(undefined);
+    render(Page);
+    await openActions(/Delete/);
+    expect(deleteCollection).not.toHaveBeenCalled();
+    await fireEvent.click(
+      await screen.findByRole("button", { name: "Delete" }),
+    );
+    expect(deleteCollection).toHaveBeenCalledWith(expect.anything(), "c1");
+    await waitFor(() =>
+      expect(goto).toHaveBeenCalledWith("/collections", {
+        replaceState: true,
+        invalidateAll: true,
+      }),
+    );
+  });
+
+  it("stays put and says so when the delete fails", async () => {
+    vi.mocked(goto).mockClear();
+    deleteCollection.mockReset().mockRejectedValue(new Error("500"));
+    render(Page);
+    await openActions(/Delete/);
+    await fireEvent.click(
+      await screen.findByRole("button", { name: "Delete" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't delete this collection. Try again.",
+    );
+    expect(goto).not.toHaveBeenCalled();
+  });
+
+  it("offers no collection actions when there is no collection", async () => {
+    getCollection.mockRejectedValue(new ClientResponseError({ status: 404 }));
+    render(Page);
+    await screen.findByText("This collection doesn't exist.");
+    expect(
+      screen.queryByRole("button", { name: "Collection actions" }),
+    ).toBeNull();
   });
 });

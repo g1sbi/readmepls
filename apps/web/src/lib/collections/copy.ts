@@ -8,3 +8,12 @@ export const createErrorCopy: Record<CreateCollectionError, string> = {
   failed: "Couldn't create it. Try again.",
   unauthenticated: "Sign in again to create collections.",
 };
+
+export const renameErrorCopy = {
+  duplicate: createErrorCopy.duplicate,
+  empty: createErrorCopy.empty,
+  failed: "Couldn't rename it. Try again.",
+} as const;
+
+export const deleteCollectionMessage = (name: string) =>
+  `“${name}” will be deleted. Its articles stay in your library.`;

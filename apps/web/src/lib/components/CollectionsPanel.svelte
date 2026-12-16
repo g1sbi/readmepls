@@ -3,6 +3,7 @@
   import { Input } from "$lib/components/ui/input";
   import { Button } from "$lib/components/ui/button";
   import { Folder, Pencil, Trash2, Check, X, Plus } from "@lucide/svelte";
+  import { deleteCollectionMessage } from "$lib/collections/copy.js";
   import ConfirmAction from "./ConfirmAction.svelte";
 
   let {
@@ -143,7 +144,7 @@
 <ConfirmAction
   open={confirming}
   title="Delete this collection?"
-  message={`“${pendingDelete?.name ?? ""}” will be deleted. Its articles stay in your library.`}
+  message={deleteCollectionMessage(pendingDelete?.name ?? "")}
   confirmLabel="Delete"
   cancelLabel="Cancel"
   onConfirm={() => {

@@ -1,7 +1,13 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/svelte";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/svelte";
+import { invalidateAll } from "$app/navigation";
+
+const { createCollection } = vi.hoisted(() => ({ createCollection: vi.fn() }));
+vi.mock("$lib/pb.js", () => ({ browserPb: () => ({}) }));
+vi.mock("$lib/collections/actions.js", () => ({ createCollection }));
+
 import Collections from "./+page.svelte";
 
 describe("collections index", () => {
@@ -42,10 +48,24 @@ describe("collections index", () => {
     });
     expect(
       screen.getByText(
-        "No collections yet. Create one with + next to Collections in the sidebar.",
+        "No collections yet. Group articles on a theme to find them fast.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "library" })).toBeNull();
+  });
+
+  it("creates a collection from the page itself", async () => {
+    createCollection.mockResolvedValue({ ok: true });
+    render(Collections, { data: { collections: [] } } as never);
+    await fireEvent.click(
+      screen.getByRole("button", { name: "New collection" }),
+    );
+    await fireEvent.input(await screen.findByLabelText("Name"), {
+      target: { value: "Space" },
+    });
+    await fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    expect(createCollection).toHaveBeenCalledWith(expect.anything(), "Space");
+    await waitFor(() => expect(invalidateAll).toHaveBeenCalled());
   });
 
   it("has no private <style> block", () => {

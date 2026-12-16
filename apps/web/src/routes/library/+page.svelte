@@ -6,16 +6,17 @@
   import { resolve } from "$app/paths";
   import type { PageData } from "./$types";
   import type { LibraryParams, Sort } from "@readmepls/types";
-  import {
-    serializeLibraryParams,
-    slugify,
-    type SourceFacet,
-  } from "@readmepls/core";
+  import { serializeLibraryParams, type SourceFacet } from "@readmepls/core";
   import { activeFilterCount } from "$lib/library/active-count.js";
   import { applyPatch } from "$lib/library/url-state.js";
   import { searchPalette } from "$lib/stores/search-palette.svelte.js";
   import { browserPb } from "$lib/pb.js";
-  import { createCollection as createCollectionAction } from "$lib/collections/actions.js";
+  import {
+    createCollection as createCollectionAction,
+    deleteCollection as deleteCollectionAction,
+    renameCollection as renameCollectionAction,
+  } from "$lib/collections/actions.js";
+  import { renameErrorCopy } from "$lib/collections/copy.js";
   import { createCardActions } from "$lib/article/card-handlers.js";
   import type { ArticleRecord } from "$lib/article/record.js";
   import ArticleCard from "$lib/components/ArticleCard.svelte";
@@ -76,14 +77,20 @@
     else collectionError = libraryErrorCopy[res.error];
   }
   async function renameCollection(id: string, name: string) {
-    await pb
-      .collection("collections")
-      .update(id, { name, slug: slugify(name) });
-    await invalidateAll();
+    collectionError = "";
+    const res = await renameCollectionAction(pb, id, name);
+    if (res.ok) await invalidateAll();
+    else collectionError = renameErrorCopy[res.error];
   }
   async function deleteCollection(id: string) {
-    // collection_items cascade per Task 3 migration (cascadeDelete: true)
-    await pb.collection("collections").delete(id);
+    collectionError = "";
+    try {
+      await deleteCollectionAction(pb, id);
+    } catch (err) {
+      console.error(err);
+      collectionError = "Couldn't delete it. Try again.";
+      return;
+    }
     await invalidateAll();
   }
 

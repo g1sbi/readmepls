@@ -12,13 +12,28 @@
   import { loadManualTagsByArticle } from "$lib/tags/actions.js";
   import CardGrid from "$lib/components/ui/CardGrid.svelte";
   import ArticleCard from "$lib/components/ArticleCard.svelte";
-  import { ArrowLeft } from "@lucide/svelte";
+  import { goto } from "$app/navigation";
+  import {
+    deleteCollection,
+    renameCollection,
+  } from "$lib/collections/actions.js";
+  import {
+    deleteCollectionMessage,
+    renameErrorCopy,
+  } from "$lib/collections/copy.js";
+  import * as DropdownMenu from "$lib/components/ui/dropdown-menu";
+  import CollectionNameDialog from "$lib/components/CollectionNameDialog.svelte";
+  import ConfirmAction from "$lib/components/ConfirmAction.svelte";
+  import { ArrowLeft, MoreHorizontal, Pencil, Trash2 } from "@lucide/svelte";
 
   const pb = browserPb();
   // "ready" keeps showing its list through a background refresh; only opening a
   // collection goes back to "loading".
   let view = $state<"loading" | "ready" | "missing" | "error">("loading");
   let loadedName = $state("");
+  let collectionId = $state("");
+  let renaming = $state(false);
+  let confirmingDelete = $state(false);
   let articles = $state<ArticleRecord[]>([]);
   let manualTags = $state<Record<string, string[]>>({});
   let actionError = $state("");
@@ -73,6 +88,7 @@
     });
     if (seq !== loadSeq) return;
     loadedName = col.name as string;
+    collectionId = col.id;
     articles = list;
     manualTags = tags;
     view = "ready";
@@ -105,6 +121,35 @@
     if (s) untrack(() => void open(s));
   });
 
+  // The address follows the name, so both leave the current one behind.
+  async function rename(next: string) {
+    const res = await renameCollection(pb, collectionId, next);
+    if (!res.ok) return renameErrorCopy[res.error];
+    await goto(resolve("/collections/[slug]", { slug: res.slug }), {
+      replaceState: true,
+      invalidateAll: true,
+    });
+    // Same slug (only the case changed): no navigation, so no reload.
+    loadedName = next.trim();
+    return null;
+  }
+
+  async function remove() {
+    confirmingDelete = false;
+    actionError = "";
+    try {
+      await deleteCollection(pb, collectionId);
+    } catch (err) {
+      console.error(err);
+      actionError = "Couldn't delete this collection. Try again.";
+      return;
+    }
+    await goto(resolve("/collections"), {
+      replaceState: true,
+      invalidateAll: true,
+    });
+  }
+
   const cardActions = createCardActions(pb, {
     refresh: async () => {
       if (slug) await load(slug);
@@ -120,7 +165,37 @@
     href={resolve("/collections")}
     ><ArrowLeft class="icon-sm" aria-hidden="true" /> Collections</a
   >
-  <PageHeader {title} />
+  <PageHeader {title}>
+    {#snippet actions()}
+      {#if view === "ready"}
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger>
+            {#snippet child({ props })}
+              <Button
+                {...props}
+                variant="outline"
+                size="icon"
+                aria-label="Collection actions"
+                ><MoreHorizontal aria-hidden="true" /></Button
+              >
+            {/snippet}
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Content align="end">
+            <DropdownMenu.Item onSelect={() => (renaming = true)}>
+              <Pencil class="icon-sm" aria-hidden="true" /> Rename
+            </DropdownMenu.Item>
+            <DropdownMenu.Separator />
+            <DropdownMenu.Item
+              variant="destructive"
+              onSelect={() => (confirmingDelete = true)}
+            >
+              <Trash2 class="icon-sm" aria-hidden="true" /> Delete
+            </DropdownMenu.Item>
+          </DropdownMenu.Content>
+        </DropdownMenu.Root>
+      {/if}
+    {/snippet}
+  </PageHeader>
   {#if actionError}
     <p class="text-destructive mb-3 text-sm" role="alert">{actionError}</p>
   {/if}
@@ -156,3 +231,20 @@
     </CardGrid>
   {/if}
 </div>
+
+<CollectionNameDialog
+  open={renaming}
+  title="Rename collection"
+  submitLabel="Rename"
+  initial={name}
+  onSubmit={rename}
+  onClose={() => (renaming = false)}
+/>
+
+<ConfirmAction
+  open={confirmingDelete}
+  title="Delete this collection?"
+  message={deleteCollectionMessage(name)}
+  onConfirm={remove}
+  onCancel={() => (confirmingDelete = false)}
+/>

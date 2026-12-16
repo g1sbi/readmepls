@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { ClientResponseError } from "pocketbase";
-import { createCollection } from "./actions.js";
+import { createCollection, renameCollection } from "./actions.js";
 
 function fakePb(create: ReturnType<typeof vi.fn>, uid: string | null = "u1") {
   return {
@@ -94,5 +94,38 @@ describe("createCollection", () => {
       error: "empty",
     });
     expect(create).not.toHaveBeenCalled();
+  });
+});
+
+describe("renameCollection", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const fake = (update: ReturnType<typeof vi.fn>) =>
+    ({ collection: () => ({ update }) }) as never;
+
+  it("updates the name and slug, and returns the new slug", async () => {
+    const update = vi.fn().mockResolvedValue({});
+    expect(await renameCollection(fake(update), "c1", "  Deep Space ")).toEqual(
+      { ok: true, slug: "deep-space" },
+    );
+    expect(update).toHaveBeenCalledWith("c1", {
+      name: "Deep Space",
+      slug: "deep-space",
+    });
+  });
+
+  it("maps a 400 to duplicate and rejects a blank name without a request", async () => {
+    const update = vi
+      .fn()
+      .mockRejectedValue(new ClientResponseError({ status: 400 }));
+    expect(await renameCollection(fake(update), "c1", "Dup")).toEqual({
+      ok: false,
+      error: "duplicate",
+    });
+    update.mockClear();
+    expect(await renameCollection(fake(update), "c1", "  ")).toEqual({
+      ok: false,
+      error: "empty",
+    });
+    expect(update).not.toHaveBeenCalled();
   });
 });

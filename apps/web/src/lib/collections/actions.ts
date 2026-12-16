@@ -41,3 +41,36 @@ export async function createCollection(
     return { ok: false, error: "failed" };
   }
 }
+
+export type RenameCollectionResult =
+  | { ok: true; slug: string }
+  | { ok: false; error: "duplicate" | "empty" | "failed" };
+
+/** Rename, which also moves the collection's page: the slug follows the name. */
+export async function renameCollection(
+  pb: PocketBase,
+  id: string,
+  name: string,
+): Promise<RenameCollectionResult> {
+  const trimmed = name.trim();
+  if (!trimmed) return { ok: false, error: "empty" };
+  const slug = slugify(trimmed);
+  try {
+    await pb.collection("collections").update(id, { name: trimmed, slug });
+    return { ok: true, slug };
+  } catch (err) {
+    if (err instanceof ClientResponseError && err.status === 400)
+      return { ok: false, error: "duplicate" };
+    console.error("renameCollection failed", err);
+    return { ok: false, error: "failed" };
+  }
+}
+
+/** Articles stay in the library: only the collection and its links go
+ *  (collection_items cascade). */
+export async function deleteCollection(
+  pb: PocketBase,
+  id: string,
+): Promise<void> {
+  await pb.collection("collections").delete(id);
+}
