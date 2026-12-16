@@ -20,7 +20,7 @@
   </h1>
   <p class="sub">{HERO.sub}</p>
   <div class="cta">
-    <a class="btn btn-ink" href={APP_URL}>Open the app</a>
+    <a class="btn btn-ink" href={APP_URL} rel="external">Open the app</a>
     <a class="btn btn-ghost" href={resolve("/docs")}>Self-hosting guide</a>
   </div>
   <HeroDemo />

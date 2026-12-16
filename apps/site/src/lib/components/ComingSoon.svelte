@@ -9,7 +9,7 @@
     <div>
       <p>{PRO_STRIP.body}</p>
       <p class="byo">
-        <a href={resolve("/docs") + "#api-key"}>{PRO_STRIP.byok}</a>
+        <a href="{resolve('/docs')}#api-key">{PRO_STRIP.byok}</a>
         {PRO_STRIP.providers}
       </p>
     </div>

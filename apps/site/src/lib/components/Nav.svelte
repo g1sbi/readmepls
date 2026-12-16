@@ -11,7 +11,7 @@
     <ThemeToggle />
     <a href={resolve("/docs")}>Self-hosting</a>
     <a href={GITHUB_URL} rel="external">GitHub</a>
-    <a class="btn" href={APP_URL}>Open the app</a>
+    <a class="btn" href={APP_URL} rel="external">Open the app</a>
   </nav>
 </header>
 

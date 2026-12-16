@@ -6,10 +6,11 @@ import Docs from "./docs/+page.svelte";
 import Privacy from "./privacy/+page.svelte";
 
 const data = { compose: "name: readmepls\n", envExample: "A=1\n" };
-const pages: [string, Component<any>, object][] = [
-  ["landing", Landing, {}],
-  ["docs", Docs, { data }],
-  ["privacy", Privacy, {}],
+// Each page takes different props; the test only needs to render them.
+const pages: [string, Component<Record<string, unknown>>, object][] = [
+  ["landing", Landing as Component<Record<string, unknown>>, {}],
+  ["docs", Docs as unknown as Component<Record<string, unknown>>, { data }],
+  ["privacy", Privacy as Component<Record<string, unknown>>, {}],
 ];
 
 afterEach(() => {

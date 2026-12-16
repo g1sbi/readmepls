@@ -1,18 +1,22 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
   import { LINK_CARDS } from "$lib/site";
-
-  // Internal routes go through resolve(); the app link is absolute.
-  const link = (href: string) =>
-    href.startsWith("/") ? resolve(href as "/docs") : href;
 </script>
 
 <section class="cards">
   {#each LINK_CARDS as card (card.title)}
-    <a class="card card-{card.tone}" href={link(card.href)}>
-      <span class="title">{card.title}</span>
-      <span class="btn">{card.cta}</span>
-    </a>
+    <!-- Internal routes go through resolve(); the app link is another origin. -->
+    {#if card.href.startsWith("/")}
+      <a class="card card-{card.tone}" href={resolve(card.href as "/docs")}>
+        <span class="title">{card.title}</span>
+        <span class="btn">{card.cta}</span>
+      </a>
+    {:else}
+      <a class="card card-{card.tone}" href={card.href} rel="external">
+        <span class="title">{card.title}</span>
+        <span class="btn">{card.cta}</span>
+      </a>
+    {/if}
   {/each}
 </section>
 
