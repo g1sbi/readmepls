@@ -34,14 +34,19 @@
       type="font/woff2"
       crossorigin
     />
-    <!-- Marker's dark tokens are scoped to [data-theme="dark"]; follow the
-         system setting before first paint. No JS: stays light, and demos show
-         their last frame. Never throws. -->
+    <!-- Marker's dark tokens are scoped to [data-theme="dark"]; apply the
+         remembered choice or the system setting before first paint. No JS:
+         stays light, and demos show their last frame. Never throws. -->
     <script data-theme-boot>
       (function () {
+        // The header toggle's remembered choice wins (lib/theme.ts), then the
+        // system setting.
         var mode = "light";
         try {
-          if (matchMedia("(prefers-color-scheme: dark)").matches) mode = "dark";
+          var saved = localStorage.getItem("theme");
+          if (saved === "light" || saved === "dark") mode = saved;
+          else if (matchMedia("(prefers-color-scheme: dark)").matches)
+            mode = "dark";
         } catch (e) {}
         document.documentElement.dataset.theme = mode;
         // Demos start on frame 0 from first paint (see demo.css) when they will

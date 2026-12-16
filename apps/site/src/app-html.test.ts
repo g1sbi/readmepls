@@ -36,3 +36,12 @@ test("the boot script arms demos only when motion is allowed and IntersectionObs
   expect(boot).toContain('"IntersectionObserver" in window');
   expect(boot).toContain('dataset.demos = "armed"');
 });
+
+test("the boot script prefers the remembered theme over the system setting", () => {
+  const boot =
+    html.match(/<script data-theme-boot>([\s\S]*?)<\/script>/)?.[1] ?? "";
+  expect(boot).toContain('localStorage.getItem("theme")');
+  expect(boot.indexOf('localStorage.getItem("theme")')).toBeLessThan(
+    boot.indexOf("prefers-color-scheme"),
+  );
+});

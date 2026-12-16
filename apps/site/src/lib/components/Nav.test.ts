@@ -17,3 +17,14 @@ test("links to self-hosting, GitHub and the app", () => {
   expect(href("GitHub")).toBe(GITHUB_URL);
   expect(href("Open the app")).toBe(APP_URL);
 });
+
+test("the theme toggle sits left of Self-hosting", () => {
+  render(Nav);
+  const toggle = screen.getByRole("button", {
+    name: /Switch to (dark|light) theme/,
+  });
+  const docs = screen.getByRole("link", { name: "Self-hosting" });
+  expect(
+    toggle.compareDocumentPosition(docs) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+});

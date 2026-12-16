@@ -2,11 +2,13 @@
   import { resolve } from "$app/paths";
   import { APP_URL, GITHUB_URL } from "$lib/site";
   import Wordmark from "./Wordmark.svelte";
+  import ThemeToggle from "./ThemeToggle.svelte";
 </script>
 
 <header class="nav">
   <a class="home" href={resolve("/")} aria-label="readmepls"><Wordmark /></a>
   <nav class="links">
+    <ThemeToggle />
     <a href={resolve("/docs")}>Self-hosting</a>
     <a href={GITHUB_URL} rel="external">GitHub</a>
     <a class="btn" href={APP_URL}>Open the app</a>

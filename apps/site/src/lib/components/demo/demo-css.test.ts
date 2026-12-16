@@ -31,3 +31,12 @@ test("Replay hides with opacity, not visibility, so it keeps keyboard focus", ()
 test("the nav's Open the app button is a 44px tap target", () => {
   expect(rule(nav, ".links .btn")).toMatch(/min-height:\s*44px/);
 });
+
+test("the theme toggle is a 44px tap target", () => {
+  const toggle = readFileSync(
+    resolve(__dirname, "../ThemeToggle.svelte"),
+    "utf8",
+  );
+  expect(rule(toggle, ".toggle")).toMatch(/min-width:\s*44px/);
+  expect(rule(toggle, ".toggle")).toMatch(/min-height:\s*44px/);
+});
