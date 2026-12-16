@@ -10,15 +10,29 @@ export class ClaudeProvider implements AIProvider {
   ) {}
 
   async tagAndSummarize(text: string): Promise<AITagResult> {
-    const msg = await this.client.messages.create({
-      model: this.model,
-      max_tokens: 512,
-      messages: [
-        { role: "user", content: TAG_PROMPT + text.slice(0, MAX_INPUT_CHARS) },
-      ],
-    });
+    // Fixed messages only: the worker logs these, and SDK errors can carry
+    // response bodies.
+    let msg: Anthropic.Message;
+    try {
+      msg = await this.client.messages.create({
+        model: this.model,
+        max_tokens: 512,
+        messages: [
+          {
+            role: "user",
+            content: TAG_PROMPT + text.slice(0, MAX_INPUT_CHARS),
+          },
+        ],
+      });
+    } catch {
+      throw new Error("anthropic request failed");
+    }
     const block = msg.content.find((b) => b.type === "text");
     const raw = block && "text" in block ? (block.text as string) : "";
-    return parseTagReply(raw);
+    try {
+      return parseTagReply(raw);
+    } catch {
+      throw new Error("anthropic returned an unusable reply");
+    }
   }
 }

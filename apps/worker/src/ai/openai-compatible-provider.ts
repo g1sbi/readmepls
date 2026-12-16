@@ -35,32 +35,48 @@ export class OpenAICompatibleProvider implements AIProvider {
     };
     if (apiKey) headers.authorization = `Bearer ${apiKey}`;
 
-    const res = await this.fetchFn(this.url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        ...extraBody,
-        model,
-        max_tokens: 1024,
-        messages: [
-          {
-            role: "user",
-            content: TAG_PROMPT + text.slice(0, MAX_INPUT_CHARS),
-          },
-        ],
-      }),
-      signal: AbortSignal.timeout(this.timeoutMs),
-    });
+    // Errors carry fixed messages only: the worker logs them, and underlying
+    // messages can include reply text or request details.
+    let res: Response;
+    try {
+      res = await this.fetchFn(this.url, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          ...extraBody,
+          model,
+          max_tokens: 1024,
+          messages: [
+            {
+              role: "user",
+              content: TAG_PROMPT + text.slice(0, MAX_INPUT_CHARS),
+            },
+          ],
+        }),
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+    } catch (err) {
+      if (err instanceof Error && err.name === "TimeoutError")
+        throw new Error(`${provider} request timed out`);
+      throw new Error(`${provider} request failed`);
+    }
 
     // Status only: provider error bodies can echo request details.
     if (!res.ok) throw new Error(`${provider} returned HTTP ${res.status}`);
 
-    const data = (await res.json()) as {
-      choices?: { message?: { content?: unknown } }[];
-    };
+    let data: { choices?: { message?: { content?: unknown } }[] };
+    try {
+      data = (await res.json()) as typeof data;
+    } catch {
+      throw new Error(`${provider} returned an unusable reply`);
+    }
     const content = data.choices?.[0]?.message?.content;
     if (typeof content !== "string" || content.trim() === "")
       throw new Error(`${provider} returned no reply content`);
-    return parseTagReply(content);
+    try {
+      return parseTagReply(content);
+    } catch {
+      throw new Error(`${provider} returned an unusable reply`);
+    }
   }
 }

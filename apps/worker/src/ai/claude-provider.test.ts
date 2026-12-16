@@ -35,4 +35,18 @@ describe("ClaudeProvider", () => {
     );
     await expect(provider.tagAndSummarize("x")).rejects.toThrow();
   });
+
+  it("request failures throw a fixed message without SDK details", async () => {
+    const create = vi
+      .fn()
+      .mockRejectedValue(new Error('401 {"error":"bad key sk-secret"}'));
+    const provider = new ClaudeProvider(
+      { messages: { create } } as unknown as Pick<Anthropic, "messages">,
+      "m",
+    );
+    const err = (await provider
+      .tagAndSummarize("x")
+      .catch((e: unknown) => e)) as Error;
+    expect(err.message).toBe("anthropic request failed");
+  });
 });

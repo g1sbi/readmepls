@@ -165,6 +165,26 @@ describe("resolveAiConfig", () => {
     expect(invalidReason({ AI_BASE_URL: "http://x" })).toContain("AI_PROVIDER");
   });
 
+  it("rejects a base URL with credentials in it, without echoing them", () => {
+    const reason = invalidReason({
+      AI_PROVIDER: "custom",
+      AI_BASE_URL: "http://user:hunter2@host:11434/v1",
+      AI_MODEL: "m",
+    });
+    expect(reason).toContain("AI_BASE_URL");
+    expect(reason).not.toContain("hunter2");
+  });
+
+  it("rejects a base URL that isn't http(s)", () => {
+    expect(
+      invalidReason({
+        AI_PROVIDER: "custom",
+        AI_BASE_URL: "file:///etc/passwd",
+        AI_MODEL: "m",
+      }),
+    ).toContain("AI_BASE_URL");
+  });
+
   it("names an unknown provider", () => {
     expect(invalidReason({ AI_PROVIDER: "cohere" })).toContain("cohere");
   });

@@ -123,4 +123,25 @@ describe("OpenAICompatibleProvider", () => {
       make(hang, { timeoutMs: 10 }).tagAndSummarize("t"),
     ).rejects.toThrow();
   });
+
+  it("network failures throw a fixed message, not the underlying one", async () => {
+    const boom = (async () => {
+      throw new Error("connect ECONNREFUSED http://user:pw@h/v1 k-secret");
+    }) as unknown as typeof fetch;
+    const err = (await make(boom)
+      .tagAndSummarize("t")
+      .catch((e: unknown) => e)) as Error;
+    expect(err.message).toBe("openai request failed");
+  });
+
+  it("an unusable reply throws without echoing the reply", async () => {
+    const p = make((async () =>
+      reply({
+        choices: [{ message: { content: "not json private-text" } }],
+      })) as unknown as typeof fetch);
+    const err = (await p
+      .tagAndSummarize("t")
+      .catch((e: unknown) => e)) as Error;
+    expect(err.message).toBe("openai returned an unusable reply");
+  });
 });

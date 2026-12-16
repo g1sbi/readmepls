@@ -86,6 +86,21 @@ const clean = (v: string | undefined): string | undefined => {
   return t ? t : undefined;
 };
 
+// Credentials in the URL would end up in logs and error messages; keys belong
+// in AI_API_KEY.
+function isSafeBaseUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (
+      (url.protocol === "http:" || url.protocol === "https:") &&
+      !url.username &&
+      !url.password
+    );
+  } catch {
+    return false;
+  }
+}
+
 const isPreset = (name: string): name is AiPresetName =>
   Object.prototype.hasOwnProperty.call(AI_PRESETS, name);
 
@@ -133,6 +148,12 @@ export function resolveAiConfig(env: AiEnv): AiConfig {
       return {
         kind: "invalid",
         reason: "AI_PROVIDER=custom needs AI_BASE_URL",
+      };
+    if (!isSafeBaseUrl(baseUrl))
+      return {
+        kind: "invalid",
+        reason:
+          "AI_BASE_URL must be an http(s) URL without a username or password",
       };
     if (!model)
       return { kind: "invalid", reason: "AI_PROVIDER=custom needs AI_MODEL" };
