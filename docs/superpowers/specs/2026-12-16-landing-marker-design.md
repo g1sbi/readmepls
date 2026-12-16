@@ -164,10 +164,14 @@ scrolls a little, and a highlight and a note get created. Approved mockup: `full
 
 - Built in HTML and CSS inside the site (one component), not a video or GIF, so it follows the
   visitor's theme through tokens and stays sharp. It is a drawing of the reader, not the live app.
-- One loop of about 14s: a small library list (three made-up items: an article, a YouTube video,
-  an X thread) → the first row is pressed → the reader slides in → the text scrolls a little →
-  a sentence gets the marker swipe → a small "Highlight · Note" toolbar appears and "Note" is
-  pressed → a note opens under the paragraph and types itself → hold → fade and restart.
+- Plays once, in about 6s (owner: faster, no loop): a small library list (three items: the demo
+  article plus two made-up titles, a YouTube video and an X thread) → the first row is pressed →
+  the reader slides in → the text scrolls a little → a sentence gets the marker swipe → a small
+  "Highlight · Note" toolbar appears and "Note" is pressed → a note opens under the paragraph and
+  types itself. It then stops on that last frame.
+- A "↻ Replay" button (top right of the demo bar) appears when it finishes and restarts it.
+- No card or white box (owner): the demo sits directly on the page background, with only a
+  hairline under its small top bar and a soft fade at the bottom edge.
 - Demo text (owner's pick): the opening paragraphs of Wikipedia's "Navier–Stokes equations",
   verbatim, pronunciation guide dropped. Highlighted sentence: "The Navier–Stokes equations
   mathematically express momentum balance for Newtonian fluids and make use of the conservation
@@ -175,11 +179,13 @@ scrolls a little, and a highlight and a note get created. Approved mockup: `full
   and "en.wikipedia.org"; the other two rows are made-up titles.
 - Wikipedia text is CC BY-SA 4.0, so the demo carries a small visible credit, "Text from
   Wikipedia, CC BY-SA 4.0", linking to the article and the license.
-- `prefers-reduced-motion`: no animation; it shows the final frame (reader, highlight, note).
+- `prefers-reduced-motion`: no animation and no Replay button; it shows the final frame (reader,
+  highlight, note).
 - Accessible as one image: `role="img"` with an `aria-label` describing the sequence; the inner
   text is hidden from screen readers.
 - Mobile: same sequence, smaller type and padding; no horizontal overflow at 360px.
-- Pause when off screen (IntersectionObserver) so it doesn't burn CPU (my call).
+- It starts when it first scrolls into view (IntersectionObserver), so visitors who land lower
+  down don't miss it (my call).
 - This removes the screenshot capture work: no images to commit and no capture script.
 
 ### 5. `/docs` and `/privacy`
