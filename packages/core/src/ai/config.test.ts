@@ -66,6 +66,9 @@ describe("resolveAiConfig", () => {
       baseUrl: AI_PRESETS.openai.baseUrl,
       apiKey: "k",
       model: AI_PRESETS.openai.defaultModel,
+      tokenField: "max_completion_tokens",
+      maxTokens: 4096,
+      extraBody: { reasoning_effort: "low" },
     });
   });
 
@@ -187,6 +190,40 @@ describe("resolveAiConfig", () => {
 
   it("names an unknown provider", () => {
     expect(invalidReason({ AI_PROVIDER: "cohere" })).toContain("cohere");
+  });
+
+  it("doesn't echo a key pasted into AI_PROVIDER by mistake", () => {
+    const reason = invalidReason({ AI_PROVIDER: "sk-proj-abc123def456ghi789" });
+    expect(reason).not.toContain("abc123");
+    expect(reason).toContain("AI_PROVIDER");
+  });
+
+  it("openai uses max_completion_tokens and low reasoning for its default model", () => {
+    expect(
+      resolveAiConfig({ AI_PROVIDER: "openai", AI_API_KEY: "k" }),
+    ).toMatchObject({
+      tokenField: "max_completion_tokens",
+      maxTokens: 4096,
+      extraBody: { reasoning_effort: "low" },
+    });
+  });
+
+  it("preset tuning for the default model isn't applied to a model the user picks", () => {
+    const google = resolveAiConfig({
+      AI_PROVIDER: "google",
+      AI_API_KEY: "k",
+      AI_MODEL: "gemma-3-27b-it",
+    });
+    expect(google).not.toHaveProperty("extraBody");
+    expect(google).not.toHaveProperty("maxTokens");
+    const openai = resolveAiConfig({
+      AI_PROVIDER: "openai",
+      AI_API_KEY: "k",
+      AI_MODEL: "gpt-6-terra",
+    });
+    expect(openai).not.toHaveProperty("extraBody");
+    // OpenAI deprecated max_tokens for every model, so the field name stays.
+    expect(openai).toMatchObject({ tokenField: "max_completion_tokens" });
   });
 
   it("never puts a key in a reason", () => {

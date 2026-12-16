@@ -10,23 +10,41 @@ export type AiPresetName =
   | "groq"
   | "openrouter";
 
+export type TokenField = "max_tokens" | "max_completion_tokens";
+
+/** Request tuning sent alongside the default model only: a model the operator
+ *  picks may not accept it (e.g. a reasoning setting on a non-thinking model). */
+type Tuning = { maxTokens?: number; extraBody?: Record<string, unknown> };
+
 type Preset = {
   baseUrl: string;
   defaultModel: string;
-  /** Extra request fields this provider needs (sent as-is in the body). */
-  extraBody?: Record<string, unknown>;
+  /** Name of the reply-length field, when the provider has deprecated
+   *  max_tokens for all its models. */
+  tokenField?: TokenField;
+  defaultModelTuning?: Tuning;
 };
 
 /** OpenAI-compatible endpoints and a small, cheap default model per provider
  *  (checked against each provider's docs on 2026-12-16). */
 export const AI_PRESETS: Record<AiPresetName, Preset> = {
-  openai: { baseUrl: "https://api.openai.com/v1", defaultModel: "gpt-6-luna" },
+  openai: {
+    baseUrl: "https://api.openai.com/v1",
+    defaultModel: "gpt-6-luna",
+    // OpenAI's current models reason before replying and reject max_tokens;
+    // low effort plus room for the reasoning keeps the JSON from being cut off.
+    tokenField: "max_completion_tokens",
+    defaultModelTuning: {
+      maxTokens: 4096,
+      extraBody: { reasoning_effort: "low" },
+    },
+  },
   google: {
     baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
     defaultModel: "gemini-3.5-flash-lite",
     // Gemini 3+ can't turn thinking off; keep it minimal so the reply budget
     // isn't spent before the JSON.
-    extraBody: { reasoning_effort: "minimal" },
+    defaultModelTuning: { extraBody: { reasoning_effort: "minimal" } },
   },
   mistral: {
     baseUrl: "https://api.mistral.ai/v1",
@@ -67,6 +85,8 @@ export type AiConfig =
       baseUrl: string;
       apiKey?: string;
       model: string;
+      tokenField?: TokenField;
+      maxTokens?: number;
       extraBody?: Record<string, unknown>;
     }
   | { kind: "invalid"; reason: string };
@@ -178,19 +198,25 @@ export function resolveAiConfig(env: AiEnv): AiConfig {
         reason: `AI_MODEL=${model} is a Claude model; clear AI_MODEL or pick a ${provider} model`,
       };
     const preset = AI_PRESETS[provider];
+    const tuning = model ? undefined : preset.defaultModelTuning;
     return {
       kind: "openai-compatible",
       provider,
       baseUrl: preset.baseUrl,
       apiKey,
       model: model ?? preset.defaultModel,
-      ...(preset.extraBody ? { extraBody: preset.extraBody } : {}),
+      ...(preset.tokenField ? { tokenField: preset.tokenField } : {}),
+      ...(tuning?.maxTokens ? { maxTokens: tuning.maxTokens } : {}),
+      ...(tuning?.extraBody ? { extraBody: tuning.extraBody } : {}),
     };
   }
 
+  // Echo only values that look like a provider name: a key pasted into the
+  // wrong line must not end up in the worker log.
+  const shown = /^[a-z0-9_-]{1,20}$/.test(provider) ? ` "${provider}"` : "";
   return {
     kind: "invalid",
-    reason: `Unknown AI_PROVIDER "${provider}"`,
+    reason: `Unknown AI_PROVIDER${shown}; expected one of anthropic, ${Object.keys(AI_PRESETS).join(", ")}, custom`,
   };
 }
 

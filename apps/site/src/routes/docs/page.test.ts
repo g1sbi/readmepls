@@ -59,4 +59,7 @@ test("the AI step explains picking a provider", () => {
   expect(text).toContain("host.docker.internal:11434/v1");
   expect(text).toContain("OpenAI-compatible");
   expect(text).not.toMatch(/Add an ANTHROPIC_API_KEY/);
+  // Ollama only listens on localhost unless told otherwise.
+  expect(text).toContain("OLLAMA_HOST=0.0.0.0");
+  expect(text).toMatch(/worker log/);
 });

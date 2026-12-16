@@ -99,6 +99,8 @@ async function main(): Promise<void> {
         apiKey: c.apiKey,
         model: c.model,
         extraBody: c.extraBody,
+        tokenField: c.tokenField,
+        maxTokens: c.maxTokens,
       }),
     log: (message) => console.error(`[worker ${workerId}] ${message}`),
   });

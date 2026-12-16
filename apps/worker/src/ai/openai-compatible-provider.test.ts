@@ -144,4 +144,19 @@ describe("OpenAICompatibleProvider", () => {
       .catch((e: unknown) => e)) as Error;
     expect(err.message).toBe("openai returned an unusable reply");
   });
+
+  it("uses the token field and limit it is given", async () => {
+    const fetchFn = vi.fn(async () => ok());
+    await make(fetchFn as unknown as typeof fetch, {
+      tokenField: "max_completion_tokens",
+      maxTokens: 4096,
+    }).tagAndSummarize("t");
+    const body = JSON.parse(
+      String(
+        (fetchFn.mock.calls[0] as unknown as [string, RequestInit])[1].body,
+      ),
+    );
+    expect(body.max_completion_tokens).toBe(4096);
+    expect(body).not.toHaveProperty("max_tokens");
+  });
 });

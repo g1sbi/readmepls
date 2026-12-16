@@ -83,16 +83,19 @@
       <code>host.docker.internal</code>; if it runs as another service in your
       compose file, use that service's name (e.g.
       <code>http://ollama:11434/v1</code>). No key needed unless your server
-      asks for one.
+      asks for one. Ollama only listens on localhost by default, so start it
+      with <code>OLLAMA_HOST=0.0.0.0</code> for Docker to reach it.
     </p>
     <CodeBlock
       code={"AI_PROVIDER=custom\nAI_BASE_URL=http://host.docker.internal:11434/v1\nAI_MODEL=llama3.2"}
     />
     <p>
       The named providers are supported through their OpenAI-compatible API. An
-      older <code>.env</code> with only <code>ANTHROPIC_API_KEY</code> keeps working
-      as before. If a model replies with something unusable, the article still saves,
-      just without new tags.
+      older <code>.env</code> with only <code>ANTHROPIC_API_KEY</code> keeps
+      working as before. If a model replies with something unusable, the article
+      still saves, just without new tags, and the worker log (<code
+        >docker compose logs worker</code
+      >) says why.
     </p>
   </section>
 

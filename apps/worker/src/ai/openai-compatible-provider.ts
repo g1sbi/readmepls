@@ -9,6 +9,9 @@ export type OpenAICompatibleOptions = {
   apiKey?: string;
   model: string;
   extraBody?: Record<string, unknown>;
+  /** Reply-length field name and limit; defaults suit most servers. */
+  tokenField?: "max_tokens" | "max_completion_tokens";
+  maxTokens?: number;
   fetchFn?: typeof fetch;
   /** Generous by default so a local model on a CPU can finish. */
   timeoutMs?: number;
@@ -30,6 +33,8 @@ export class OpenAICompatibleProvider implements AIProvider {
 
   async tagAndSummarize(text: string): Promise<AITagResult> {
     const { provider, apiKey, model, extraBody } = this.opts;
+    const tokenField = this.opts.tokenField ?? "max_tokens";
+    const maxTokens = this.opts.maxTokens ?? 1024;
     const headers: Record<string, string> = {
       "content-type": "application/json",
     };
@@ -45,7 +50,7 @@ export class OpenAICompatibleProvider implements AIProvider {
         body: JSON.stringify({
           ...extraBody,
           model,
-          max_tokens: 1024,
+          [tokenField]: maxTokens,
           messages: [
             {
               role: "user",
