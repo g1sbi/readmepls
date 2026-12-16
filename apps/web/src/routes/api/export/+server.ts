@@ -13,6 +13,7 @@ import {
   loadArticleExports,
   type Scope,
 } from "$lib/server/export.js";
+import { tierConfig } from "$lib/server/tier-config.js";
 
 const PB_URL = process.env.PB_URL ?? "http://127.0.0.1:8090";
 
@@ -47,12 +48,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
   );
   if (ids.length === 0) throw error(404, "nothing to export");
 
-  const config: TierConfig = {
-    selfHosted: process.env.SELF_HOSTED === "true",
-    aiProviderConfigured:
-      Boolean(process.env.ANTHROPIC_API_KEY) ||
-      process.env.AI_PROVIDER === "mock",
-  };
+  const config: TierConfig = tierConfig();
   const userRecord = locals.pb.authStore.model as { tier?: unknown } | null;
   const tier: Tier = resolveTier(
     { tier: normalizeTier(userRecord?.tier) },
