@@ -8,7 +8,7 @@ import {
   type PbHandle,
 } from "@readmepls/core/src/pb/test-harness.js";
 import { classifySource } from "@readmepls/core";
-import { processJob } from "./worker.js";
+import { processJob, type ProcessDeps } from "./worker.js";
 import { ArticleExtractor } from "./extract/article-extractor.js";
 import { MockAIProvider } from "./ai/mock-provider.js";
 import { NullAIProvider } from "./ai/null-provider.js";
@@ -46,6 +46,64 @@ function ioWith(htmlBody: string): ExtractIO & ResolveIO {
 }
 
 describe("processJob", () => {
+  const failingAi = {
+    tagAndSummarize: () => Promise.reject(new Error("boom")),
+  };
+  const runningJob = (url: string) =>
+    h.pb.collection("jobs").create({
+      user: "u1",
+      canonical_url: url,
+      type: "extract",
+      status: "running",
+      attempts: 0,
+      ai: true,
+      locked_by: "worker-A",
+      locked_at: new Date().toISOString(),
+    });
+  const depsWith = (ai: ProcessDeps["ai"]): ProcessDeps => ({
+    io: ioWith(html),
+    registry,
+    resolvers: new ResolverRegistry([]),
+    ai,
+    classify: classifySource,
+    fetchBytes: async () => null,
+    embedder: new FakeEmbedder(),
+  });
+
+  it("a provider error still finishes the job with the extracted excerpt", async () => {
+    const job = await runningJob("https://example.com/ai-fails");
+    await processJob(h.pb, job.id, depsWith(failingAi));
+
+    const done = await h.pb.collection("jobs").getOne(job.id);
+    expect(done.status).toBe("done");
+    const content = await h.pb.collection("content").getOne(done.content);
+    expect(content.title).toBe("Hello World Article");
+    expect(content.excerpt).toBeTruthy();
+    expect(content.ai_tags_json ?? []).toEqual([]);
+  });
+
+  it("a provider error keeps tags stored by an earlier run", async () => {
+    const job = await runningJob("https://example.com/ai-fails-later");
+    await processJob(
+      h.pb,
+      job.id,
+      depsWith(new MockAIProvider({ tags: ["kept"], summary: "Earlier." })),
+    );
+    // A retry (as /api/retry does) re-runs the same job.
+    await h.pb.collection("jobs").update(job.id, {
+      status: "running",
+      locked_by: "worker-A",
+      locked_at: new Date().toISOString(),
+    });
+    await processJob(h.pb, job.id, depsWith(failingAi));
+
+    const done = await h.pb.collection("jobs").getOne(job.id);
+    expect(done.status).toBe("done");
+    const content = await h.pb.collection("content").getOne(done.content);
+    expect(content.ai_tags_json).toEqual(["kept"]);
+    expect(content.excerpt).toBe("Earlier.");
+  });
+
   it("extracts, tags, writes content, and marks job done", async () => {
     const job = await h.pb.collection("jobs").create({
       user: "u1",
