@@ -28,3 +28,11 @@ test("the two above-the-fold Ronzino faces are preloaded", () => {
   expect(html).toContain("/fonts/ronzino-regular.woff2");
   expect(html).toContain("/fonts/ronzino-medium.woff2");
 });
+
+test("the boot script arms demos only when motion is allowed and IntersectionObserver exists", () => {
+  const boot =
+    html.match(/<script data-theme-boot>([\s\S]*?)<\/script>/)?.[1] ?? "";
+  expect(boot).toContain('matchMedia("(prefers-reduced-motion: reduce)")');
+  expect(boot).toContain('"IntersectionObserver" in window');
+  expect(boot).toContain('dataset.demos = "armed"');
+});

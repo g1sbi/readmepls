@@ -35,7 +35,8 @@
       crossorigin
     />
     <!-- Marker's dark tokens are scoped to [data-theme="dark"]; follow the
-         system setting before first paint. No JS: stays light. Never throws. -->
+         system setting before first paint. No JS: stays light, and demos show
+         their last frame. Never throws. -->
     <script data-theme-boot>
       (function () {
         var mode = "light";
@@ -43,6 +44,15 @@
           if (matchMedia("(prefers-color-scheme: dark)").matches) mode = "dark";
         } catch (e) {}
         document.documentElement.dataset.theme = mode;
+        // Demos start on frame 0 from first paint (see demo.css) when they will
+        // actually play, so the prerendered last frame doesn't flash first.
+        try {
+          if (
+            !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+            "IntersectionObserver" in window
+          )
+            document.documentElement.dataset.demos = "armed";
+        } catch (e) {}
       })();
     </script>
     %sveltekit.head%

@@ -48,7 +48,7 @@
     color: var(--color-text);
   }
   .links .btn {
-    min-height: 36px;
+    min-height: 44px;
     padding: 0 0.875rem;
     border-radius: var(--radius-pill);
     background: var(--color-inverse);

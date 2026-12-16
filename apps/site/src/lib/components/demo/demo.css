@@ -2,6 +2,7 @@
  * Each demo plays once over --t, then holds its last frame.
  *   no class        → last frame (no JS, reduced motion, no IntersectionObserver)
  *   .armed          → paused on frame 0, waiting for the centre of the screen
+ *                     (:root[data-demos="armed"] does the same before hydration)
  *   .armed.run      → playing
  * Demos only add their own markup and keyframes (percentages of --t). */
 
@@ -20,6 +21,12 @@
 }
 
 .demo.armed * {
+  animation-delay: 0s;
+}
+
+/* Set by the boot script in app.html under the same conditions the action
+   arms a demo, so frame 0 is painted before hydration. */
+:root[data-demos="armed"] .demo * {
   animation-delay: 0s;
 }
 
@@ -58,7 +65,7 @@
   box-shadow: inset 0 0 0 1px var(--color-hairline);
   border-radius: var(--radius-pill);
   padding: 0.25rem 0.75rem;
-  min-height: 2rem;
+  min-height: 44px;
   cursor: pointer;
   animation-name: demo-replay;
 }
@@ -83,14 +90,16 @@
 }
 
 @keyframes demo-replay {
+  /* Fade with opacity only: a button hidden outright would drop keyboard focus when
+     Replay restarts this keyframe. */
   0%,
   99% {
     opacity: 0;
-    visibility: hidden;
+    pointer-events: none;
   }
   100% {
     opacity: 1;
-    visibility: visible;
+    pointer-events: auto;
   }
 }
 

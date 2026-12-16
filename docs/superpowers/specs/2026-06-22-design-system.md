@@ -1,7 +1,7 @@
 # readmepls — design system
 
 The canonical, machine-readable source of truth is
-`apps/web/src/lib/styles/tokens.css`. This doc explains the _why_ and the rules
+`packages/design/src/tokens.css`. This doc explains the _why_ and the rules
 that keep components retheme-able. The design language is **Marker**; it
 replaces the earlier warm-paper concept (see
 `2026-11-09-design-foundation-design.md` for the decisions behind it).
@@ -58,7 +58,7 @@ first paint to avoid a flash. This is the only appearance setting in the app.
   `rem` so the OS text-size setting still scales them.
 - **IBM Plex Mono** (`--font-mono`) for code only.
 
-Font faces are declared in `apps/web/src/lib/styles/fonts.css`.
+Font faces are declared in `packages/design/src/fonts.css`.
 
 ## Shape, depth
 
@@ -76,7 +76,7 @@ Font faces are declared in `apps/web/src/lib/styles/fonts.css`.
 A highlighter swipe: a yellow band across the lower ~40% of a text box, drawn
 left to right. Used on the wordmark's "pls", under the active tab label, and on
 key words of featured titles. Implemented in
-`apps/web/src/lib/styles/marker.css` (`.marker`, `.marker-swipe`,
+`packages/design/src/marker.css` (`.marker`, `.marker-swipe`,
 `.marker-inverse`, `.is-drawn`) and driven by the `markerInView` action
 (`apps/web/src/lib/actions/marker-in-view.ts`): it draws on hover on fine
 pointers, once on scroll-into-view on touch, and is pre-drawn under reduced
