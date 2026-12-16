@@ -184,16 +184,18 @@ scrolls a little, and a highlight and a note get created. Approved mockup: `full
 - Accessible as one image: `role="img"` with an `aria-label` describing the sequence; the inner
   text is hidden from screen readers.
 - Mobile: same sequence, smaller type and padding; no horizontal overflow at 360px.
-- It starts when it first scrolls into view (IntersectionObserver), so visitors who land lower
-  down don't miss it (my call).
+- It starts when it reaches the middle of the screen, not when it first peeks in (owner).
+  IntersectionObserver with `rootMargin: "-45% 0px -45% 0px"`: it fires once any part of the demo
+  crosses the middle 10% band of the viewport. A demo already in that band on load starts
+  straight away.
 - This removes the screenshot capture work: no images to commit and no capture script.
 
 ### 4b. Example demos (same rules as the hero demo)
 
-Each plays once, about 6s, when it first scrolls into view, then stops on its last frame with a
+Each plays once, about 6s, when it reaches the middle of the screen, then stops on its last frame with a
 "↻ Replay" button. Same reduced-motion rule (show the last frame, no Replay), same `role="img"`
 plus `aria-label`, no card around the demo itself, tokens only. Built so the three demos and the
-hero demo share one small player (start on view, Replay, reduced motion); each demo only adds
+hero demo share one small player (start at screen centre, Replay, reduced motion); each demo only adds
 its own markup and keyframes. Sequences (from the approved mockup):
 
 - **Tags and collections:** a small library list (the Wikipedia article and one made-up YouTube
