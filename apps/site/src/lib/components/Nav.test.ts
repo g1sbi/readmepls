@@ -1,16 +1,19 @@
 import { render, screen } from "@testing-library/svelte";
 import { expect, test } from "vitest";
 import Nav from "./Nav.svelte";
-import { GITHUB_URL } from "$lib/site";
+import { APP_URL, GITHUB_URL } from "$lib/site";
 
-test("renders the GitHub link", () => {
+const href = (name: string | RegExp) =>
+  screen.getByRole("link", { name }).getAttribute("href");
+
+test("wordmark links home", () => {
   render(Nav);
-  const gh = screen.getByRole("link", { name: "GitHub" });
-  expect(gh.getAttribute("href")).toBe(GITHUB_URL);
+  expect(href(/readmepls/)).toBe("/");
 });
 
-test("renders the Docs link pointing at /docs", () => {
+test("links to self-hosting, GitHub and the app", () => {
   render(Nav);
-  const docs = screen.getByRole("link", { name: "Docs" });
-  expect(docs.getAttribute("href")).toBe("/docs");
+  expect(href("Self-hosting")).toBe("/docs");
+  expect(href("GitHub")).toBe(GITHUB_URL);
+  expect(href("Open the app")).toBe(APP_URL);
 });

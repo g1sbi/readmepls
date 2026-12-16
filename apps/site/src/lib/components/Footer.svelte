@@ -1,47 +1,54 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
-  import { GITHUB_URL } from "$lib/site";
+  import { FOOTER_LINE, GITHUB_URL } from "$lib/site";
+  import Wordmark from "./Wordmark.svelte";
 </script>
 
-<footer class="footer">
+<footer>
+  <span class="line"
+    ><Wordmark /> <span aria-hidden="true">·</span> {FOOTER_LINE}</span
+  >
   <nav class="links">
     <a href={GITHUB_URL} rel="external">GitHub</a>
-    <a href={resolve("/docs")}>Docs</a>
+    <a href={resolve("/docs")}>Self-hosting</a>
     <a href={resolve("/privacy")}>Privacy</a>
   </nav>
-  <p class="meta">open source · self-hostable</p>
 </footer>
 
 <style>
-  .footer {
-    position: relative;
-    z-index: 1;
+  footer {
     display: flex;
-    flex-direction: column;
+    justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
     gap: 0.75rem;
-    padding: 3rem 1.5rem 4rem;
-    text-align: center;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 4rem 1rem 1.75rem;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+  .line {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5rem;
   }
   .links {
     display: flex;
-    flex-wrap: wrap;
-    gap: 1.5rem;
-    justify-content: center;
+    gap: 1rem;
   }
   .links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     text-decoration: none;
-    font-weight: 600;
-    color: var(--ink);
   }
   .links a:hover {
-    color: var(--accent);
+    color: var(--color-text);
   }
-  .meta {
-    font-weight: 600;
-    font-size: 0.85rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--faint);
+  @media (min-width: 48rem) {
+    footer {
+      padding: 4rem 1.75rem 1.75rem;
+    }
   }
 </style>
