@@ -4,7 +4,11 @@ import { render, screen, fireEvent } from "@testing-library/svelte";
 import Page from "./+page.svelte";
 
 const set = vi.fn();
-const context = new Map([["theme", { current: "light", mode: "light", set }]]);
+const setWidth = vi.fn();
+const context = new Map<string, unknown>([
+  ["theme", { current: "light", mode: "light", set }],
+  ["readerWidth", { current: "standard", set: setWidth }],
+]);
 
 describe("/settings", () => {
   beforeEach(() => {
@@ -29,6 +33,12 @@ describe("/settings", () => {
     render(Page, { context });
     await fireEvent.click(screen.getByRole("button", { name: "Dark" }));
     expect(set).toHaveBeenCalledWith("dark");
+  });
+
+  it("choosing Wide calls the reader width context set", async () => {
+    render(Page, { context });
+    await fireEvent.click(screen.getByRole("button", { name: "Wide" }));
+    expect(setWidth).toHaveBeenCalledWith("wide");
   });
 
   it("links to connectors", () => {

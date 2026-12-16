@@ -2,6 +2,7 @@
   import { deleteArticleMessage } from "$lib/article/delete-copy.js";
   import { loadMembership } from "$lib/collections/membership.js";
   import { onMount, onDestroy, getContext, tick } from "svelte";
+  import type { ReaderWidthContext } from "$lib/reader/width.js";
   import { page } from "$app/stores";
   import { browserPb } from "$lib/pb.js";
   import { httpUrlOrNull } from "$lib/url/http-url.js";
@@ -61,6 +62,7 @@
   const themeCtx = getContext<
     { current: ThemePref; mode: Mode; set: (t: ThemePref) => void } | undefined
   >("theme");
+  const readerWidth = getContext<ReaderWidthContext | undefined>("readerWidth");
   // The progress strip itself renders in +layout.svelte, outside .page --
   // .page's transform-keyframed animation makes it a stacking context, which
   // would cap the strip below TopBar no matter its z-index (see layout).
@@ -550,6 +552,8 @@
     collections={navCollections}
     {originalUrl}
     {memberOf}
+    width={readerWidth?.current}
+    onWidth={readerWidth?.set}
     onAddToCollection={addToCollection}
     onShare={failed ? undefined : () => (shareOpen = true)}
     onArchive={archive}
@@ -744,6 +748,8 @@
       tagsSheetOpen = true;
     }}
     {memberOf}
+    width={readerWidth?.current}
+    onWidth={readerWidth?.set}
     onAddToCollection={addToCollection}
     onShare={failed
       ? undefined
@@ -766,7 +772,10 @@
   /* The shell is the reading measure itself now: the chapter ticks and the
      highlight map are fixed to the viewport edges, not columns in a grid. */
   .reader-shell {
-    max-width: var(--width-prose);
+    max-width: max(
+      var(--width-prose),
+      calc(var(--reading-measure) + 2 * 1.5rem)
+    );
     margin: 0 auto;
   }
 
@@ -780,9 +789,12 @@
     border-radius: var(--radius-lg);
     transition: transform var(--dur-slow) var(--ease-out);
   }
-  /* The panel takes the right edge, so the article steps left to stay whole. */
+  /* The panel takes the right edge, so the article steps left to stay whole,
+     as far as its own left margin allows (a wide column has little). */
   .reader[data-shifted="true"] {
-    transform: translateX(-170px);
+    transform: translateX(
+      calc(-1 * clamp(0px, (100vw - 100%) / 2 - 1rem, 170px))
+    );
   }
   @media (prefers-reduced-motion: reduce) {
     .reader {

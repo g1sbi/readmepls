@@ -10,12 +10,16 @@
     Trash2,
     Check,
   } from "@lucide/svelte";
+  import { READER_WIDTHS, type ReaderWidth } from "@readmepls/types";
+  import { readerWidthLabel } from "$lib/reader/width.js";
   import type { CollectionSummary } from "$lib/collections/types.js";
 
   let {
     collections,
     memberOf,
     originalUrl,
+    width,
+    onWidth,
     onAddToCollection,
     onShare,
     onArchive,
@@ -25,6 +29,8 @@
     // Collections the article is already in: checked, and not added again.
     memberOf: Set<string>;
     originalUrl: string | null;
+    width?: ReaderWidth | undefined;
+    onWidth?: ((width: ReaderWidth) => void) | undefined;
     onAddToCollection: (id: string) => void;
     // Absent when the article can't be shared (e.g. extraction failed).
     onShare?: (() => void) | undefined;
@@ -73,6 +79,23 @@
       {/each}
     </DropdownMenu.Group>
     <DropdownMenu.Separator />
+    {#if width && onWidth}
+      <!-- The menu stays open on a pick, so the text can be compared live. -->
+      <DropdownMenu.Group>
+        <DropdownMenu.GroupHeading>Text width</DropdownMenu.GroupHeading>
+        <DropdownMenu.RadioGroup
+          value={width}
+          onValueChange={(w) => onWidth(w as ReaderWidth)}
+        >
+          {#each READER_WIDTHS as w (w)}
+            <DropdownMenu.RadioItem value={w}
+              >{readerWidthLabel[w]}</DropdownMenu.RadioItem
+            >
+          {/each}
+        </DropdownMenu.RadioGroup>
+      </DropdownMenu.Group>
+      <DropdownMenu.Separator />
+    {/if}
     {#if onShare}
       <DropdownMenu.Item onSelect={onShare}>
         <Share2 class="icon-sm" aria-hidden="true" />

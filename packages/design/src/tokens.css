@@ -146,6 +146,10 @@
   --reading-ink-dark: #dcdcda;
 }
 
+/* The reader may pick a narrower or wider column: data-reading-width on <html>
+   (lib/reader/width.ts). Each step restates both, or its :root would win.
+   Phones always use the full width. */
+
 /* tablet 40–63.99rem */
 @media (min-width: 40rem) {
   :root {
@@ -157,6 +161,12 @@
     --reading-h2: 1.625rem;
     --reading-h3: 1.25rem;
     --reading-h4: 1.0625rem;
+  }
+  [data-reading-width="narrow"] {
+    --reading-measure: 30rem;
+  }
+  [data-reading-width="wide"] {
+    --reading-measure: 56rem;
   }
 }
 
@@ -171,6 +181,38 @@
     --reading-h2: 1.75rem;
     --reading-h3: 1.3125rem;
     --reading-h4: 1.0625rem;
+  }
+  [data-reading-width="narrow"] {
+    --reading-measure: 32rem;
+  }
+  [data-reading-width="wide"] {
+    --reading-measure: 50rem;
+  }
+}
+
+/* large monitor ≥100rem: the same column would leave most of the screen empty */
+@media (min-width: 100rem) {
+  :root {
+    --reading-measure: 46rem; /* ~78ch */
+  }
+  [data-reading-width="narrow"] {
+    --reading-measure: 36rem;
+  }
+  [data-reading-width="wide"] {
+    --reading-measure: 62rem;
+  }
+}
+
+/* 27" and up ≥140rem */
+@media (min-width: 140rem) {
+  :root {
+    --reading-measure: 52rem; /* ~88ch */
+  }
+  [data-reading-width="narrow"] {
+    --reading-measure: 40rem;
+  }
+  [data-reading-width="wide"] {
+    --reading-measure: 74rem;
   }
 }
 

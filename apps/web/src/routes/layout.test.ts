@@ -15,14 +15,19 @@ import { page as pageStore } from "$app/stores";
 import type { Writable } from "svelte/store";
 import { searchPalette } from "$lib/stores/search-palette.svelte.js";
 
+const { auth, updateUser } = vi.hoisted(() => ({
+  auth: { model: null as Record<string, unknown> | null },
+  updateUser: vi.fn(async () => ({})),
+}));
 vi.mock("$lib/pb.js", () => ({
   browserPb: () => ({
-    authStore: { model: null },
-    collection: () => ({ update: vi.fn() }),
+    authStore: auth,
+    collection: () => ({ update: updateUser }),
   }),
 }));
 
 import Layout from "./+layout.svelte";
+import LayoutProbe from "./__fixtures__/LayoutProbe.svelte";
 
 const children = createRawSnippet(() => ({
   render: () => `<p>page body</p>`,
@@ -149,5 +154,51 @@ describe("root layout shell", () => {
     const comp = (f: string) => resolvePath(here, "../lib/components", f);
     expect(existsSync(comp("TopBar.svelte"))).toBe(false);
     expect(existsSync(comp("BottomNav.svelte"))).toBe(false);
+  });
+});
+
+describe("root layout reader width", () => {
+  afterEach(() => {
+    auth.model = null;
+    localStorage.clear();
+    delete document.documentElement.dataset.readingWidth;
+  });
+
+  it("applies the account's width", async () => {
+    auth.model = { id: "u1", reader_prefs: { theme: "dark", width: "wide" } };
+    mount("/library");
+    await waitFor(() =>
+      expect(document.documentElement.dataset.readingWidth).toBe("wide"),
+    );
+  });
+
+  it("falls back to this device's width when the account has none", async () => {
+    localStorage.setItem("reading-width", "narrow");
+    auth.model = { id: "u1", reader_prefs: null };
+    mount("/library");
+    await waitFor(() =>
+      expect(document.documentElement.dataset.readingWidth).toBe("narrow"),
+    );
+  });
+
+  // reader_prefs is a single JSON field: a save must carry the other settings,
+  // including one changed a moment ago whose own save was cancelled.
+  it("saves a new width without dropping the theme, and the reverse", async () => {
+    auth.model = { id: "u1", reader_prefs: { theme: "dark" } };
+    updateUser.mockClear();
+    const { container } = render(LayoutProbe, {
+      data: { tier: null, selfHosted: false, collections },
+    } as never);
+    await fireEvent.click(container.querySelector('[data-testid="set-wide"]')!);
+    expect(updateUser).toHaveBeenLastCalledWith("u1", {
+      reader_prefs: { theme: "dark", width: "wide" },
+    });
+    await fireEvent.click(
+      container.querySelector('[data-testid="set-light"]')!,
+    );
+    expect(updateUser).toHaveBeenLastCalledWith("u1", {
+      reader_prefs: { theme: "light", width: "wide" },
+    });
+    expect(document.documentElement.dataset.readingWidth).toBe("wide");
   });
 });

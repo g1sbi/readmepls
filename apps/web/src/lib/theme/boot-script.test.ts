@@ -82,4 +82,11 @@ describe("theme boot script", () => {
       "dark",
     );
   });
+  it("applies a stored reading width before paint, and only a known one", () => {
+    const width = (v: string) =>
+      run({ store: { "reading-width": v } }).dataset.readingWidth;
+    expect(width("wide")).toBe("wide");
+    expect(width("narrow")).toBe("narrow");
+    expect(width("junk")).toBeUndefined();
+  });
 });

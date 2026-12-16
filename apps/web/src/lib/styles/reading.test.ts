@@ -55,6 +55,34 @@ describe("reading tokens", () => {
     expect(desk).toMatch(/--reading-size:\s*1\.1875rem;/);
   });
 
+  // #28: on a 27" monitor the column was the same ~600px as on a laptop.
+  it("widens the column on large monitors", () => {
+    const rem = (media: string) =>
+      Number(
+        /--reading-measure:\s*([\d.]+)rem/.exec(
+          blockOf(blockOf(tokens, media), ":root"),
+        )?.[1],
+      );
+    const desk = rem("@media (min-width: 64rem)");
+    const large = rem("@media (min-width: 100rem)");
+    const huge = rem("@media (min-width: 140rem)");
+    expect(large).toBeGreaterThan(desk);
+    expect(huge).toBeGreaterThan(large);
+  });
+
+  it("orders narrow < standard < wide at every size that has a choice", () => {
+    for (const w of ["40rem", "64rem", "100rem", "140rem"]) {
+      const media = blockOf(tokens, `@media (min-width: ${w})`);
+      const rem = (sel: string) =>
+        Number(
+          /--reading-measure:\s*([\d.]+)rem/.exec(blockOf(media, sel))?.[1],
+        );
+      const std = rem(":root");
+      expect(rem('[data-reading-width="narrow"]'), w).toBeLessThan(std);
+      expect(rem('[data-reading-width="wide"]'), w).toBeGreaterThan(std);
+    }
+  });
+
   it("opens the leading in dark", () => {
     expect(blockOf(tokens, '[data-theme="dark"]')).toMatch(
       /--reading-leading-adjust:\s*0\.05;/,

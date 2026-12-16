@@ -10,6 +10,8 @@
     Share2,
     Check,
   } from "@lucide/svelte";
+  import type { ReaderWidth } from "@readmepls/types";
+  import ReaderWidthControl from "$lib/components/ReaderWidthControl.svelte";
   import type { CollectionSummary } from "$lib/collections/types.js";
 
   let {
@@ -18,6 +20,8 @@
     originalUrl,
     tagNames,
     onOpenTags,
+    width,
+    onWidth,
     onAddToCollection,
     onShare,
     onArchive,
@@ -31,6 +35,8 @@
     originalUrl: string | null;
     tagNames: string[];
     onOpenTags: () => void;
+    width?: ReaderWidth | undefined;
+    onWidth?: ((width: ReaderWidth) => void) | undefined;
     onAddToCollection: (id: string) => void;
     // Absent when the article can't be shared (e.g. extraction failed).
     onShare?: (() => void) | undefined;
@@ -80,6 +86,13 @@
       <li><p class="empty">No collections yet</p></li>
     {/each}
   </ul>
+
+  {#if width && onWidth}
+    <div class="max-sm:hidden">
+      <h3 class="section">Text width</h3>
+      <ReaderWidthControl value={width} onChange={onWidth} />
+    </div>
+  {/if}
 
   <ul class="rows bordered">
     {#if onShare}

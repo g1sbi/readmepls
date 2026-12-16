@@ -37,7 +37,8 @@
       type="font/woff2"
       crossorigin
     />
-    <!-- Theme before first paint (mirrors lib/theme/theme.ts); never throws. -->
+    <!-- Theme and reading width before first paint (mirrors lib/theme/theme.ts
+         and lib/reader/width.ts); never throws. -->
     <script data-theme-boot>
       (function () {
         var mode = "light";
@@ -55,6 +56,9 @@
             mode = matchMedia("(prefers-color-scheme: dark)").matches
               ? "dark"
               : "light";
+          var width = ls.getItem("reading-width");
+          if (width === "narrow" || width === "wide")
+            document.documentElement.dataset.readingWidth = width;
         } catch (e) {}
         document.documentElement.dataset.theme = mode;
       })();

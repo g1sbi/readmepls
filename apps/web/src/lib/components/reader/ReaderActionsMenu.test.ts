@@ -31,6 +31,24 @@ async function open() {
 }
 
 describe("ReaderActionsMenu", () => {
+  it("changes the text width and stays open to compare", async () => {
+    const onWidth = vi.fn();
+    render(ReaderActionsMenu, props({ width: "standard", onWidth }));
+    await open();
+    expect(
+      screen.getByRole("menuitemradio", { name: "Standard" }),
+    ).toHaveAttribute("aria-checked", "true");
+    // The same 44px target as the rows around it.
+    expect(
+      screen.getByRole("menuitemradio", { name: "Wide" }).className,
+    ).toContain("min-h-11");
+    await fireEvent.click(screen.getByRole("menuitemradio", { name: "Wide" }));
+    expect(onWidth).toHaveBeenCalledWith("wide");
+    expect(
+      screen.getByRole("menuitemradio", { name: "Wide" }),
+    ).toBeInTheDocument();
+  });
+
   it("lists the collections, then open original, archive and delete", async () => {
     render(ReaderActionsMenu, props());
     await open();

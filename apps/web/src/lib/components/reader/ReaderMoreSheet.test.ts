@@ -26,6 +26,19 @@ const props = (over: Record<string, unknown> = {}) => ({
 });
 
 describe("ReaderMoreSheet", () => {
+  // Phones always use the full width, so the choice only shows from 40rem up.
+  it("offers the text width on tablets only", async () => {
+    const onWidth = vi.fn();
+    render(ReaderMoreSheet, props({ width: "standard", onWidth }));
+    await fireEvent.click(await screen.findByRole("button", { name: "Wide" }));
+    expect(onWidth).toHaveBeenCalledWith("wide");
+    expect(
+      screen
+        .getByRole("group", { name: "Text width" })
+        .closest(".max-sm\\:hidden"),
+    ).not.toBeNull();
+  });
+
   it("is titled More", async () => {
     render(ReaderMoreSheet, props());
     expect(await screen.findByText("More")).toBeInTheDocument();

@@ -19,6 +19,13 @@
     type ThemePref,
     type Mode,
   } from "$lib/theme/theme.js";
+  import type { ReaderPrefs, ReaderWidth } from "@readmepls/types";
+  import {
+    applyReaderWidth,
+    resolveReaderWidth,
+    storedReaderWidth,
+    type ReaderWidthContext,
+  } from "$lib/reader/width.js";
   import { releaseTransformContainingBlock } from "$lib/actions/release-transform-containing-block.js";
   import SearchPalette from "$lib/components/SearchPalette.svelte";
   import AppSidebar from "$lib/components/shell/AppSidebar.svelte";
@@ -35,6 +42,7 @@
   let mode = $state<Mode>("light");
   let unwatchSystem: (() => void) | undefined;
   let readProgress = $state(0);
+  let readerWidth = $state<ReaderWidth>("standard");
 
   // Expose the global theme model to descendants so the reader page can keep
   // its article in sync with the chrome rather than maintaining a parallel state.
@@ -46,6 +54,19 @@
       return mode;
     },
     set: (t: ThemePref) => setTheme(t),
+  });
+
+  // Same shape for the reader's column width: the reader's menu and Settings
+  // both set it, and tokens.css does the rest.
+  setContext<ReaderWidthContext>("readerWidth", {
+    get current() {
+      return readerWidth;
+    },
+    set: (w: ReaderWidth) => {
+      readerWidth = w;
+      applyReaderWidth(w);
+      savePrefs({ width: w });
+    },
   });
 
   // The reading-progress strip must render as a sibling of .page, not a
@@ -126,19 +147,34 @@
     }
     const accountPref = pb.authStore.model?.reader_prefs?.theme ?? null;
     activate(resolveThemePref(stored, accountPref));
+    readerWidth = resolveReaderWidth(
+      storedReaderWidth(),
+      pb.authStore.model?.reader_prefs?.width,
+    );
+    applyReaderWidth(readerWidth);
     initExtensionDetection();
     return () => unwatchSystem?.();
   });
 
   function setTheme(t: ThemePref) {
     activate(t);
+    savePrefs({ theme: t });
+  }
+
+  // reader_prefs is one JSON field, so every save sends the whole of it. The
+  // SDK cancels an update still in flight when the next starts; keeping what
+  // was changed here means the later save carries the earlier one too.
+  let changedPrefs: Partial<ReaderPrefs> = {};
+  function savePrefs(patch: Partial<ReaderPrefs>) {
+    changedPrefs = { ...changedPrefs, ...patch };
     const uid = pb.authStore.model?.id;
-    if (uid) {
-      const prev = pb.authStore.model?.reader_prefs ?? {};
-      pb.collection("users").update(uid, {
-        reader_prefs: { ...prev, theme: t },
+    if (!uid) return;
+    const stored = pb.authStore.model?.reader_prefs ?? {};
+    pb.collection("users")
+      .update(uid, { reader_prefs: { theme, ...stored, ...changedPrefs } })
+      .catch((err: { isAbort?: boolean }) => {
+        if (!err.isAbort) console.error("saving preferences failed", err);
       });
-    }
   }
 </script>
 
