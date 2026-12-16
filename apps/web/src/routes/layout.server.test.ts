@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { load } from "./+layout.server.js";
+import { load as loadEvent } from "./+layout.server.js";
+import { COLLECTIONS_DEP } from "$lib/collections/dep.js";
+
+const load = (event: never) =>
+  loadEvent({ depends: () => {}, ...(event as object) } as never);
 
 const fetchCollections = vi.hoisted(() => vi.fn());
 vi.mock("@readmepls/core", async (orig) => ({
@@ -11,12 +15,12 @@ vi.mock("@readmepls/core", async (orig) => ({
 // tests that need self-hosted stub it themselves.
 beforeEach(() => {
   vi.stubEnv("SELF_HOSTED", "false");
+  fetchCollections.mockReset();
+  fetchCollections.mockResolvedValue([]);
 });
 
 afterEach(() => {
   vi.unstubAllEnvs();
-  fetchCollections.mockReset();
-  fetchCollections.mockResolvedValue([]);
 });
 
 function locals(userId: string | null, userRecord?: Record<string, unknown>) {
@@ -27,6 +31,12 @@ function locals(userId: string | null, userRecord?: Record<string, unknown>) {
 }
 
 describe("root layout load", () => {
+  it("can be re-run for the collection counts alone", async () => {
+    const depends = vi.fn();
+    await load({ locals: locals("u1", {}), depends } as never);
+    expect(depends).toHaveBeenCalledWith(COLLECTIONS_DEP);
+  });
+
   it("returns tier: null and selfHosted: false when logged out", async () => {
     const data = await load({ locals: locals(null) } as never);
     expect(data).toEqual({ tier: null, selfHosted: false, collections: [] });

@@ -40,7 +40,11 @@ vi.mock("$lib/article/delete.js", () => ({
 vi.mock("$lib/article/retry.js", () => ({
   retryArticle: (_f: unknown, id: string) => retry(id),
 }));
-vi.mock("$app/navigation", () => ({ goto, invalidateAll }));
+vi.mock("$app/navigation", () => ({
+  goto,
+  invalidateAll,
+  invalidate: vi.fn(),
+}));
 
 import Library from "./+page.svelte";
 

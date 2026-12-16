@@ -18,6 +18,8 @@ vi.mock("./card-actions.js", () => ({
 vi.mock("./delete.js", () => ({ deleteArticle }));
 vi.mock("./retry.js", () => ({ retryArticle }));
 
+import { invalidate } from "$app/navigation";
+import { COLLECTIONS_DEP } from "$lib/collections/dep.js";
 import { createCardActions } from "./card-handlers.js";
 
 const pb = {} as PocketBase;
@@ -65,6 +67,26 @@ describe("createCardActions", () => {
       expect(refresh).not.toHaveBeenCalled();
     },
   );
+
+  // Home and collection pages refetch only their own list, so the sidebar's
+  // counts have to be told separately.
+  it.each(["onAddToCollection", "onDelete"] as const)(
+    "%s refreshes the shell's collection counts",
+    async (name) => {
+      const { actions } = setup();
+      vi.mocked(invalidate).mockClear();
+      await actions[name]("a1", "c1");
+      expect(invalidate).toHaveBeenCalledWith(COLLECTIONS_DEP);
+    },
+  );
+
+  it("leaves the counts alone when the mutation fails", async () => {
+    const { actions } = setup();
+    vi.mocked(invalidate).mockClear();
+    addArticleToCollection.mockRejectedValueOnce(new Error("400"));
+    await actions.onAddToCollection("a1", "c1");
+    expect(invalidate).not.toHaveBeenCalled();
+  });
 
   it("reports a failed add to a collection", async () => {
     const { onError, actions } = setup();

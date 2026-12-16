@@ -1,8 +1,10 @@
 import type { LayoutServerLoad } from "./$types";
 import { fetchCollections, normalizeTier, resolveTier } from "@readmepls/core";
+import { COLLECTIONS_DEP } from "$lib/collections/dep.js";
 import { tierConfig } from "$lib/server/tier-config.js";
 
-export const load: LayoutServerLoad = async ({ locals }) => {
+export const load: LayoutServerLoad = async ({ locals, depends }) => {
+  depends(COLLECTIONS_DEP);
   const config = tierConfig();
   const { selfHosted } = config;
 
