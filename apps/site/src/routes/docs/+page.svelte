@@ -83,8 +83,11 @@
       <code>host.docker.internal</code>; if it runs as another service in your
       compose file, use that service's name (e.g.
       <code>http://ollama:11434/v1</code>). No key needed unless your server
-      asks for one. Ollama only listens on localhost by default, so start it
-      with <code>OLLAMA_HOST=0.0.0.0</code> for Docker to reach it.
+      asks for one. Ollama only listens on localhost by default, and its API has
+      no authentication. Docker Desktop reaches it as is; on Linux, start it
+      with <code>OLLAMA_HOST=172.17.0.1</code> (Docker's bridge address, check
+      with <code>ip addr show docker0</code>) so only containers can reach it.
+      Don't bind it to every interface, or anyone on your network can use it.
     </p>
     <CodeBlock
       code={"AI_PROVIDER=custom\nAI_BASE_URL=http://host.docker.internal:11434/v1\nAI_MODEL=llama3.2"}
