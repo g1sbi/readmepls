@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { untrack } from "svelte";
+  import { ClientResponseError } from "pocketbase";
+  import { Button } from "$lib/components/ui/button/index.js";
+  import { Spinner } from "$lib/components/ui/spinner/index.js";
   import PageHeader from "$lib/components/shell/PageHeader.svelte";
   import { page } from "$app/stores";
   import { resolve } from "$app/paths";
@@ -11,13 +15,27 @@
   import { ArrowLeft } from "@lucide/svelte";
 
   const pb = browserPb();
-  let name = $state("");
+  // "ready" keeps showing its list through a background refresh; only opening a
+  // collection goes back to "loading".
+  let view = $state<"loading" | "ready" | "missing" | "error">("loading");
+  let loadedName = $state("");
   let articles = $state<ArticleRecord[]>([]);
   let manualTags = $state<Record<string, string[]>>({});
   let actionError = $state("");
   let slug = $derived($page.params.slug);
   const collections = $derived(
-    ($page.data.collections ?? []) as { id: string; name: string }[],
+    ($page.data.collections ?? []) as {
+      id: string;
+      name: string;
+      slug: string;
+    }[],
+  );
+  // The shell already knows the name, so the title needn't wait for the fetch.
+  const name = $derived(
+    loadedName || (collections.find((c) => c.slug === slug)?.name ?? ""),
+  );
+  const title = $derived(
+    view === "missing" ? "Not found" : name || "Collection",
   );
 
   // The slug can change mid-fetch, and actions refetch too; only the newest
@@ -54,13 +72,37 @@
       return {} as Record<string, string[]>;
     });
     if (seq !== loadSeq) return;
-    name = col.name as string;
+    loadedName = col.name as string;
     articles = list;
     manualTags = tags;
+    view = "ready";
+  }
+
+  async function open(s: string) {
+    view = "loading";
+    loadedName = "";
+    articles = [];
+    manualTags = {};
+    actionError = "";
+    const pending = load(s);
+    const seq = loadSeq;
+    try {
+      await pending;
+    } catch (err) {
+      // Moved on to another collection meanwhile: its own load reports.
+      if (seq !== loadSeq) return;
+      if (err instanceof ClientResponseError && err.status === 404) {
+        view = "missing";
+        return;
+      }
+      console.error(err);
+      view = "error";
+    }
   }
 
   $effect(() => {
-    if (slug) load(slug).catch(console.error);
+    const s = slug;
+    if (s) untrack(() => void open(s));
   });
 
   const cardActions = createCardActions(pb, {
@@ -71,18 +113,33 @@
   });
 </script>
 
-<svelte:head><title>{name}</title></svelte:head>
+<svelte:head><title>{title}</title></svelte:head>
 <div class="mx-auto max-w-(--width-prose)">
   <a
     class="text-muted-foreground hover:text-foreground mb-3 inline-flex min-h-11 items-center gap-1"
     href={resolve("/collections")}
     ><ArrowLeft class="icon-sm" aria-hidden="true" /> Collections</a
   >
-  <PageHeader title={name} />
+  <PageHeader {title} />
   {#if actionError}
     <p class="text-destructive mb-3 text-sm" role="alert">{actionError}</p>
   {/if}
-  {#if articles.length === 0}
+  {#if view === "loading"}
+    <Spinner class="mx-auto my-8 size-6" />
+  {:else if view === "missing"}
+    <p class="text-muted-foreground py-8 text-center">
+      This collection doesn't exist.
+    </p>
+  {:else if view === "error"}
+    <div class="flex flex-col items-center gap-3 py-8">
+      <p class="text-muted-foreground" role="alert">
+        Couldn't load this collection.
+      </p>
+      <Button variant="outline" onclick={() => slug && open(slug)}
+        >Try again</Button
+      >
+    </div>
+  {:else if articles.length === 0}
     <p class="text-muted-foreground py-8 text-center">
       No articles in this collection yet.
     </p>

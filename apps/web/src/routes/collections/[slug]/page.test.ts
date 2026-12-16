@@ -3,24 +3,21 @@ import { render, screen, waitFor, fireEvent } from "@testing-library/svelte";
 import { page as pageStore } from "$app/stores";
 import type { Writable } from "svelte/store";
 
-const { getFullList, deleteArticle, archiveArticle, loadTags } = vi.hoisted(
-  () => ({
+const { getFullList, getCollection, deleteArticle, archiveArticle, loadTags } =
+  vi.hoisted(() => ({
     getFullList: vi.fn(),
+    getCollection: vi.fn(),
     deleteArticle: vi.fn(),
     archiveArticle: vi.fn(),
     loadTags: vi.fn(),
-  }),
-);
+  }));
 vi.mock("$lib/pb.js", () => ({
   browserPb: () => ({
-    filter: (q: string) => q,
+    filter: (q: string, p?: { slug?: string }) => p?.slug ?? q,
     collection: (name: string) =>
       name === "collections"
         ? {
-            getFirstListItem: vi.fn(async () => ({
-              id: "c1",
-              name: "Rust reads",
-            })),
+            getFirstListItem: getCollection,
           }
         : { getFullList },
   }),
@@ -33,6 +30,7 @@ vi.mock("$lib/article/card-actions.js", () => ({
 }));
 vi.mock("$lib/tags/actions.js", () => ({ loadManualTagsByArticle: loadTags }));
 
+import { ClientResponseError } from "pocketbase";
 import Page from "./+page.svelte";
 
 // The vitest alias swaps in a writable stub (src/__mocks__/app-stores.ts).
@@ -60,6 +58,13 @@ const row = (
 describe("collection page", () => {
   beforeEach(() => {
     getFullList.mockReset().mockResolvedValue([]);
+    getCollection
+      .mockReset()
+      .mockImplementation(async (slug: string) =>
+        slug === "space"
+          ? { id: "c2", name: "Space" }
+          : { id: "c1", name: "Rust reads" },
+      );
     deleteArticle.mockReset().mockResolvedValue(undefined);
     archiveArticle.mockReset().mockResolvedValue(undefined);
     loadTags.mockReset().mockResolvedValue({});
@@ -184,6 +189,109 @@ describe("collection page", () => {
     getFullList.mockResolvedValue([row("a", "Still here")]);
     render(Page);
     expect(await screen.findByText("Still here")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    error.mockRestore();
+  });
+
+  const goTo = (slug: string) =>
+    page.update((p) => ({ ...p, params: { slug } }));
+
+  it("shows a loading state, not an empty collection, until articles arrive", async () => {
+    let arrive!: (rows: unknown[]) => void;
+    getFullList.mockReturnValue(new Promise((r) => (arrive = r)));
+    render(Page);
+    expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
+    expect(screen.queryByText(/No articles in this collection/)).toBeNull();
+    arrive([]);
+    expect(
+      await screen.findByText(/No articles in this collection/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("names the page at once from the collections the shell already has", () => {
+    page.update((p) => ({
+      ...p,
+      data: { collections: [{ id: "c1", name: "Rust reads", slug: "rust" }] },
+    }));
+    getCollection.mockReturnValue(new Promise(() => {}));
+    render(Page);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Rust reads" }),
+    ).toBeInTheDocument();
+  });
+
+  it("says so when the collection doesn't exist", async () => {
+    getCollection.mockRejectedValue(new ClientResponseError({ status: 404 }));
+    render(Page);
+    expect(
+      await screen.findByText("This collection doesn't exist."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Not found" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/No articles in this collection/)).toBeNull();
+  });
+
+  it("offers a retry when loading fails", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    getFullList
+      .mockRejectedValueOnce(new ClientResponseError({ status: 500 }))
+      .mockResolvedValue([row("a", "Recovered")]);
+    render(Page);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't load this collection.",
+    );
+    await fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Recovered")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    error.mockRestore();
+  });
+
+  it("drops the old collection at once when the slug changes", async () => {
+    getFullList.mockResolvedValueOnce([row("a", "Old article")]);
+    render(Page);
+    await screen.findByText("Old article");
+    getFullList.mockReturnValue(new Promise(() => {}));
+    goTo("space");
+    await waitFor(() => expect(screen.queryByText("Old article")).toBeNull());
+    expect(screen.getByRole("status")).toBeInTheDocument();
+  });
+
+  it("ignores a slow answer for the collection just left", async () => {
+    let slow!: (rows: unknown[]) => void;
+    getFullList
+      .mockReturnValueOnce(new Promise((r) => (slow = r)))
+      .mockResolvedValue([row("b", "Newer")]);
+    render(Page);
+    await waitFor(() => expect(getFullList).toHaveBeenCalledTimes(1));
+    goTo("space");
+    await screen.findByText("Newer");
+    slow([row("a", "Stale")]);
+    await Promise.resolve();
+    expect(screen.queryByText("Stale")).toBeNull();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Space" }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the list on screen when a refresh after an action fails", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    getFullList
+      .mockResolvedValueOnce([row("a", "Kept")])
+      .mockRejectedValue(new ClientResponseError({ status: 500 }));
+    render(Page);
+    await screen.findByText("Kept");
+    await fireEvent.click(
+      screen.getByRole("button", { name: "Article actions" }),
+    );
+    await fireEvent.click(
+      await screen.findByRole("menuitem", { name: /^Archive$/ }),
+    );
+    await waitFor(() => expect(archiveArticle).toHaveBeenCalled());
+    // First load, the menu's membership lookup, then the failing refresh.
+    await waitFor(() => expect(getFullList).toHaveBeenCalledTimes(3));
+    expect(screen.getByText("Kept")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
     error.mockRestore();
   });
