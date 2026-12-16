@@ -95,7 +95,7 @@ The owner picked approach 1.
   boot script, with a no-JS fallback to light.
 - Scrollbars: the site has no ScrollArea component. The page scrollbar and the docs code blocks
   use the same themed, thin, token-colored scrollbar as the web app's page (`scrollbar-width:
-  thin; scrollbar-color` from tokens). Where the web app's `app.css` rule is reusable, move it
+thin; scrollbar-color` from tokens). Where the web app's `app.css` rule is reusable, move it
   into the package so both apps share it (builder's call on the exact split).
 - The existing `reveal` scroll-in action stays (it already respects reduced motion), restyled.
   The highlighted phrase in the hero headline draws in with the marker swipe on load, and renders

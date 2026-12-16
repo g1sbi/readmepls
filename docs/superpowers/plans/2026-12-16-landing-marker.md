@@ -38,12 +38,14 @@
 ### Task 1: Create `@readmepls/design` and move the web app onto it
 
 **Files:**
+
 - Create: `packages/design/package.json`, `packages/design/src/{tokens,fonts,marker,scrollbar}.css` (first three via `git mv` from `apps/web/src/lib/styles/`), `packages/design/fonts/*` (`git mv` of every file in `apps/web/static/fonts/`), `packages/design/bin/copy-fonts.mjs`, `packages/design/src/copy-fonts.test.ts`
 - Move tests: `git mv apps/web/src/lib/styles/{marker,theme-scope}.test.ts packages/design/src/`
 - Modify: `apps/web/src/routes/+layout.svelte:2-4`, `apps/web/src/app.css:19-25` (html scrollbar rule moves to `scrollbar.css`), `apps/web/package.json`, `.gitignore`, and the path constants in `apps/web/src/lib/styles/{fonts,tokens,motion,reading,scrollbar}.test.ts`, `apps/web/src/lib/breakpoints.test.ts:10-13`
 - Modify: `apps/web/Dockerfile:12-14` (add `COPY packages/design/package.json packages/design/`), `apps/site/Dockerfile` (same line; and `COPY packages/design ./packages/design` in the build stage)
 
 **Interfaces:**
+
 - Produces: package `@readmepls/design` with `exports`: `"./tokens.css"`, `"./fonts.css"`, `"./marker.css"`, `"./scrollbar.css"` → `./src/*.css`; `bin`: `{ "readmepls-design-fonts": "./bin/copy-fonts.mjs" }`.
 - Produces: `copyFonts(dest: string): Promise<string[]>` exported from `bin/copy-fonts.mjs` (copies every file in `packages/design/fonts/` into `dest`, creating it; returns the copied file names). Run as a CLI with `dest` as argv[2], relative to cwd.
 - Produces: `scrollbar.css` holds exactly the `html { scrollbar-width: thin; scrollbar-color: … }` rule from web `app.css`.
@@ -57,7 +59,8 @@
     expect(names).toContain("ronzino-regular.woff2");
     expect(names).toContain("ronzino-OFL.txt");
     expect(names).toContain("ibm-plex-mono-400.woff2");
-    for (const n of names) expect(existsSync(join(dest, "static/fonts", n))).toBe(true);
+    for (const n of names)
+      expect(existsSync(join(dest, "static/fonts", n))).toBe(true);
   });
   ```
 - [ ] **Step 3: Run it to see it fail.** `pnpm exec vitest run packages/design` → FAIL (module not found).
@@ -77,25 +80,50 @@ No code unless something fails (then fix with `superpowers:systematic-debugging`
 ### Task 3: Site foundation: package CSS, theme boot, copy constants
 
 **Files:**
+
 - Modify: `apps/site/package.json` (drop `@fontsource-variable/fredoka`, add `@readmepls/design`, same `dev`/`build` font-copy prefix as web), `apps/site/src/app.html`, `apps/site/src/app.css` (rewrite), `apps/site/src/routes/+layout.svelte`, `apps/site/src/lib/site.ts`, `apps/site/src/lib/site.test.ts`
 - Create: `apps/site/src/app-html.test.ts`
 - Delete: `apps/site/static/hero.png`
 
 **Interfaces:**
+
 - Produces in `$lib/site.ts` (keep `APP_URL`, `GITHUB_URL`, `EXTENSION_URL`; delete `TAGLINE`, `REEL_WORDS`, `STEPS`, `FEATURES`, `Step`, `Feature`):
+
   ```ts
   export const FOOTER_LINE = "actually read it. pls.";
-  export const HERO = { before: "Save it now. ", highlight: "Actually read it", after: " later, pls.",
-    sub: "Save your favorite articles, YouTube videos, X threads, and more in a beautiful and easy to use reader." } as const;
+  export const HERO = {
+    before: "Save it now. ",
+    highlight: "Actually read it",
+    after: " later, pls.",
+    sub: "Save your favorite articles, YouTube videos, X threads, and more in a beautiful and easy to use reader.",
+  } as const;
   export type ExampleId = "tags" | "search" | "extension";
-  export type Example = { id: ExampleId; title: string; body: string; link?: { label: string; href: string } };
+  export type Example = {
+    id: ExampleId;
+    title: string;
+    body: string;
+    link?: { label: string; href: string };
+  };
   export const EXAMPLES: readonly Example[]; // spec §3, in order tags, search, extension; extension link "Get the extension →" → EXTENSION_URL
-  export type LinkCard = { title: string; cta: string; href: string; tone: "ink" | "marker" };
+  export type LinkCard = {
+    title: string;
+    cta: string;
+    href: string;
+    tone: "ink" | "marker";
+  };
   export const LINK_CARDS: readonly LinkCard[]; // "readmepls.com"/"Open the app →"/APP_URL/ink; "Self-hosting guide"/"Host it yourself →"/"/docs"/marker
-  export type ProStrip = { badge: string; body: string; byok: string; byokHref: string; providers: string };
+  export type ProStrip = {
+    badge: string;
+    body: string;
+    byok: string;
+    byokHref: string;
+    providers: string;
+  };
   export const PRO_STRIP: ProStrip; // "Pro · coming soon"; "Reading recommendations, auto tags, short summaries, and more!"; "Self-hosting? Bring your own API key!"; "/docs#api-key"; "Works with most providers, or a model you run yourself."
-  export const WIKI_ARTICLE_URL: string; export const CC_BY_SA_URL: string; // values in Global Constraints
+  export const WIKI_ARTICLE_URL: string;
+  export const CC_BY_SA_URL: string; // values in Global Constraints
   ```
+
   `LinkCard.href` for `/docs` is passed through `resolve()` by the component, not stored resolved.
 
 - [ ] **Step 1: Rewrite `site.test.ts` (failing).** Keep the three URL tests. Replace the rest with: `EXAMPLES` ids equal `["tags","search","extension"]` and the titles/bodies match spec §3 verbatim; `LINK_CARDS` matches the values above; `PRO_STRIP` matches the values above; a test that no string in `HERO`, `EXAMPLES`, `LINK_CARDS`, `PRO_STRIP`, `FOOTER_LINE` matches `/\bAI\b/` or `/[—–]/`.
@@ -108,9 +136,11 @@ No code unless something fails (then fix with `superpowers:systematic-debugging`
 ### Task 4: Shared demo player
 
 **Files:**
+
 - Create: `apps/site/src/lib/actions/playAtCenter.ts`, `apps/site/src/lib/actions/playAtCenter.test.ts`, `apps/site/src/lib/components/demo/DemoPlayer.svelte`, `apps/site/src/lib/components/demo/DemoPlayer.test.ts`, `apps/site/src/lib/components/demo/demo.css`
 
 **Interfaces:**
+
 - Produces: `playAtCenter(node: HTMLElement): { destroy(): void } | void`. Behavior: reduced motion or no `IntersectionObserver` → add nothing (CSS default is the last frame). Otherwise add `armed` (animations paused at frame 0), observe with `{ rootMargin: "-45% 0px -45% 0px", threshold: 0 }`, on intersect add `run` and unobserve. Exported constant `CENTER_BAND = "-45% 0px -45% 0px"`.
 - Produces: `replay(node: HTMLElement): void` (same file): if `node.getAnimations` exists, for each of `node.getAnimations({ subtree: true })` set `currentTime = 0` and `play()`; otherwise no-op.
 - Produces: `DemoPlayer.svelte` props `{ label: string; class?: string; bar?: Snippet; children: Snippet }`. Renders `<div class="demo {class}" use:playAtCenter>` containing a top bar (`bar` snippet + Replay button), and `<div role="img" aria-label={label}><div aria-hidden="true">{children}</div></div>`. The Replay `<button type="button" class="demo-replay">↻ Replay</button>` sits outside the `role="img"` element and calls `replay` on the `.demo` node.
@@ -137,10 +167,12 @@ No code unless something fails (then fix with `superpowers:systematic-debugging`
 ### Task 5: Hero with the reader demo
 
 **Files:**
+
 - Modify: `apps/site/src/lib/components/Hero.svelte` (rewrite), `apps/site/src/lib/components/Hero.test.ts` (rewrite)
 - Create: `apps/site/src/lib/components/demo/HeroDemo.svelte`, `apps/site/src/lib/components/demo/HeroDemo.test.ts`
 
 **Interfaces:**
+
 - Consumes: `HERO`, `APP_URL`, `WIKI_ARTICLE_URL`, `CC_BY_SA_URL` (Task 3); `DemoPlayer` (Task 4).
 - Produces: `HeroDemo.svelte` (no props) and `Hero.svelte` (no props).
 
@@ -153,10 +185,12 @@ No code unless something fails (then fix with `superpowers:systematic-debugging`
 ### Task 6: Example rows with three demos
 
 **Files:**
+
 - Create: `apps/site/src/lib/components/Examples.svelte`, `Examples.test.ts`, `demo/TagsDemo.svelte`, `demo/SearchDemo.svelte`, `demo/ExtensionDemo.svelte`, `demo/examples-demos.test.ts`
 - Delete: `apps/site/src/lib/components/{Features,HowItWorks}.svelte` and their tests
 
 **Interfaces:**
+
 - Consumes: `EXAMPLES`, `ExampleId` (Task 3); `DemoPlayer` (Task 4).
 - Produces: `Examples.svelte` (no props) renders one row per `EXAMPLES` entry and picks the demo by `id` from a `Record<ExampleId, Component>`.
 
@@ -169,10 +203,12 @@ No code unless something fails (then fix with `superpowers:systematic-debugging`
 ### Task 7: Link cards, Pro strip, nav, footer, page assembly
 
 **Files:**
+
 - Create: `apps/site/src/lib/components/LinkCards.svelte`, `LinkCards.test.ts`, `apps/site/src/lib/components/no-hardcoded.test.ts`
 - Modify: `ComingSoon.svelte` + test, `Nav.svelte` + test, `Footer.svelte` + test, `apps/site/src/routes/+page.svelte`, `apps/site/src/routes/page.test.ts`
 
 **Interfaces:**
+
 - Consumes: `LINK_CARDS`, `PRO_STRIP`, `FOOTER_LINE`, `APP_URL`, `GITHUB_URL` (Task 3); `Hero`, `Examples` (Tasks 5–6).
 - Produces: `+page.svelte` order: `Hero`, `Examples`, `LinkCards`, `ComingSoon`, `Footer` (`Nav` stays in the layout).
 
@@ -191,6 +227,7 @@ No code unless something fails (then fix with `superpowers:systematic-debugging`
 ### Task 8: `/docs` and `/privacy` in Marker
 
 **Files:**
+
 - Modify: `apps/site/src/routes/docs/+page.svelte`, `docs/page.test.ts`, `apps/site/src/routes/privacy/+page.svelte`, `privacy/page.test.ts`, `apps/site/src/lib/components/CodeBlock.svelte`
 - Create: `apps/site/src/routes/copy-rules.test.ts`
 
